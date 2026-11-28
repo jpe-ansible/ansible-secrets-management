@@ -272,6 +272,14 @@
         - ansible_check_mode
         - openbao_select.policies is defined
 
+    # 05b reads openbao_mounts_raw; init.yml registers it, but this playbook skips init.yml.
+    - name: List enabled secrets engines for the selected GitHub App mounts
+      ansible.builtin.import_tasks: ../roles/openbao/tasks/init/03a-list-secrets-engines.yml
+      tags:
+        - openbao_github_mounts
+        - github
+      when: openbao_select.github_app_mounts is defined
+
     - name: Configure selected GitHub App mounts through the role task
       ansible.builtin.include_tasks:
         file: ../roles/openbao/tasks/init/05b-github-app-mount.yml

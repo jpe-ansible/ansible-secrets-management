@@ -208,6 +208,12 @@ def test_selected_github_app_mounts_run_only_the_role_mount_task_and_diff_in_che
     assert configure["loop_control"]["loop_var"] == "gm"
     assert "openbao_select.github_app_mounts is defined" in configure["when"]
 
+    # 05b reads openbao_mounts_raw, which only 03a registers; the playbook skips init.yml.
+    listing = _named_task(tasks, "List enabled secrets engines for the selected GitHub App mounts")
+    assert listing["ansible.builtin.import_tasks"] == "../roles/openbao/tasks/init/03a-list-secrets-engines.yml"
+    assert listing["when"] == "openbao_select.github_app_mounts is defined"
+    assert tasks.index(listing) < tasks.index(configure)
+
     mounts = [
         {"mount": "github-enterprise", "permission_sets": []},
         {"mount": "github-everyday", "permission_sets": []},
