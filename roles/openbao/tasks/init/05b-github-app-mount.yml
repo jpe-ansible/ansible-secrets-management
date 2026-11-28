@@ -516,7 +516,7 @@
             if item.0.org_name is defined else
             {'installation_id': _live.get('installation_id', 0) | int | string})
            | combine({'permissions': _live.get('permissions', {}),
-                     'repositories': _live.get('repositories', [])}))
+                     'repositories': _live.get('repositories') or []}))
          | to_nice_json
          if (item.1.rc | default(1)) == 0 else '' }}
     after: >-

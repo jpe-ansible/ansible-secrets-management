@@ -278,7 +278,7 @@ openbao_github_enterprise_pr_merge_permission_sets: >-
   {%- set _sets = [] -%}
   {%- for org in openbao_github_org_secrets_installations -%}
   {%- set _ = _sets.append({'name': (org.name | lower) ~ '-pr-merge',
-      'tier': openbao_github_enterprise_pr_merge_tier, 'org_name': org.name,
+      'tier': openbao_github_enterprise_pr_merge_tier, 'org_name': org.org_name | default(org.name),
       'permissions': openbao_github_enterprise_pr_merge_permissions}) -%}
   {%- endfor -%}
   {{ _sets }}
