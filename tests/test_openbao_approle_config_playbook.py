@@ -97,6 +97,7 @@ def test_playbook_is_localhost_only_and_imports_only_scoped_role_tasks():
     assert "roles/openbao/tasks/init/10c-approle-ttl-bounds.yml" in relative
     assert "roles/openbao/tasks/init/07z-load-arrangement.yml" in relative
     assert "roles/openbao/tasks/init/02b-policy-sync.yml" in relative
+    assert "roles/openbao/tasks/init/05b-github-app-mount.yml" in relative
     assert "roles/openbao/tasks/init/02c-policy-sync-preview.yml" in relative
     assert "roles/openbao/tasks/init/08-rbac-policies.yml" in relative
     assert "roles/openbao/tasks/init/08-policy-declaration-assertions.yml" in relative
@@ -139,7 +140,8 @@ def test_selection_and_proxy_refusal_asserts_fire_for_missing_inputs():
     tasks = list(_play_tasks(playbook[0]))
 
     selection_guard = _named_task(
-        tasks, "Require a nonempty AppRole, RBAC-policy or reconcile-policy selection"
+        tasks,
+        "Require a nonempty AppRole, RBAC-policy, reconcile-policy or GitHub App mount selection",
     )
     assert "reconcile_policy" in selection_guard["ansible.builtin.assert"]["fail_msg"]
     assert "policies" in selection_guard["ansible.builtin.assert"]["fail_msg"]
@@ -161,6 +163,7 @@ def test_selection_and_proxy_refusal_asserts_fire_for_missing_inputs():
         {"approles": ["example"]},
         {"policies": ["example"]},
         {"reconcile_policy": ["openbao-reconcile"]},
+        {"github_app_mounts": ["github-enterprise"]},
         {"approles": ["example"], "reconcile_policy": ["openbao-reconcile"]},
         {"approles": ["example"], "policies": ["example-policy"]},
         {"policies": ["example-policy"], "reconcile_policy": ["openbao-reconcile"]},
@@ -174,6 +177,73 @@ def test_selection_and_proxy_refusal_asserts_fire_for_missing_inputs():
             assert not all(_assert_conditions(proxy_guard)), address
     with patch.dict(os.environ, {"BAO_AGENT_ADDR": "unix:///tmp/proxy.sock"}):
         assert all(_assert_conditions(proxy_guard))
+
+
+def test_selected_github_app_mounts_must_be_declared():
+    playbook = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))
+    tasks = list(_play_tasks(playbook[0]))
+    guard = _named_task(tasks, "Require selected GitHub App mounts to be declared")
+    assert "openbao_github_app_mounts" in guard["ansible.builtin.assert"]["fail_msg"]
+    assert "not declared" in guard["ansible.builtin.assert"]["fail_msg"]
+
+    declared = {
+        "openbao_select": {"github_app_mounts": ["github-enterprise"]},
+        "openbao_github_app_mounts": [{"mount": "github-enterprise"}],
+    }
+    unknown = {
+        "openbao_select": {"github_app_mounts": ["github-missing"]},
+        "openbao_github_app_mounts": [{"mount": "github-enterprise"}],
+    }
+    assert all(_assert_conditions(guard, declared))
+    assert not all(_assert_conditions(guard, unknown))
+
+
+def test_selected_github_app_mounts_run_only_the_role_mount_task_and_diff_in_check_mode():
+    playbook = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))
+    tasks = list(_play_tasks(playbook[0]))
+    configure = _named_task(tasks, "Configure selected GitHub App mounts through the role task")
+    assert configure["ansible.builtin.include_tasks"]["file"] == (
+        "../roles/openbao/tasks/init/05b-github-app-mount.yml"
+    )
+    assert configure["loop_control"]["loop_var"] == "gm"
+    assert "openbao_select.github_app_mounts is defined" in configure["when"]
+
+    mounts = [
+        {"mount": "github-enterprise", "permission_sets": []},
+        {"mount": "github-everyday", "permission_sets": []},
+    ]
+    loop_expression = configure["loop"].strip()
+    assert loop_expression.startswith("{{") and loop_expression.endswith("}}")
+    selected = _render_expression(
+        loop_expression[2:-2].strip(),
+        {
+            "openbao_github_app_mounts": mounts,
+            "openbao_selected_objects": {
+                "github_app_mounts": [{"name": "github-enterprise"}],
+            },
+        },
+    )
+    assert selected == [mounts[0]]
+
+    mount_tasks = yaml.safe_load((INIT_TASKS / "05b-github-app-mount.yml").read_text(encoding="utf-8"))
+    compute = _named_task(
+        mount_tasks,
+        "Compute permission-set diffs in check mode on mount {{ gm.mount }}",
+    )
+    show = _named_task(
+        mount_tasks,
+        "Show permission-set diffs in check mode on mount {{ gm.mount }}",
+    )
+    assert "ansible.utils.fact_diff" in compute
+    assert "ansible_check_mode" in compute["when"]
+    assert "ansible.builtin.debug" in show
+    assert "ansible_check_mode" in show["when"]
+    undeclared = _named_task(
+        mount_tasks,
+        "Compute undeclared permission-set diffs in check mode on mount {{ gm.mount }}",
+    )
+    assert "ansible.utils.fact_diff" in undeclared
+    assert "ansible_check_mode" in undeclared["when"]
 
 
 def test_check_mode_reports_create_and_policy_drift_without_running_writes():
