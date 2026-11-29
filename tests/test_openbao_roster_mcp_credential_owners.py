@@ -360,6 +360,8 @@ def test_mcp_credential_effective_holders_match_approle_grants():
         for policy_names in attached.values()
         for policy_name in policy_names
         if policy_name != "default" and policy_name not in rendered
+        # Arrangement policies render only once the arrangement document loads.
+        and not policy_name.startswith(values["openbao_arrangement_policy_prefix"])
     }
     # Policies whose inputs are unset are undeclared, so they have no render here.
     assert template_less == RENDERLESS_POLICY_NAMES | set(
