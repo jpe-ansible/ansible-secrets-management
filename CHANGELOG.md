@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.159.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.158.0...v0.159.0) (2026-11-29)
+
+
+### Features
+
+* **openbao:** let the admin-window playbook converge selected GitHub App mounts ([#970](https://github.com/jpe-ansible/ansible-secrets-management/issues/970)) ([55c3675](https://github.com/jpe-ansible/ansible-secrets-management/commit/55c3675b359ace42869d3b25dd60946d48026e88))
+* **openbao:** the Zammad clerk gets its own agent tier leaf ([#973](https://github.com/jpe-ansible/ansible-secrets-management/issues/973)) ([612441b](https://github.com/jpe-ansible/ansible-secrets-management/commit/612441be1ab384a2694a19a475dac395d3b48c54))
+
 ## [0.158.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.157.0...v0.158.0) (2026-11-28)
 
 
