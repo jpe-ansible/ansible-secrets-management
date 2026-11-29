@@ -11,4 +11,6 @@ export RUN_ANSIBLE_REQUIRE_RECAP="${RUN_ANSIBLE_REQUIRE_RECAP:-1}"
 
 # renovate: datasource=github-releases depName=jpe-ansible/homelab-contracts
 HOMELAB_CONTRACTS_REF=v5.80.0
-exec nix run "github:jpe-ansible/homelab-contracts/${HOMELAB_CONTRACTS_REF}#run-ansible" -- "$@"
+# git+https resolves the tag over git, not the GitHub REST API, so runs are not
+# subject to its unauthenticated rate limit.
+exec nix run "git+https://github.com/jpe-ansible/homelab-contracts?ref=refs/tags/${HOMELAB_CONTRACTS_REF}&shallow=1#run-ansible" -- "$@"

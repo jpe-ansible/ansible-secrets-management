@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.160.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.159.0...v0.160.0) (2026-11-29)
+
+
+### Features
+
+* **openbao:** attach the arrangement policy to the media AppRole ([#976](https://github.com/jpe-ansible/ansible-secrets-management/issues/976)) ([df0a693](https://github.com/jpe-ansible/ansible-secrets-management/commit/df0a693ba6ed69e9be60691659394af8acf0dddd))
+
+
+### Bug Fixes
+
+* **run-ansible:** resolve the contracts release over git instead of the GitHub API ([#977](https://github.com/jpe-ansible/ansible-secrets-management/issues/977)) ([dbd81f8](https://github.com/jpe-ansible/ansible-secrets-management/commit/dbd81f8661abd02e230dce11fe91c107181ae270))
+
 ## [0.159.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.158.0...v0.159.0) (2026-11-29)
 
 

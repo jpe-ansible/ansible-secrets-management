@@ -79,8 +79,12 @@ openbao_base_approles_core:
   - name: "{{ openbao_monitoring_approle_name }}"
     policy: "{{ openbao_monitoring_policy_name }}"
     secret_id_num_uses: 0
+  # media also carries its arrangement policy: the grants the secrets
+  # arrangement records for the media identity.
   - name: "{{ openbao_media_approle_name }}"
-    policy: "{{ openbao_media_policy_name }}"
+    token_policies:
+      - "{{ openbao_media_policy_name }}"
+      - "{{ openbao_arrangement_policy_prefix }}{{ openbao_media_approle_name }}"
     secret_id_num_uses: 0
   - name: "{{ openbao_ntfy_approle_name }}"
     policy: "{{ openbao_ntfy_policy_name }}"
