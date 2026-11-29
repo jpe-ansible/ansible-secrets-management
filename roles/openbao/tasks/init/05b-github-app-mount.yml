@@ -492,6 +492,105 @@
   failed_when: false
   when: openbao_github_app_mount_ready | bool
 
+- name: "List the permission sets on mount {{ gm.mount }}"
+  ansible.builtin.command:
+    cmd: "bao list -format=json {{ gm.mount }}/permissionset"
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_github_app_mount_set_list
+  no_log: true
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: openbao_github_app_mount_ready | bool
+
+- name: "Compute permission-set diffs in check mode on mount {{ gm.mount }}"
+  ansible.utils.fact_diff:
+    before: >-
+      {{ (({'org_name': _live.get('org_name', '')}
+            if item.0.org_name is defined else
+            {'installation_id': _live.get('installation_id', 0) | int | string})
+           | combine({'permissions': _live.get('permissions', {}),
+                     'repositories': _live.get('repositories') or []}))
+         | to_nice_json
+         if (item.1.rc | default(1)) == 0 else '' }}
+    after: >-
+      {{ (({'org_name': item.0.org_name}
+           if item.0.org_name is defined else
+           {'installation_id': item.0.installation_id | int | string})
+          | combine({'permissions': item.0.permissions,
+                    'repositories': item.0.repositories | default([], true)}))
+         | to_nice_json }}
+  vars:
+    _live: "{{ (item.1.stdout | default('{}', true) | from_json).get('data', {}) }}"
+  loop: >-
+    {{ openbao_github_app_mount_sets
+       | zip(openbao_github_app_mount_set_checks.results | default([])) | list }}
+  loop_control:
+    label: "{{ item.0.name }}"
+  register: openbao_github_app_mount_permission_set_diffs
+  check_mode: false
+  changed_when: false
+  when:
+    - ansible_check_mode
+    - openbao_github_app_mount_ready | bool
+    - >-
+      (item.1.rc | default(1)) != 0
+      or (item.0.org_name is defined
+          and (item.1.stdout | from_json).data.org_name | default('', true)
+              != item.0.org_name)
+      or (item.0.org_name is not defined
+          and (item.1.stdout | from_json).data.installation_id | int
+              != item.0.installation_id | int)
+      or ((item.1.stdout | from_json).data.permissions | default({}, true))
+         != item.0.permissions
+      or ((item.1.stdout | from_json).data.repositories | default([], true))
+         != (item.0.repositories | default([], true))
+
+- name: "Show permission-set diffs in check mode on mount {{ gm.mount }}"
+  ansible.builtin.debug:
+    msg: "{{ [gm.mount ~ '/permissionset/' ~ item.item.0.name ~ ':'] + (item.diff_lines | default([])) }}"
+  loop: >-
+    {{ openbao_github_app_mount_permission_set_diffs.results | default([])
+       | rejectattr('skipped', 'defined') | list }}
+  loop_control:
+    label: "{{ item.item.0.name }}"
+  changed_when: false
+  when: ansible_check_mode
+
+- name: "Compute undeclared permission-set diffs in check mode on mount {{ gm.mount }}"
+  ansible.utils.fact_diff:
+    before: "{{ {'name': item} | to_nice_json }}"
+    after: ""
+  loop: >-
+    {{ ((openbao_github_app_mount_set_list.stdout | default('[]', true)) | from_json)
+       | difference(openbao_github_app_mount_sets | map(attribute='name') | list) }}
+  loop_control:
+    label: "{{ item }}"
+  register: openbao_github_app_mount_undeclared_diffs
+  check_mode: false
+  changed_when: false
+  when:
+    - ansible_check_mode
+    - openbao_github_app_mount_ready | bool
+    - (openbao_github_app_mount_set_list.rc | default(1)) == 0
+
+- name: "Show undeclared permission-set diffs in check mode on mount {{ gm.mount }}"
+  ansible.builtin.debug:
+    msg: "{{ [gm.mount ~ '/permissionset/' ~ item.item ~ ':'] + (item.diff_lines | default([])) }}"
+  loop: >-
+    {{ openbao_github_app_mount_undeclared_diffs.results | default([])
+       | rejectattr('skipped', 'defined') | list }}
+  loop_control:
+    label: "{{ item.item }}"
+  changed_when: false
+  when: ansible_check_mode
+
 - name: "Reconcile the permission sets on mount {{ gm.mount }}"
   ansible.builtin.uri:
     url: "{{ openbao_cli_http_addr }}/v1/{{ gm.mount }}/permissionset/{{ item.0.name }}"
@@ -534,23 +633,6 @@
          != item.0.permissions
       or ((item.1.stdout | from_json).data.repositories | default([], true))
          != (item.0.repositories | default([], true))
-
-- name: "List the permission sets on mount {{ gm.mount }}"
-  ansible.builtin.command:
-    cmd: "bao list -format=json {{ gm.mount }}/permissionset"
-  environment:
-    BAO_ADDR: "{{ openbao_cli_addr }}"
-    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
-  delegate_to: "{{ openbao_cli_host }}"
-  become: "{{ openbao_cli_become }}"
-  vars:
-    ansible_become: "{{ openbao_cli_become }}"
-  register: openbao_github_app_mount_set_list
-  no_log: true
-  changed_when: false
-  check_mode: false
-  failed_when: false
-  when: openbao_github_app_mount_ready | bool
 
 # A set left over from another App (this mount's previous backing App) would
 # otherwise keep minting at the new App's full ceiling.

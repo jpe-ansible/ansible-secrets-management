@@ -513,8 +513,10 @@ openbao_github_org_secrets_installations:
   - name: dryvist
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
   - name: jacobpevans
+    org_name: JacobPEvans
     installation_id: "{{ openbao_github_jacobpevans_installation_id }}"
   - name: jacobpevans-ai
+    org_name: JacobPEvans-ai
     installation_id: "{{ openbao_github_jacobpevans_ai_installation_id }}"
   - name: jpe-ansible
     installation_id: "{{ openbao_github_jpe_ansible_installation_id }}"

@@ -14,6 +14,7 @@
 #   ansible-playbook playbooks/openbao-approle-config.yml -i localhost, -e @<tofu-data-file> \
 #     -e '{"openbao_select":{"approles":["<name>"],"reconcile_policy":["openbao-reconcile"]}}' [--check]
 #   Policy-only runs use: -e '{"openbao_select":{"policies":["<policy-name>"]}}' [--check]
+#   GitHub App mount-only runs use: -e '{"openbao_select":{"github_app_mounts":["github-enterprise"]}}' [--check]
 - name: Converge selected OpenBao configuration through the admin window
   hosts: localhost
   connection: local
@@ -34,12 +35,14 @@
           - yml
           - yaml
 
-    - name: Require a nonempty AppRole, RBAC-policy or reconcile-policy selection
+    - name: Require a nonempty AppRole, RBAC-policy, reconcile-policy or GitHub App mount selection
       ansible.builtin.assert:
         that:
           - openbao_select | default({}) is mapping
           - openbao_select | default({}) | length > 0
-          - openbao_select | default({}) | difference(['approles', 'policies', 'reconcile_policy']) | length == 0
+          - >-
+            openbao_select | default({})
+            | difference(['approles', 'policies', 'reconcile_policy', 'github_app_mounts']) | length == 0
           - >-
             openbao_select | default({}) | dict2items | map(attribute='value')
             | reject('sequence') | list | length == 0
@@ -53,8 +56,8 @@
             openbao_select | default({}) | dict2items | map(attribute='value')
             | map('length') | select('equalto', 0) | list | length == 0
         fail_msg: >-
-          Set openbao_select to nonempty lists under approles, policies and/or
-          reconcile_policy only.
+          Set openbao_select to nonempty lists under approles, policies,
+          reconcile_policy and/or github_app_mounts only.
         quiet: true
 
     - name: Require the admin-window proxy address
@@ -202,6 +205,21 @@
           set. Refusing to write selected OpenBao configuration.
         quiet: true
 
+    - name: Require selected GitHub App mounts to be declared
+      ansible.builtin.assert:
+        that:
+          - >-
+            openbao_select.github_app_mounts
+            | difference(openbao_github_app_mounts | map(attribute='mount') | list)
+            | length == 0
+        fail_msg: >-
+          Selected GitHub App mount(s) are not declared in openbao_github_app_mounts:
+          {{ openbao_select.github_app_mounts
+             | difference(openbao_github_app_mounts | map(attribute='mount') | list)
+             | sort | join(', ') }}.
+        quiet: true
+      when: openbao_select.github_app_mounts is defined
+
     - name: Resolve the AppRole and RBAC policy sets this admin-window identity may manage
       ansible.builtin.set_fact:
         openbao_bounded_rbac_mode: true
@@ -253,6 +271,55 @@
       when:
         - ansible_check_mode
         - openbao_select.policies is defined
+
+    # 05b reads openbao_mounts_raw; init.yml registers it, but this playbook skips init.yml.
+    - name: List enabled secrets engines for the selected GitHub App mounts
+      ansible.builtin.import_tasks: ../roles/openbao/tasks/init/03a-list-secrets-engines.yml
+      tags:
+        - openbao_github_mounts
+        - github
+      when: openbao_select.github_app_mounts is defined
+
+    - name: Configure selected GitHub App mounts through the role task
+      ansible.builtin.include_tasks:
+        file: ../roles/openbao/tasks/init/05b-github-app-mount.yml
+        apply:
+          tags:
+            - openbao_github_mounts
+            - github
+      tags:
+        - openbao_github_mounts
+        - github
+      loop: >-
+        {{ openbao_github_app_mounts
+           | selectattr('mount', 'in', openbao_selected_objects.github_app_mounts
+                                      | default([]) | map(attribute='name') | list)
+           | list }}
+      loop_control:
+        loop_var: gm
+        label: "{{ gm.mount }}"
+      no_log: true
+      vars:
+        _policy_sync_capabilities: "{{ openbao_policy_sync_capability_map | default({}) }}"
+        _policy_sync_update_paths: >-
+          {{ _policy_sync_capabilities | dict2items
+             | selectattr('key', 'in', _per_app_mount_paths)
+             | selectattr('value', 'contains', 'update') | map(attribute='key') | list }}
+        _per_app_mount_paths: >-
+          {{ (openbao_github_app_mounts | default([]) | map(attribute='mount') | list
+              if openbao_select | default({}) | length == 0
+              else openbao_selected_objects.github_app_mounts | default([]) | map(attribute='name') | list)
+             | map('regex_replace', '^', 'sys/mounts/') | list }}
+      when:
+        - openbao_select.github_app_mounts is defined
+        - openbao_bootstrap_token is defined
+        - openbao_github_engine_enabled | bool
+        - >-
+          not (openbao_bounded_rbac_mode | default(false) | bool)
+          or ((openbao_policy_sync_caps.rc | default(1)) == 0
+              and 'update' in _policy_sync_capabilities
+              .get('sys/policies/acl/' ~ openbao_reconcile_policy_name, [])
+              and (_per_app_mount_paths | difference(_policy_sync_update_paths) | length) == 0)
 
     - name: Declare selected AppRoles and reconcile their policies and bounds
       ansible.builtin.import_tasks: ../roles/openbao/tasks/init/10-approles.yml

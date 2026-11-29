@@ -185,6 +185,7 @@ openbao_github_personal_app_private_key: >-
 # route mount exists only with its App ID and at least one generated set; its
 # key is optional until a human configures the mount.
 openbao_github_openhands_mount: github-openhands
+# The key name says DRYVIST, but it holds whichever installation owns the pilot repository; the set selects by id.
 openbao_github_openhands_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_OPENHANDS_DRYVIST_INSTALLATION_ID'] | default('', true) }}
 openbao_github_openhands_app_id: >-
@@ -278,7 +279,7 @@ openbao_github_enterprise_pr_merge_permission_sets: >-
   {%- set _sets = [] -%}
   {%- for org in openbao_github_org_secrets_installations -%}
   {%- set _ = _sets.append({'name': (org.name | lower) ~ '-pr-merge',
-      'tier': openbao_github_enterprise_pr_merge_tier, 'org_name': org.name,
+      'tier': openbao_github_enterprise_pr_merge_tier, 'org_name': org.org_name | default(org.name),
       'permissions': openbao_github_enterprise_pr_merge_permissions}) -%}
   {%- endfor -%}
   {{ _sets }}
