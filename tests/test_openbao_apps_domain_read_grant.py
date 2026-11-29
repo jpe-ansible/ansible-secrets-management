@@ -281,7 +281,7 @@ def test_zammad_agent_write_token_is_generated_with_the_app_credentials():
     assert "zammad_agent_write_api_token" not in promoted.get("zammad", {})
 
 
-@pytest.mark.parametrize("tier", ["youtrack-write", "semaphore-write"])
+@pytest.mark.parametrize("tier", ["youtrack-write", "zammad-clerk", "semaphore-write"])
 def test_app_minted_write_tier_reader_generates_no_field(tier: str):
     readers = _yaml(DEFAULTS / "05k-agent-tier-secret-paths.yml")[
         "openbao_app_agent_tier_readers"
