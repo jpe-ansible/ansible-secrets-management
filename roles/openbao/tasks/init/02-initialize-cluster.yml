@@ -343,6 +343,12 @@
          or (openbao_ai_admin_window_mode | default(false) | bool) }}
   changed_when: false
 
+# openbao_policies includes the arrangement policies only once the arrangement
+# document is loaded, and both the manageable-set resolve and the policy-sync
+# render below read it, so the document loads first.
+- name: Load the arrangement document before the manageable sets and policy-sync render
+  ansible.builtin.import_tasks: 07z-load-arrangement.yml
+
 # Resolve the identity-specific candidates before policy-sync. The session's
 # first selection pass is deliberately early: it validates every requested
 # target and capability before the reconcile policy can be written.
@@ -392,11 +398,6 @@
 - name: Resolve ai-admin-session selections and grants before policy-sync
   ansible.builtin.import_tasks: selection-preflight.yml
   when: openbao_ai_admin_window_mode | default(false) | bool
-
-# The policy-sync render reads openbao_policies, which includes the
-# arrangement policies only once the arrangement document is loaded.
-- name: Load the arrangement document before the policy-sync render
-  ansible.builtin.import_tasks: 07z-load-arrangement.yml
 
 # Resolves openbao_write_addr (the Raft leader) and runs the policy-sync
 # ask-and-rewrite pair, right after the reconcile login above -- BEFORE any

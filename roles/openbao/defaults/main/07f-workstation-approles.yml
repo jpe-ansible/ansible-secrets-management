@@ -12,6 +12,15 @@ openbao_workstation_approles:
   - name: "{{ openbao_claude_code_router_key_approle_name }}"
     policy: "{{ openbao_claude_code_router_key_policy_name }}"
     secret_id_num_uses: 100
+  # Per-call alias for interactive agent calls, so they never spend the
+  # bounded secret_id the host key helper shares.
+  - name: "{{ openbao_claude_code_router_key_approle_name }}-workstation"
+    policy: "{{ openbao_claude_code_router_key_policy_name }}"
+    secret_id_issuance: per_call
+    secret_id_ttl: "{{ openbao_approle_per_call_secret_id_ttl }}"
+    secret_id_num_uses: "{{ openbao_approle_per_call_secret_id_num_uses }}"
+    token_ttl: 15m
+    token_max_ttl: 15m
   # Workstation prefetch uses separate, single-use roles for these domains.
   # The machine-facing domain roles retain their scheduled credentials; each
   # workstation alias shares only the same read policy and is minted per call.
