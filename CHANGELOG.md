@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.162.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.161.0...v0.162.0) (2026-11-30)
+
+
+### Features
+
+* **openbao:** add a per-call workstation alias for the Claude Code router key reader ([#984](https://github.com/jpe-ansible/ansible-secrets-management/issues/984)) ([d160ebd](https://github.com/jpe-ansible/ansible-secrets-management/commit/d160ebdff2cdd33b04c9368cb3393d8772cd5b96))
+
+
+### Bug Fixes
+
+* **openbao:** load the arrangement before resolving the manageable sets ([#986](https://github.com/jpe-ansible/ansible-secrets-management/issues/986)) ([b7881a7](https://github.com/jpe-ansible/ansible-secrets-management/commit/b7881a788119e505ba82cf500d6285cdc9df0dcb))
+* **openbao:** load the arrangement before the role's manageable-set resolve ([#987](https://github.com/jpe-ansible/ansible-secrets-management/issues/987)) ([570631c](https://github.com/jpe-ansible/ansible-secrets-management/commit/570631c426d7c81e70f766d33b55b4f00b99d68e))
+
 ## [0.161.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.160.0...v0.161.0) (2026-11-30)
 
 
