@@ -69,6 +69,7 @@ class RouterKeyPrefixRegeneration(unittest.TestCase):
             "hermes_vikunja_clerk_untrusted_api_server_key",
             "hermes_vikunja_clerk_jobs_api_server_key",
             "hermes_vikunja_clerk_inbox_api_server_key",
+            "hermes_vikunja_clerk_openhands_api_server_key",
             "hermes_vikunja_triage_api_server_key",
             "hermes_vikunja_nightly_api_server_key",
             "hermes_vikunja_windows_api_server_key",
