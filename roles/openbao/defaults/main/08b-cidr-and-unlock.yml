@@ -129,6 +129,7 @@ openbao_approle_cidr_class_overrides:
   herdr-hail: workstation
   slack-approvals: workstation
   claude-code-router-key: workstation
+  claude-code-router-key-workstation: workstation
   bao-elevate-client: workstation
   # The operator workstation identity (07f).
   operator-workstation: workstation
