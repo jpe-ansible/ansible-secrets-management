@@ -220,6 +220,11 @@
         quiet: true
       when: openbao_select.github_app_mounts is defined
 
+    # The arrangement declares the arrangement-* policies, and set_fact below
+    # resolves the manageable sets at once, so the document loads first.
+    - name: Load the arrangement document before the selection and policy-sync render
+      ansible.builtin.import_tasks: ../roles/openbao/tasks/init/07z-load-arrangement.yml
+
     - name: Resolve the AppRole and RBAC policy sets this admin-window identity may manage
       ansible.builtin.set_fact:
         openbao_bounded_rbac_mode: true
@@ -229,9 +234,6 @@
 
     - name: Resolve selected objects and verify their write grants
       ansible.builtin.import_tasks: ../roles/openbao/tasks/init/selection-preflight.yml
-
-    - name: Load the arrangement document before the policy-sync render
-      ansible.builtin.import_tasks: ../roles/openbao/tasks/init/07z-load-arrangement.yml
 
     - name: Resolve the Raft leader and sync the reconcile policy when selected
       # Loaded in role context so the policy-sync render finds the role's templates.

@@ -198,6 +198,17 @@ def test_selected_github_app_mounts_must_be_declared():
     assert not all(_assert_conditions(guard, unknown))
 
 
+def test_arrangement_loads_before_the_manageable_sets_and_selection_resolve():
+    # set_fact resolves the manageable sets at once; arrangement-* policies exist only after the load.
+    playbook = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))
+    tasks = list(_play_tasks(playbook[0]))
+    load = _named_task(tasks, "Load the arrangement document before the selection and policy-sync render")
+    assert load["ansible.builtin.import_tasks"] == "../roles/openbao/tasks/init/07z-load-arrangement.yml"
+    manageable = _named_task(tasks, "Resolve the AppRole and RBAC policy sets this admin-window identity may manage")
+    selection = _named_task(tasks, "Resolve selected objects and verify their write grants")
+    assert tasks.index(load) < tasks.index(manageable) < tasks.index(selection)
+
+
 def test_selected_github_app_mounts_run_only_the_role_mount_task_and_diff_in_check_mode():
     playbook = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))
     tasks = list(_play_tasks(playbook[0]))
