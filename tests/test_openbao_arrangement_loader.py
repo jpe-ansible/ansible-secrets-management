@@ -80,7 +80,13 @@ def test_arrangement_loader_is_imported_before_policy_sync_for_every_run():
         == "init/02-initialize-cluster.yml"
     )
 
-    assert loader_index < sync_index
+    manageable_index = next(
+        index for index, task in enumerate(tasks)
+        if task.get("name") == "Resolve the RBAC set this run's identity may manage"
+    )
+
+    # set_fact resolves the manageable sets at once; arrangement-* policies exist only after the load.
+    assert loader_index < manageable_index < sync_index
     assert loader_details[0] == "import_tasks"
     assert "when" not in loader
     assert "always" in cluster.get("tags", [])
