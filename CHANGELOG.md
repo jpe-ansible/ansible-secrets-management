@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.163.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.162.0...v0.163.0) (2026-11-30)
+
+
+### Features
+
+* **openbao:** add the vikunja-openhands agent tier and its clerk profile keys ([#992](https://github.com/jpe-ansible/ansible-secrets-management/issues/992)) ([5ed9f20](https://github.com/jpe-ansible/ansible-secrets-management/commit/5ed9f20ecd5b274d5aa856026468490f52f4154c))
+
+
+### Bug Fixes
+
+* **openbao:** compare AppRole token_policies against the composed list ([#989](https://github.com/jpe-ansible/ansible-secrets-management/issues/989)) ([8738939](https://github.com/jpe-ansible/ansible-secrets-management/commit/8738939e44e96021712244ca7fb01ddb533e6646))
+
 ## [0.162.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.161.0...v0.162.0) (2026-11-30)
 
 
