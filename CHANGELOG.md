@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.161.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.160.0...v0.161.0) (2026-11-30)
+
+
+### Features
+
+* **openbao:** attach each identity's arrangement policy to its AppRole ([#980](https://github.com/jpe-ansible/ansible-secrets-management/issues/980)) ([f1ce807](https://github.com/jpe-ansible/ansible-secrets-management/commit/f1ce807a19c7e8d32ca054586b5673c306f3810d))
+
 ## [0.160.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.159.0...v0.160.0) (2026-11-29)
 
 
