@@ -176,3 +176,13 @@ def test_ansible_converge_writer_renders_exact_machine_bound_batch_parameters(re
         },
         "0",
     )
+
+
+def test_token_policies_reconcile_compares_the_composed_list_it_writes():
+    # The write sends the composed list (declared policies plus any arrangement policy); comparing
+    # against the declared list alone skips roles that only lack their arrangement policy.
+    policy_task = _task(APPROLE_TASKS, "Reconcile token_policies on existing AppRoles")
+    drift = str(policy_task["when"][-1])
+    assert "approle_cli_parameters.token_policies | split(',')" in drift
+    assert "item.0.token_policies" not in drift
+    assert "approle_cli_parameters.token_policies" in policy_task["ansible.builtin.command"]["cmd"]
