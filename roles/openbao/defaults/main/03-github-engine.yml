@@ -63,6 +63,10 @@ openbao_github_jpe_splunk_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_SPLUNK_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_openbao_plugin_secrets_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_OPENBAO_PLUGIN_SECRETS_INSTALLATION_ID'] | default('', true) }}
+openbao_github_vct_cribl_installation_id: >-
+  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_VCT_CRIBL_INSTALLATION_ID'] | default('', true) }}
+openbao_github_vct_splunk_installation_id: >-
+  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_VCT_SPLUNK_INSTALLATION_ID'] | default('', true) }}
 # The standard read list: the one place a read tier's permissions are named.
 # Applied to ALL repos of the installation (no repositories list on the read
 # sets — the blast radius of a leaked read token is "can read", not "can
@@ -534,6 +538,10 @@ openbao_github_org_secrets_installations:
     installation_id: "{{ openbao_github_jpe_ai_agents_installation_id }}"
   - name: jpe-claude
     installation_id: "{{ openbao_github_jpe_claude_installation_id }}"
+  - name: vct-cribl
+    installation_id: "{{ openbao_github_vct_cribl_installation_id }}"
+  - name: vct-splunk
+    installation_id: "{{ openbao_github_vct_splunk_installation_id }}"
 # Additional organization-scoped runner sets are opt-in through the platform
 # env document. Resolve each requested owner against the shared installation
 # catalog so this list cannot introduce a separate installation-ID source.

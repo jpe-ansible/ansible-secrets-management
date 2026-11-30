@@ -56,7 +56,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
     assert owners == [
         "dryvist", "jacobpevans", "jacobpevans-ai", "jpe-ansible", "jpe-cribl",
         "jpe-nix", "jpe-private", "jpe-splunk", "jpe-openbao-plugin-secrets",
-        "jpe-ai-agents", "jpe-claude",
+        "jpe-ai-agents", "jpe-claude", "vct-cribl", "vct-splunk",
     ]
     assert len(owners) == len(set(owners))
 
@@ -86,6 +86,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
         "jpe-private-org-secrets", "jpe-splunk-org-secrets",
         "jpe-openbao-plugin-secrets-org-secrets",
         "jpe-ai-agents-org-secrets", "jpe-claude-org-secrets",
+        "vct-cribl-org-secrets", "vct-splunk-org-secrets",
     ]
     assert [item["name"] for item in sets] == expected_names
     assert len({item["name"] for item in sets}) == len(sets)
