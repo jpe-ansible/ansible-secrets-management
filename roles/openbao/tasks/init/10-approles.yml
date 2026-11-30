@@ -323,9 +323,10 @@
   when:
     - openbao_bootstrap_token is defined
     - (item.1.rc | default(1)) == 0
+    # Compare against the composed list the write sends, which adds the arrangement policy.
     - >-
       ((item.1.stdout | from_json).data.token_policies | default([]) | sort)
-      != ((item.0.token_policies | default([item.0.policy])) | sort)
+      != (approle_cli_parameters.token_policies | split(',') | sort)
 
 - name: Reconcile TTL and token bounds on existing AppRoles
   ansible.builtin.import_tasks: 10c-approle-ttl-bounds.yml
