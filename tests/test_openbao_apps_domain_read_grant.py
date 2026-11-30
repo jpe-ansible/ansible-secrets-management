@@ -35,7 +35,7 @@ WRITE_CAPABILITIES = {"create", "update", "patch", "delete", "sudo"}
 EVAL_LEAVES = ("hatchet/eval",)
 VIKUNJA_TIER_ROLES = (
     "workstation", "hermes", "pepper", "untrusted", "machines", "jobs",
-    "inbox", "acceptance", "triage", "nightly", "windows",
+    "inbox", "acceptance", "triage", "nightly", "windows", "openhands",
 )
 
 

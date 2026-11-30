@@ -289,6 +289,7 @@ HERMES_API_PROFILES = [
     "vikunja_clerk_untrusted",
     "vikunja_clerk_jobs",
     "vikunja_clerk_inbox",
+    "vikunja_clerk_openhands",
     "vikunja_triage",
     "vikunja_nightly",
     "vikunja_windows",
