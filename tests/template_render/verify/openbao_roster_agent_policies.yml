@@ -760,6 +760,39 @@
           - openbao_roster_live_approle_conflicts == []
         quiet: true
 
+    - name: Inject a live AppRole that also carries its arrangement policy
+      ansible.builtin.set_fact:
+        openbao_roster_live_approle_configs:
+          splunk-heimdall:
+            data:
+              token_policies: [arrangement-splunk-heimdall, splunk-heimdall]
+
+    - name: Assert the arrangement policy conflicts when the arrangement does not name the agent
+      ansible.builtin.assert:
+        that:
+          - openbao_roster_live_approle_conflicts | length == 1
+          - "'expected [\"splunk-heimdall\"]' in openbao_roster_live_approle_conflicts[0]"
+        quiet: true
+
+    - name: Name the agent in the arrangement
+      ansible.builtin.set_fact:
+        openbao_arrangement:
+          identities:
+            splunk-heimdall: {}
+
+    - name: Assert an arrangement identity with its arrangement policy is accepted
+      ansible.builtin.assert:
+        that: openbao_roster_live_approle_conflicts == []
+        quiet: true
+
+    - name: Restore the exact binding and an empty arrangement
+      ansible.builtin.set_fact:
+        openbao_arrangement: {}
+        openbao_roster_live_approle_configs:
+          splunk-heimdall:
+            data:
+              token_policies: [splunk-heimdall]
+
     - name: Inject absent live roster KV paths
       ansible.builtin.set_fact:
         openbao_roster_live_kv_metadata:

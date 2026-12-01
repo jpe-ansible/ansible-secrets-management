@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.163.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.163.0...v0.163.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **openbao:** accept an arrangement identity's arrangement policy in the roster AppRole guard ([#996](https://github.com/jpe-ansible/ansible-secrets-management/issues/996)) ([8022483](https://github.com/jpe-ansible/ansible-secrets-management/commit/80224831b6c93ff7bacdba2cb76661a09583ab77))
+
 ## [0.163.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.162.0...v0.163.0) (2026-11-30)
 
 
