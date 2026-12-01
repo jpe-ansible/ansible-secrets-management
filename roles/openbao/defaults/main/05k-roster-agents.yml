@@ -320,9 +320,12 @@ openbao_roster_live_approle_conflicts: >-
   {%- set _data = _config.get('data', {}) -%}
   {%- set _policies = _data.get('token_policies', _data.get('policies',
       _config.get('token_policies', _config.get('policies', [])))) -%}
-  {%- if _policies != [agent] -%}
+  {#- An arrangement identity also carries its arrangement policy, as the AppRole reconcile composes it. -#}
+  {%- set _expected = ([agent] + ([openbao_arrangement_policy_prefix ~ agent]
+      if agent in (openbao_arrangement | default({})).get('identities', {}) else [])) | sort -%}
+  {%- if (_policies | sort) != _expected -%}
   {%- set _ = _conflicts.append(agent ~ ' (token_policies/policies=' ~ (_policies | to_json)
-      ~ '; expected ' ~ ([agent] | to_json) ~ ')') -%}
+      ~ '; expected ' ~ (_expected | to_json) ~ ')') -%}
   {%- endif -%}
   {%- endif -%}
   {%- endif -%}
