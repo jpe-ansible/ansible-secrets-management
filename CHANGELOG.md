@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.165.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.165.0...v0.165.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **openbao:** key the roster by the published agent name ([#1006](https://github.com/jpe-ansible/ansible-secrets-management/issues/1006)) ([d1c45f3](https://github.com/jpe-ansible/ansible-secrets-management/commit/d1c45f3bb240b42be95af78f68bdcee292e4ad7d))
+
 ## [0.165.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.164.0...v0.165.0) (2026-12-03)
 
 
