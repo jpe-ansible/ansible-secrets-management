@@ -199,8 +199,9 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
         or mount in _no_global_read_mounts()
         for mount in excluded
     )
-    assert _no_global_read_mounts() == {"ext-ai", "ext-critical", "admin"}
+    assert _no_global_read_mounts() == {"ext-media", "ext-ai", "ext-critical", "admin"}
     assert {"int", "ext-saas", "ext-notify", "state"} <= covered
+    assert "ext-media" not in covered
 
 
 def test_actuating_credential_leaves_are_denied_only_for_ai_global_read():

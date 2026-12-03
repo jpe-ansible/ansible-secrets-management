@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.164.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.163.1...v0.164.0) (2026-12-03)
+
+
+### Features
+
+* **openbao:** provision the ext-media KV zone mount ([#1001](https://github.com/jpe-ansible/ansible-secrets-management/issues/1001)) ([1533570](https://github.com/jpe-ansible/ansible-secrets-management/commit/153357054196caffd9b9632c75847d96507a8fa1))
+
 ## [0.163.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.163.0...v0.163.1) (2026-12-01)
 
 

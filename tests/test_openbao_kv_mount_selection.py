@@ -23,7 +23,7 @@ DOMAINS_FILE = ROOT / "playbooks/group_vars/all/openbao_secrets.yml"
 SELECTION = {KIND: ["ext-notify"]}
 EXPECTED_MOUNTS = [
     "secret", "secrets-external", "config", "ext-notify",
-    "int", "ext-saas", "ext-ai", "ext-critical", "admin", "state",
+    "int", "ext-saas", "ext-media", "ext-ai", "ext-critical", "admin", "state",
 ]
 INIT = ROLE / "tasks/init.yml"
 INIT_TASKS = ROLE / "tasks/init"
@@ -291,6 +291,7 @@ def test_secret_age_audit_grants_metadata_reads_for_every_age_audited_kv_mount(r
         if mount.get("age_audit", True) is not False
     ]
     assert not {"config", "admin", "state"} & set(mount_names)
+    assert "ext-media" in mount_names
     rendered = _render(SECRET_AGE_POLICY, values)
     stanzas = list(_stanzas(rendered))
     paths = [path for path, _body in stanzas]
