@@ -10,6 +10,8 @@ openbao_ai_agents: >-
   {%- set _ = _keyed.update({(_name if _name is string and _name | length > 0 else _key): _agent}) -%}
   {%- endfor -%}
   {{ _keyed }}
+# True when two entries resolve to one name, which would drop an agent from the keyed roster.
+openbao_roster_agent_name_clash: "{{ openbao_ai_agents | length != openbao_tofu_agents | length }}"
 
 openbao_roster_agent_name_pattern: '^[a-z]+-[a-z]+\Z'
 openbao_roster_agent_slug_pattern: '^[a-z][a-z0-9-]*\Z'

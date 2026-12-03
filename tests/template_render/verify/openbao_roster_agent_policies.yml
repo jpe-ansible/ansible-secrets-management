@@ -79,6 +79,23 @@
           - openbao_roster_agent_invalid_names == []
           - openbao_ai_agents['j-vizzy'].owns == []
           - openbao_ai_agents['splunk-heimdall'].owns == ['splunk']
+          - not (openbao_roster_agent_name_clash | bool)
+        quiet: true
+
+    - name: Set a tofu roster where two entries resolve to one name
+      ansible.builtin.set_fact:
+        tofu_data:
+          agents:
+            hermes-j-vizzy:
+              name: j-vizzy
+              owns: []
+            j-vizzy:
+              owns: []
+
+    - name: Assert the clash is flagged
+      ansible.builtin.assert:
+        that:
+          - openbao_roster_agent_name_clash | bool
         quiet: true
 
     - name: Clear the tofu roster fixture
