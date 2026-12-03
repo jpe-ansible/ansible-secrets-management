@@ -54,6 +54,7 @@ openbao_approle_class_map: >-
     'github-read': 'trusted-agent-read',
     'github-repo-create': 'operator-admin',
     'github-runner': 'service-runtime',
+    'github-runner-mac': 'service-runtime',
     'github-work-read': 'trusted-agent-read',
     'github-work-write': 'trusted-agent-write',
     'herdr-hail': 'service-runtime',

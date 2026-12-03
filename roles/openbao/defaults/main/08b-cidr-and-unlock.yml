@@ -127,6 +127,7 @@ openbao_approle_cidr_class_overrides:
   # The Vikunja MCP server launches from the operator's own machine.
   vikunja-mcp: workstation
   herdr-hail: workstation
+  github-runner-mac: workstation
   slack-approvals: workstation
   claude-code-router-key: workstation
   claude-code-router-key-workstation: workstation
