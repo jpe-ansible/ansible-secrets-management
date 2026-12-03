@@ -132,6 +132,12 @@ openbao_base_approles_elevated:
   - name: "{{ openbao_herdr_hail_approle_name }}"
     policy: "{{ openbao_herdr_hail_policy_name }}"
     secret_id_num_uses: 100
+  # github-runner-mac: a Mac's runner container; the github-runner policy
+  # (runner-tier mint only) with a bounded secret_id rotated into Doppler only.
+  - name: "{{ openbao_github_runner_mac_approle_name }}"
+    policy: "{{ openbao_github_runner_policy_name }}"
+    token_ttl: 15m
+    secret_id_num_uses: 100
   # bao-elevate-client: workstation client-secret reader with a bounded,
   # Doppler-only rotated secret_id.
   - name: "{{ openbao_bao_elevate_client_approle_name }}"

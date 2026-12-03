@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.165.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.164.0...v0.165.0) (2026-12-03)
+
+
+### Features
+
+* **openbao:** add the github-runner-mac AppRole ([#1000](https://github.com/jpe-ansible/ansible-secrets-management/issues/1000)) ([090fa97](https://github.com/jpe-ansible/ansible-secrets-management/commit/090fa9765fb59e9a63adeff3d4637117010e3bc4))
+
 ## [0.164.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.163.1...v0.164.0) (2026-12-03)
 
 
