@@ -82,6 +82,18 @@
           - not (openbao_roster_agent_name_clash | bool)
         quiet: true
 
+    - name: Load the playbook group vars that read the tofu roster directly
+      ansible.builtin.include_vars:
+        file: ../../../playbooks/group_vars/all/openbao_secrets.yml
+        name: _secrets_group_vars
+
+    - name: Assert the direct roster reader sees the same owned slugs
+      ansible.builtin.assert:
+        that:
+          - _secrets_group_vars.openbao_secrets_roster_owned_slug_names == openbao_roster_owned_slug_names
+          - openbao_roster_owned_slug_names == ['splunk']
+        quiet: true
+
     - name: Set a tofu roster where two entries resolve to one name
       ansible.builtin.set_fact:
         tofu_data:
