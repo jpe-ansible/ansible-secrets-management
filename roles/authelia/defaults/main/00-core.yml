@@ -127,6 +127,10 @@ authelia_api_bypass_domains:
   # guard. Homarr reaches both with an apiKey credential.
   - domain: "sonarr.{{ authelia_cookie_domain }}"
   - domain: "radarr.{{ authelia_cookie_domain }}"
+  # Prowlarr is the same Servarr API: its key gates every path under /api and
+  # its browser login is /login, outside the prefix. Machine clients reach it
+  # with the API key alone.
+  - domain: "prowlarr.{{ authelia_cookie_domain }}"
   # Semaphore enforces its own bearer auth on every real API path except
   # /api/auth, which is its unauthenticated browser login/OIDC-initiation
   # surface (probed live: every path below answers 401 without a token,
