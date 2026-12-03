@@ -255,6 +255,9 @@ openbao_agent_workstation_policy_name: agent-workstation
 openbao_agent_workstation_approle_name: agent-workstation
 openbao_herdr_hail_policy_name: herdr-hail
 openbao_herdr_hail_approle_name: herdr-hail
+# A Mac's runner container mints its registration token through the
+# github-runner policy under this separate, workstation-bound identity.
+openbao_github_runner_mac_approle_name: github-runner-mac
 openbao_slack_approvals_policy_name: slack-approvals
 openbao_slack_approvals_approle_name: slack-approvals
 openbao_claude_code_router_key_policy_name: claude-code-router-key
@@ -306,7 +309,8 @@ openbao_secrets_domain_approle_names: >-
       openbao_openhands_approle_name,
       openbao_authelia_signing_writer_approle_name,
       openbao_ansible_converge_writer_approle_name,
-      openbao_github_runner_approle_name]
+      openbao_github_runner_approle_name,
+      openbao_github_runner_mac_approle_name]
      + ([openbao_agentgateway_openhands_mint_approle_name]
         if openbao_agentgateway_openhands_mint_secret_id_cidr | length > 0 else [])
      + ([openbao_dify_secret_id_issuer_approle_name]
