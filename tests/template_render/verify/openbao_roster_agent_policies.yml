@@ -59,6 +59,32 @@
           - _roster_baseline_policies == _expected_policies
         quiet: true
 
+    - name: Set a tofu roster with a physical agent whose container key differs from its name
+      ansible.builtin.set_fact:
+        tofu_data:
+          agents:
+            hermes-j-vizzy:
+              name: j-vizzy
+              owns: []
+            splunk-heimdall:
+              name: splunk-heimdall
+              owns: [splunk]
+            vikunja-clerk:
+              owns: []
+
+    - name: Assert the roster is keyed by agent name, else by map key
+      ansible.builtin.assert:
+        that:
+          - openbao_ai_agents.keys() | list | sort == ['j-vizzy', 'splunk-heimdall', 'vikunja-clerk']
+          - openbao_roster_agent_invalid_names == []
+          - openbao_ai_agents['j-vizzy'].owns == []
+          - openbao_ai_agents['splunk-heimdall'].owns == ['splunk']
+        quiet: true
+
+    - name: Clear the tofu roster fixture
+      ansible.builtin.set_fact:
+        tofu_data: {}
+
     - name: Render both empty-roster key reader policies
       ansible.builtin.template:
         src: "{{ _template_dir }}/{{ item }}-policy.hcl.j2"
