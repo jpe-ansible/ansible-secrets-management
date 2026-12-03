@@ -57,6 +57,10 @@ openbao_kv_zone_mounts:
   # Credential zones of the path grammar <zone>/<service>/<instance>/<scope>.
   - path: int
   - path: ext-saas
+  # Media-source account credentials for the media stack. Kept out of the
+  # read-all policies; consumers read their exact leaves.
+  - path: ext-media
+    global_read: false
   - path: ext-ai
     global_read: false
   - path: ext-critical

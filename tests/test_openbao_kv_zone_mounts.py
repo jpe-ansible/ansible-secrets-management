@@ -53,6 +53,7 @@ def test_zone_mounts_declare_the_grammar_zones_and_their_flags():
         "ext-notify": {},
         "int": {},
         "ext-saas": {},
+        "ext-media": {"global_read": False},
         "ext-ai": {"global_read": False},
         "ext-critical": {"global_read": False},
         "admin": {"global_read": False, "age_audit": False},
@@ -86,11 +87,14 @@ def test_broad_grants_skip_flagged_and_restricted_mounts(
     for template in ("ai-global-read-policy.hcl.j2", "operator-human-policy.hcl.j2"):
         read_all = dict(_stanzas(_render(TEMPLATES / template, values)))
         read_mounts = {path for path in paths if f"{path}/data/*" in read_all}
-        assert read_mounts == set(paths) - {"ext-ai", "ext-critical", "admin", RESTRICTED}, template
+        assert read_mounts == set(paths) - {
+            "ext-media", "ext-ai", "ext-critical", "admin", RESTRICTED,
+        }, template
 
     age_policy = dict(_stanzas(_render(TEMPLATES / "secret-age-audit-policy.hcl.j2", values)))
     age_mounts = {path for path in paths if f"{path}/metadata/*" in age_policy}
     assert age_mounts == set(paths) - {"config", "admin", "state", RESTRICTED}
+    assert "ext-media" in age_mounts
 
     script = (TEMPLATES / "openbao-secret-age.sh.j2").read_text(encoding="utf-8")
     expression = re.search(r'^KV_MOUNTS="(.*)"$', script, re.MULTILINE).group(1)

@@ -21,6 +21,7 @@ def selection_gate(task_node, selection):
     {"policies": ["apps"]},
     {"github_permission_sets": ["jacobpevans-ai-org-secrets"]},
     {"kv_mounts": ["ext-notify"]},
+    {"kv_mounts": ["ext-media"]},
     {"ssh_roles": ["keygen"]},
 ])
 def test_all_cross_object_phases_are_skipped_in_selective_mode(selection):
