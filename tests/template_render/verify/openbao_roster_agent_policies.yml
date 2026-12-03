@@ -59,6 +59,61 @@
           - _roster_baseline_policies == _expected_policies
         quiet: true
 
+    - name: Set a tofu roster with a physical agent whose container key differs from its name
+      ansible.builtin.set_fact:
+        tofu_data:
+          agents:
+            hermes-j-vizzy:
+              name: j-vizzy
+              owns: []
+            splunk-heimdall:
+              name: splunk-heimdall
+              owns: [splunk]
+            vikunja-clerk:
+              owns: []
+
+    - name: Assert the roster is keyed by agent name, else by map key
+      ansible.builtin.assert:
+        that:
+          - openbao_ai_agents.keys() | list | sort == ['j-vizzy', 'splunk-heimdall', 'vikunja-clerk']
+          - openbao_roster_agent_invalid_names == []
+          - openbao_ai_agents['j-vizzy'].owns == []
+          - openbao_ai_agents['splunk-heimdall'].owns == ['splunk']
+          - not (openbao_roster_agent_name_clash | bool)
+        quiet: true
+
+    - name: Load the playbook group vars that read the tofu roster directly
+      ansible.builtin.include_vars:
+        file: ../../../playbooks/group_vars/all/openbao_secrets.yml
+        name: _secrets_group_vars
+
+    - name: Assert the direct roster reader sees the same owned slugs
+      ansible.builtin.assert:
+        that:
+          - _secrets_group_vars.openbao_secrets_roster_owned_slug_names == openbao_roster_owned_slug_names
+          - openbao_roster_owned_slug_names == ['splunk']
+        quiet: true
+
+    - name: Set a tofu roster where two entries resolve to one name
+      ansible.builtin.set_fact:
+        tofu_data:
+          agents:
+            hermes-j-vizzy:
+              name: j-vizzy
+              owns: []
+            j-vizzy:
+              owns: []
+
+    - name: Assert the clash is flagged
+      ansible.builtin.assert:
+        that:
+          - openbao_roster_agent_name_clash | bool
+        quiet: true
+
+    - name: Clear the tofu roster fixture
+      ansible.builtin.set_fact:
+        tofu_data: {}
+
     - name: Render both empty-roster key reader policies
       ansible.builtin.template:
         src: "{{ _template_dir }}/{{ item }}-policy.hcl.j2"
