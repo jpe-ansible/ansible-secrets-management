@@ -48,6 +48,14 @@
 # Validate all roster RBAC inputs before any policy renders or writes.
 - name: Validate roster agent RBAC inputs before rendering
   block:
+    - name: Refuse two roster entries that resolve to one agent name
+      ansible.builtin.assert:
+        that: not (openbao_roster_agent_name_clash | bool)
+        fail_msg: >-
+          Two roster entries resolve to the same agent name; each entry's name, else
+          its map key, must be unique.
+        quiet: true
+
     - name: Refuse invalid roster agent names
       ansible.builtin.assert:
         that: openbao_roster_agent_invalid_names | length == 0
