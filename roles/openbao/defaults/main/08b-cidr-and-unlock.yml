@@ -310,9 +310,13 @@ openbao_approle_cli_parameters: >-
   {%- set _cidr_csv = openbao_approle_cidr_classes[_cidr_class] | trim -%}
   {%- endif -%}
   {%- set _declared_secret_id_bound_cidrs = _cidr_csv -%}
-  {#- Every AppRole whose identity the arrangement lists carries its arrangement policy. -#}
+  {#- Every AppRole whose identity the arrangement lists carries its arrangement policy,
+      except a seed writer: its token must carry exactly default and its own policy
+      (the openbao_secrets seed contract checks this). -#}
   {%- set _arrangement_policy = [openbao_arrangement_policy_prefix ~ _approle.name]
-        if _approle.name in (openbao_arrangement.identities | default({})) else [] -%}
+        if (_approle.name in (openbao_arrangement.identities | default({}))
+            and _approle.name not in (openbao_seed_writer_approles | map(attribute='name') | list))
+        else [] -%}
   {%- if _approle.name in openbao_loopback_client_approles
         and '127.0.0.1/32' not in (_cidr_csv | split(',') | map('trim') | list) -%}
   {%- set _cidr_csv = ((_cidr_csv | trim ~ ',') if (_cidr_csv | trim | length > 0) else '')
