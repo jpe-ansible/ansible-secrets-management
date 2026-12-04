@@ -352,11 +352,25 @@ def test_http_invalidation_without_push_requires_consumer_read_contract():
     assert _run_validation([row]).returncode == 0
 
 
-def test_invalidate_none_cannot_claim_old_value_dead_statuses():
-    row = _row("svc-a", "apps/svc-a")
-    row["push"] = {"kind": "semaphore", "project_id": 1, "template_id": 2}
-    row["invalidate"] = {"kind": "none"}
-    row["old_dead_status"] = [401]
+def test_invalidate_none_allows_old_dead_statuses_when_push_retires_value():
+    for push in (
+        {"kind": "semaphore", "project_id": 1, "template_id": 2},
+        {"kind": "terrakube", "organization_id": "org-a", "workspace_id": "workspace-a"},
+    ):
+        row = {
+            **_row("svc-a", "apps/svc-a"),
+            "push": push,
+            "invalidate": {"kind": "none"},
+            "old_dead_status": [401],
+        }
+        assert _run_validation([row]).returncode == 0
+
+    row = {
+        **_row("svc-a", "apps/svc-a"),
+        "push": {"kind": "none"},
+        "invalidate": {"kind": "none"},
+        "old_dead_status": [401],
+    }
     _assert_target_rejected(row)
 
 

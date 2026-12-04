@@ -175,6 +175,7 @@
         )
       - >-
         _invalidate.get('kind') != 'none'
+        or _push.get('kind') != 'none'
         or (
           _old_dead_status is sequence
           and _old_dead_status is not string
@@ -193,7 +194,7 @@
     fail_msg: >-
       KV rotation target {{ _row_name }} is invalid.
       Check required keys, segment-safe paths, push IDs and mappings, URL secrets,
-      consumer behavior, allowed kinds, and old-value invalidation proof.
+      consumer behavior, allowed kinds, and old-value retirement proof.
     quiet: true
   loop: "{{ openbao_kv_rotation_targets }}"
   loop_control:

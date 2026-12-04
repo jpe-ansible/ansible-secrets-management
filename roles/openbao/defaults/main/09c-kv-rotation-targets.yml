@@ -18,7 +18,9 @@
 # rows rotate only when rotate_kv_groups is empty. A run writes every due
 # selected row first, pushes once per distinct Semaphore project/template/args
 # or Terrakube organization/workspace, then probes each row, invalidates when
-# configured, and checks old-value death when configured.
+# configured, and checks old-value death when configured. A non-empty
+# old_dead_status works with invalidate.kind=none when a Semaphore or Terrakube
+# push retires the old value; push.kind=none cannot claim this.
 #   secret_in_url: true is required when any secret placeholder is in a URL.
 #     Set push.consumer_reads_openbao: true when invalidate.kind=http and
 #     push.kind=none, to declare that consumers read this leaf at use time.
