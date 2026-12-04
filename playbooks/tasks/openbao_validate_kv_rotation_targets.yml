@@ -52,6 +52,12 @@
       - rotate_kv_target.get('name', '') is string
       - rotate_kv_target.get('name', '') is match('^[a-z0-9-]+$')
       - >-
+        'group' not in rotate_kv_target
+        or (
+          rotate_kv_target.get('group') is string
+          and rotate_kv_target.get('group') is match('^[a-z0-9][a-z0-9-]{0,62}$')
+        )
+      - >-
         rotate_kv_target.get('mount', '') is string
         and rotate_kv_target.get('mount', '') is match('^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$')
         and '..' not in rotate_kv_target.get('mount', '').split('/')
@@ -169,6 +175,7 @@
         )
       - >-
         _invalidate.get('kind') != 'none'
+        or _push.get('kind') != 'none'
         or (
           _old_dead_status is sequence
           and _old_dead_status is not string
@@ -187,7 +194,7 @@
     fail_msg: >-
       KV rotation target {{ _row_name }} is invalid.
       Check required keys, segment-safe paths, push IDs and mappings, URL secrets,
-      consumer behavior, allowed kinds, and old-value invalidation proof.
+      consumer behavior, allowed kinds, and old-value retirement proof.
     quiet: true
   loop: "{{ openbao_kv_rotation_targets }}"
   loop_control:

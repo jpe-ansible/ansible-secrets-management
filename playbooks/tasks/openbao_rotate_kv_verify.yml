@@ -1,0 +1,204 @@
+---
+# Verify a written row only after its shared push succeeds.
+- name: Verify one rotated KV target
+  when:
+    - >-
+      rotate_kv_written_target.push_kind == 'none'
+      or rotate_kv_written_target.push_key
+         in (rotate_succeeded_kv_push_keys | default([]))
+  block:
+    - name: Prepare the new-value probe request
+      ansible.builtin.set_fact:
+        rotate_kv_new_probe_headers: >-
+          {{ ((rotate_kv_target.probe.headers | default({}) | to_json)
+              | replace('__VALUE__', rotate_kv_new_value | to_json
+                | regex_replace('^"|"$', '')))
+             | from_json }}
+        rotate_kv_new_probe_body_format: >-
+          {{ 'json' if (rotate_kv_target.probe.body | default({}) is mapping
+                        or (rotate_kv_target.probe.body | default({}) is sequence
+                            and rotate_kv_target.probe.body | default({}) is not string))
+             else 'raw' }}
+        rotate_kv_new_probe_body: >-
+          {{ (((rotate_kv_target.probe.body | default({}) | to_json)
+               | replace('__VALUE__', rotate_kv_new_value | to_json
+                 | regex_replace('^"|"$', '')))
+              | from_json)
+             if (rotate_kv_target.probe.body | default({}) is mapping
+                 or (rotate_kv_target.probe.body | default({}) is sequence
+                     and rotate_kv_target.probe.body | default({}) is not string))
+             else (rotate_kv_target.probe.body | default('') | string
+                   | replace('__VALUE__', rotate_kv_new_value)) }}
+      no_log: true
+
+    - name: Probe the replacement value
+      ansible.builtin.uri:
+        url: "{{ rotate_kv_target.probe.url | replace('__VALUE__', rotate_kv_new_value | urlencode) }}"
+        method: "{{ rotate_kv_target.probe.method }}"
+        headers: "{{ rotate_kv_new_probe_headers }}"
+        url_username: >-
+          {{ rotate_kv_target.probe.get('basic_auth_username', '')
+             if (rotate_kv_target.probe.get('basic_auth_username', '')
+                 | default('', true) | length > 0) else omit }}
+        url_password: >-
+          {{ rotate_kv_new_value
+             if (rotate_kv_target.probe.get('basic_auth_username', '')
+                 | default('', true) | length > 0) else omit }}
+        force_basic_auth: >-
+          {{ true
+             if (rotate_kv_target.probe.get('basic_auth_username', '')
+                 | default('', true) | length > 0) else omit }}
+        body_format: "{{ rotate_kv_new_probe_body_format }}"
+        body: >-
+          {{ rotate_kv_new_probe_body
+             if rotate_kv_target.probe.body is defined else omit }}
+        status_code: "{{ rotate_kv_target.probe.expect_status }}"
+      register: rotate_kv_new_probe
+      no_log: true
+
+    - name: Prepare the invalidation request body
+      ansible.builtin.set_fact:
+        rotate_kv_invalidate_body_format: >-
+          {{ 'json' if (rotate_kv_target.invalidate.body | default({}) is mapping
+                        or (rotate_kv_target.invalidate.body | default({}) is sequence
+                            and rotate_kv_target.invalidate.body | default({}) is not string))
+             else 'raw' }}
+        rotate_kv_invalidate_body: >-
+          {{ (((rotate_kv_target.invalidate.body | default({}) | to_json)
+               | replace('__OLD__', rotate_kv_old_value | to_json | regex_replace('^"|"$', ''))
+               | replace('__NEW__', rotate_kv_new_value | to_json | regex_replace('^"|"$', '')))
+              | from_json)
+             if (rotate_kv_target.invalidate.body | default({}) is mapping
+                 or (rotate_kv_target.invalidate.body | default({}) is sequence
+                     and rotate_kv_target.invalidate.body | default({}) is not string))
+             else (rotate_kv_target.invalidate.body | default('') | string
+                   | replace('__OLD__', rotate_kv_old_value)
+                   | replace('__NEW__', rotate_kv_new_value)) }}
+      when: rotate_kv_target.invalidate.kind == 'http'
+      no_log: true
+
+    - name: Invalidate the previous value
+      ansible.builtin.uri:
+        url: >-
+          {{ rotate_kv_target.invalidate.url
+             | replace('__OLD__', rotate_kv_old_value | urlencode)
+             | replace('__NEW__', rotate_kv_new_value | urlencode) }}
+        method: "{{ rotate_kv_target.invalidate.method }}"
+        headers: >-
+          {{ (rotate_kv_target.invalidate.headers | default({}) | to_json
+              | replace('__OLD__', rotate_kv_old_value | to_json | regex_replace('^"|"$', ''))
+              | replace('__NEW__', rotate_kv_new_value | to_json | regex_replace('^"|"$', '')))
+             | from_json }}
+        body_format: "{{ rotate_kv_invalidate_body_format }}"
+        body: >-
+          {{ rotate_kv_invalidate_body
+             if rotate_kv_target.invalidate.body is defined else omit }}
+        status_code: "{{ rotate_kv_target.invalidate.expect_status }}"
+      register: rotate_kv_invalidate
+      when: rotate_kv_target.invalidate.kind == 'http'
+      no_log: true
+
+    - name: Prepare the old-value probe request
+      ansible.builtin.set_fact:
+        rotate_kv_old_probe_headers: >-
+          {{ ((rotate_kv_target.probe.headers | default({}) | to_json)
+              | replace('__VALUE__', rotate_kv_old_value | to_json
+                | regex_replace('^"|"$', '')))
+             | from_json }}
+        rotate_kv_old_probe_body_format: >-
+          {{ 'json' if (rotate_kv_target.probe.body | default({}) is mapping
+                        or (rotate_kv_target.probe.body | default({}) is sequence
+                            and rotate_kv_target.probe.body | default({}) is not string))
+             else 'raw' }}
+        rotate_kv_old_probe_body: >-
+          {{ (((rotate_kv_target.probe.body | default({}) | to_json)
+               | replace('__VALUE__', rotate_kv_old_value | to_json
+                 | regex_replace('^"|"$', '')))
+              | from_json)
+             if (rotate_kv_target.probe.body | default({}) is mapping
+                 or (rotate_kv_target.probe.body | default({}) is sequence
+                     and rotate_kv_target.probe.body | default({}) is not string))
+             else (rotate_kv_target.probe.body | default('') | string
+                   | replace('__VALUE__', rotate_kv_old_value)) }}
+      when: rotate_kv_target.old_dead_status | default([]) | length > 0
+      no_log: true
+
+    - name: Probe that the previous value is dead
+      ansible.builtin.uri:
+        url: "{{ rotate_kv_target.probe.url | replace('__VALUE__', rotate_kv_old_value | urlencode) }}"
+        method: "{{ rotate_kv_target.probe.method }}"
+        headers: "{{ rotate_kv_old_probe_headers }}"
+        url_username: >-
+          {{ rotate_kv_target.probe.get('basic_auth_username', '')
+             if (rotate_kv_target.probe.get('basic_auth_username', '')
+                 | default('', true) | length > 0) else omit }}
+        url_password: >-
+          {{ rotate_kv_old_value
+             if (rotate_kv_target.probe.get('basic_auth_username', '')
+                 | default('', true) | length > 0) else omit }}
+        force_basic_auth: >-
+          {{ true
+             if (rotate_kv_target.probe.get('basic_auth_username', '')
+                 | default('', true) | length > 0) else omit }}
+        body_format: "{{ rotate_kv_old_probe_body_format }}"
+        body: >-
+          {{ rotate_kv_old_probe_body
+             if rotate_kv_target.probe.body is defined else omit }}
+        status_code: "{{ rotate_kv_target.old_dead_status }}"
+      register: rotate_kv_old_probe
+      when: rotate_kv_target.old_dead_status | default([]) | length > 0
+      no_log: true
+
+  rescue:
+    - name: Record KV target failure without retaining a value
+      ansible.builtin.set_fact:
+        rotate_failed_kv_targets: >-
+          {{ (rotate_failed_kv_targets | default([]))
+             + [{'name': rotate_kv_target.name,
+                 'step': ansible_failed_task.name | default('unknown step')}] }}
+
+    - name: Build a value-free KV rotation failure notice
+      ansible.builtin.set_fact:
+        rotate_kv_failure_notice: >-
+          {{ ('<@' ~ (lookup('env', 'SLACK_MEMBER_ID') | trim) ~ '> '
+              if (lookup('env', 'SLACK_MEMBER_ID') | trim | length > 0) else '')
+             ~ 'KV rotation failed for ' ~ rotate_kv_target.name ~ ' at step '
+             ~ (ansible_failed_task.name | default('unknown step')) ~
+             '. The previous KV version remains available; nothing is automatically reverted.'
+             ~ (('\n' ~ lookup('env', 'SECRET_AGE_DASHBOARD_URL') | trim)
+                if (lookup('env', 'SECRET_AGE_DASHBOARD_URL') | trim | length > 0) else '') }}
+      when: not (ansible_check_mode | bool)
+      no_log: true
+
+    - name: Page once for the failed KV target
+      ansible.builtin.uri:
+        url: "{{ openbao_kv_rotation_ntfy_url }}"
+        method: POST
+        headers:
+          Title: OpenBao KV rotation failed
+          Priority: urgent
+          Tags: rotating_light,key
+        body: "{{ rotate_kv_failure_notice }}"
+        status_code: [200, 201, 202, 204]
+      register: rotate_kv_failure_notice_result
+      failed_when: false
+      when:
+        - not (ansible_check_mode | bool)
+        - openbao_kv_rotation_ntfy_url | length > 0
+      no_log: true
+
+    - name: Log the failed KV target when ntfy is not configured
+      ansible.builtin.debug:
+        msg: >-
+          KV rotation failed for {{ rotate_kv_target.name }} at step
+          {{ ansible_failed_task.name | default('unknown step') }}; no ntfy URL is configured.
+      when:
+        - not (ansible_check_mode | bool)
+        - openbao_kv_rotation_ntfy_url | length == 0
+
+    - name: Report failed KV metadata read in check mode
+      ansible.builtin.debug:
+        msg: >-
+          KV target {{ rotate_kv_target.name }} could not be checked at step
+          {{ ansible_failed_task.name | default('unknown step') }}.
+      when: ansible_check_mode | bool
