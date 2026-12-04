@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.166.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.165.1...v0.166.0) (2026-12-04)
+
+
+### Features
+
+* **authelia:** let Prowlarr API clients past the SSO gate ([#1009](https://github.com/jpe-ansible/ansible-secrets-management/issues/1009)) ([31374d8](https://github.com/jpe-ansible/ansible-secrets-management/commit/31374d857cf8efb1f8590d654f01b10b93dd7cf8))
+* **rotate:** batch KV pushes by row group ([#1011](https://github.com/jpe-ansible/ansible-secrets-management/issues/1011)) ([2069bd1](https://github.com/jpe-ansible/ansible-secrets-management/commit/2069bd1fd93a0a377139fa08109d49a2510855e3))
+
+
+### Bug Fixes
+
+* **openbao:** keep seed writer tokens to their own policy ([#1012](https://github.com/jpe-ansible/ansible-secrets-management/issues/1012)) ([292e662](https://github.com/jpe-ansible/ansible-secrets-management/commit/292e662f3fbf216589666ea789ade14c19e00a1b))
+
 ## [0.165.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.165.0...v0.165.1) (2026-12-03)
 
 
