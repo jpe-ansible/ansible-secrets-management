@@ -1,0 +1,235 @@
+---
+# Start one consumer converge for a distinct KV push configuration.
+- name: Push one KV rotation group
+  vars:
+    rotate_kv_push_poll_delay_sec: 5
+  block:
+    - name: Resolve rows sharing this push key
+      ansible.builtin.set_fact:
+        rotate_kv_push_rows: >-
+          {{ rotate_kv_written_targets
+             | selectattr('push_key', 'equalto', rotate_kv_push_key) | list }}
+        rotate_kv_push_config: >-
+          {{ (rotate_kv_written_targets
+              | selectattr('push_key', 'equalto', rotate_kv_push_key) | first).push_config }}
+      no_log: true
+
+    - name: Push the new value through Semaphore
+      when: rotate_kv_push_config.kind == 'semaphore'
+      block:
+        - name: Read the Semaphore API token
+          ansible.builtin.uri:
+            url: >-
+              {{ rotate_bao_addr }}/v1/{{ openbao_kv_rotation_semaphore_token.mount
+                 }}/data/{{ openbao_kv_rotation_semaphore_token.path }}
+            method: GET
+            headers:
+              X-Vault-Token: "{{ rotate_login.json.auth.client_token }}"
+            status_code: 200
+          register: rotate_kv_semaphore_token_read
+          changed_when: false
+          no_log: true
+
+        - name: Resolve the Semaphore API token
+          ansible.builtin.set_fact:
+            rotate_kv_semaphore_token: >-
+              {{ rotate_kv_semaphore_token_read.json.data.data[
+                 openbao_kv_rotation_semaphore_token.field] }}
+          no_log: true
+
+        - name: Require a non-empty Semaphore API token
+          ansible.builtin.assert:
+            that:
+              - rotate_kv_semaphore_token is string
+              - rotate_kv_semaphore_token | length > 0
+            fail_msg: KV target Semaphore token field is empty.
+            quiet: true
+          no_log: true
+
+        - name: Build the Semaphore task request
+          ansible.builtin.set_fact:
+            rotate_kv_semaphore_task_body: >-
+              {{ {'template_id': rotate_kv_push_config.template_id | int}
+                 | combine({'arguments': rotate_kv_push_config.extra_args}
+                   if rotate_kv_push_config.extra_args is defined else {}) }}
+          no_log: true
+
+        - name: Start the Semaphore template task
+          ansible.builtin.uri:
+            url: >-
+              {{ lookup('env', 'SEMAPHORE_URL') ~ '/api/project/'
+                 ~ rotate_kv_push_config.project_id ~ '/tasks' }}
+            method: POST
+            headers:
+              Authorization: "Bearer {{ rotate_kv_semaphore_token }}"
+              Content-Type: application/json
+            body_format: json
+            body: "{{ rotate_kv_semaphore_task_body }}"
+            status_code: [200, 201]
+            timeout: 5
+          register: rotate_kv_semaphore_task_create
+          no_log: true
+
+        - name: Wait for the Semaphore task to finish
+          ansible.builtin.uri:
+            url: >-
+              {{ lookup('env', 'SEMAPHORE_URL') ~ '/api/project/'
+                 ~ rotate_kv_push_config.project_id ~ '/tasks/'
+                 ~ rotate_kv_semaphore_task_create.json.id }}
+            method: GET
+            headers:
+              Authorization: "Bearer {{ rotate_kv_semaphore_token }}"
+            status_code: 200
+          register: rotate_kv_semaphore_task_poll
+          until: >-
+            rotate_kv_semaphore_task_poll.json.status | lower
+            in ['success', 'error', 'stopped']
+          retries: "{{ (openbao_kv_rotation_push_timeout_sec | int) // rotate_kv_push_poll_delay_sec }}"
+          delay: "{{ rotate_kv_push_poll_delay_sec }}"
+          timeout: 10
+          no_log: true
+
+        - name: Require Semaphore task success
+          ansible.builtin.assert:
+            that:
+              - rotate_kv_semaphore_task_poll.json.status | lower == 'success'
+            fail_msg: KV target Semaphore push task did not succeed.
+            quiet: true
+          no_log: true
+
+    - name: Push the new value through Terrakube
+      when: rotate_kv_push_config.kind == 'terrakube'
+      block:
+        - name: Read the Terrakube API token
+          ansible.builtin.uri:
+            url: >-
+              {{ rotate_bao_addr }}/v1/{{ openbao_kv_rotation_terrakube_token.mount
+                 }}/data/{{ openbao_kv_rotation_terrakube_token.path }}
+            method: GET
+            headers:
+              X-Vault-Token: "{{ rotate_login.json.auth.client_token }}"
+            status_code: 200
+          register: rotate_kv_terrakube_token_read
+          changed_when: false
+          no_log: true
+
+        - name: Resolve the Terrakube API token
+          ansible.builtin.set_fact:
+            rotate_kv_terrakube_token: >-
+              {{ rotate_kv_terrakube_token_read.json.data.data[
+                 openbao_kv_rotation_terrakube_token.field] }}
+          no_log: true
+
+        - name: Require a non-empty Terrakube API token
+          ansible.builtin.assert:
+            that:
+              - rotate_kv_terrakube_token is string
+              - rotate_kv_terrakube_token | length > 0
+            fail_msg: KV target Terrakube token field is empty.
+            quiet: true
+          no_log: true
+
+        - name: Start the Terrakube apply job
+          ansible.builtin.uri:
+            url: >-
+              {{ lookup('env', 'TERRAKUBE_URL') ~ '/api/v1/organization/'
+                 ~ rotate_kv_push_config.organization_id ~ '/job' }}
+            method: POST
+            headers:
+              Authorization: "Bearer {{ rotate_kv_terrakube_token }}"
+              Content-Type: application/vnd.api+json
+            body_format: json
+            body:
+              data:
+                type: job
+                attributes:
+                  templateReference: Plan and apply
+                relationships:
+                  workspace:
+                    data:
+                      type: workspace
+                      id: "{{ rotate_kv_push_config.workspace_id }}"
+            status_code: [200, 201, 202]
+            timeout: 5
+          register: rotate_kv_terrakube_job_create
+          no_log: true
+
+        - name: Wait for the Terrakube job to finish
+          ansible.builtin.uri:
+            url: >-
+              {{ lookup('env', 'TERRAKUBE_URL') ~ '/api/v1/organization/'
+                 ~ rotate_kv_push_config.organization_id ~ '/job/'
+                 ~ rotate_kv_terrakube_job_create.json.data.id }}
+            method: GET
+            headers:
+              Authorization: "Bearer {{ rotate_kv_terrakube_token }}"
+            status_code: 200
+          register: rotate_kv_terrakube_job_poll
+          until: >-
+            rotate_kv_terrakube_job_poll.json.data.attributes.status | lower
+            in ['completed', 'failed', 'rejected', 'cancelled']
+          retries: "{{ (openbao_kv_rotation_push_timeout_sec | int) // rotate_kv_push_poll_delay_sec }}"
+          delay: "{{ rotate_kv_push_poll_delay_sec }}"
+          timeout: 10
+          no_log: true
+
+        - name: Require Terrakube job completion
+          ansible.builtin.assert:
+            that:
+              - rotate_kv_terrakube_job_poll.json.data.attributes.status | lower == 'completed'
+            fail_msg: KV target Terrakube push job did not complete successfully.
+            quiet: true
+          no_log: true
+
+
+    - name: Record the successful KV push key
+      ansible.builtin.set_fact:
+        rotate_succeeded_kv_push_keys: >-
+          {{ (rotate_succeeded_kv_push_keys | default([])) + [rotate_kv_push_key] }}
+      no_log: true
+  rescue:
+    - name: Record every row whose shared KV push failed
+      ansible.builtin.set_fact:
+        rotate_failed_kv_targets: >-
+          {{ (rotate_failed_kv_targets | default([]))
+             + [{'name': item.name,
+                 'step': ansible_failed_task.name | default('unknown step')}] }}
+      loop: "{{ rotate_kv_push_rows }}"
+      loop_control:
+        label: "{{ item.name }}"
+      no_log: true
+
+    - name: Build a value-free shared KV push failure notice
+      ansible.builtin.set_fact:
+        rotate_kv_failure_notice: >-
+          {{ ('<@' ~ (lookup('env', 'SLACK_MEMBER_ID') | trim) ~ '> '
+              if (lookup('env', 'SLACK_MEMBER_ID') | trim | length > 0) else '')
+             ~ 'KV rotation failed for '
+             ~ (rotate_kv_push_rows | map(attribute='name') | join(', '))
+             ~ ' at step ' ~ (ansible_failed_task.name | default('unknown step'))
+             ~ '. The previous KV version remains available; nothing is automatically reverted.'
+             ~ (('\n' ~ lookup('env', 'SECRET_AGE_DASHBOARD_URL') | trim)
+                if (lookup('env', 'SECRET_AGE_DASHBOARD_URL') | trim | length > 0) else '') }}
+      no_log: true
+
+    - name: Page once for the failed shared KV push
+      ansible.builtin.uri:
+        url: "{{ openbao_kv_rotation_ntfy_url }}"
+        method: POST
+        headers:
+          Title: OpenBao KV rotation failed
+          Priority: urgent
+          Tags: rotating_light,key
+        body: "{{ rotate_kv_failure_notice }}"
+        status_code: [200, 201, 202, 204]
+      register: rotate_kv_failure_notice_result
+      failed_when: false
+      when: openbao_kv_rotation_ntfy_url | length > 0
+      no_log: true
+
+    - name: Log the failed shared KV push when ntfy is not configured
+      ansible.builtin.debug:
+        msg: >-
+          KV rotation failed for {{ rotate_kv_push_rows | map(attribute='name') | join(', ') }}
+          at step {{ ansible_failed_task.name | default('unknown step') }}; no ntfy URL is configured.
+      when: openbao_kv_rotation_ntfy_url | length == 0

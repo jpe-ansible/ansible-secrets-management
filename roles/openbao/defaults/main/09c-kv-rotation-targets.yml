@@ -2,6 +2,7 @@
 # KV value rotation targets come from the private run environment, never this
 # public collection. A row names one field at one KV v2 leaf:
 #   name, mount, path, field (mount/path use slash-separated safe segments)
+#   group: media (optional lower-case group name)
 #   generate: {kind: random, length: 40} or
 #     {kind: vendor_roll, url, method, headers, body?, value_from,
 #      admin_credential: {mount, path, field}}
@@ -12,6 +13,12 @@
 #   invalidate: {kind: none} or
 #     {kind: http, url, method, headers?, body?, expect_status}
 #   old_dead_status: HTTP status list proving the prior value is dead.
+# Grouped rows rotate only when rotate_kv_groups names their group. The play
+# variable accepts a list or comma-separated text and defaults to []. Ungrouped
+# rows rotate only when rotate_kv_groups is empty. A run writes every due
+# selected row first, pushes once per distinct Semaphore project/template/args
+# or Terrakube organization/workspace, then probes each row, invalidates when
+# configured, and checks old-value death when configured.
 #   secret_in_url: true is required when any secret placeholder is in a URL.
 #     Set push.consumer_reads_openbao: true when invalidate.kind=http and
 #     push.kind=none, to declare that consumers read this leaf at use time.

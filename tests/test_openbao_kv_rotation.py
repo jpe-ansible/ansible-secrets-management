@@ -25,6 +25,8 @@ DEVELOP_TEMPLATE_SHA256 = "dba687fba4dacce8a86667b86a8ccc3ebfa4c3b144910a14e30fd
 AGE_TEMPLATE = ROOT / "roles/openbao/templates/openbao-secret-age.sh.j2"
 VALIDATION_PLAY = ROOT / "tests/openbao_kv_rotation/verify_target_validation.yml"
 ROTATION_TASKS = ROOT / "playbooks/tasks/openbao_rotate_kv_target.yml"
+PUSH_TASKS = ROOT / "playbooks/tasks/openbao_rotate_kv_push.yml"
+VERIFY_TASKS = ROOT / "playbooks/tasks/openbao_rotate_kv_verify.yml"
 
 
 def _policy_context(targets: list[dict], *, scheduled: bool = False) -> dict:
@@ -280,6 +282,14 @@ def test_basic_auth_validation_accepts_valid_username_and_rejects_bad_cases():
         _assert_target_rejected(bad_header)
 
 
+def test_rotation_group_accepts_safe_names_and_rejects_unsafe_names():
+    valid = {**_row("svc-a", "apps/svc-a"), "group": "media"}
+    assert _run_validation([valid]).returncode == 0
+
+    for group in ("Media", "a/b", ""):
+        _assert_target_rejected({**valid, "group": group})
+
+
 def _assert_target_rejected(row: dict, **token_refs: dict) -> str:
     result = _run_validation([row], **token_refs)
     output = result.stdout + result.stderr
@@ -414,6 +424,15 @@ def _find_task(tasks: list[dict], name: str) -> dict:
     raise LookupError(name)
 
 
+def _find_rotation_task(name: str) -> dict:
+    for task_path in (ROTATION_TASKS, PUSH_TASKS, VERIFY_TASKS):
+        try:
+            return _find_task(yaml.safe_load(task_path.read_text(encoding="utf-8")), name)
+        except LookupError:
+            pass
+    raise LookupError(name)
+
+
 def _render_expression(expression: str, context: dict) -> object:
     templar = Templar(loader=DataLoader())
     templar.available_variables = context
@@ -421,7 +440,6 @@ def _render_expression(expression: str, context: dict) -> object:
 
 
 def test_probe_basic_auth_uri_arguments_are_omitted_or_use_rotation_values():
-    tasks = yaml.safe_load(ROTATION_TASKS.read_text(encoding="utf-8"))
     cases = (
         ("Probe the replacement value", "new-secret"),
         ("Probe that the previous value is dead", "old-secret"),
@@ -433,7 +451,7 @@ def test_probe_basic_auth_uri_arguments_are_omitted_or_use_rotation_values():
     )
 
     for task_name, expected_password in cases:
-        uri = _find_task(tasks, task_name)["ansible.builtin.uri"]
+        uri = _find_rotation_task(task_name)["ansible.builtin.uri"]
         assert all(argument in uri for argument in arguments)
 
         for target in unauthenticated_targets:
@@ -468,7 +486,7 @@ def test_probe_basic_auth_uri_arguments_are_omitted_or_use_rotation_values():
 def _run_basic_auth_probe_tasks(
     task_names: tuple[str, ...], probe_url: str
 ) -> subprocess.CompletedProcess[str]:
-    tasks = yaml.safe_load(ROTATION_TASKS.read_text(encoding="utf-8"))
+    tasks = yaml.safe_load(VERIFY_TASKS.read_text(encoding="utf-8"))
     playbook = [
         {
             "hosts": "localhost",
@@ -558,7 +576,6 @@ def test_basic_auth_probes_pass_new_value_and_prove_old_value_dead():
 
 
 def test_body_builders_allow_missing_optional_bodies_and_uri_omits_them():
-    tasks = yaml.safe_load(ROTATION_TASKS.read_text(encoding="utf-8"))
     cases = (
         (
             "Prepare the vendor roll request",
@@ -601,17 +618,16 @@ def test_body_builders_allow_missing_optional_bodies_and_uri_omits_them():
         "omit": "OMIT",
     }
     for prep_name, result_key, request_name in cases:
-        prep = _find_task(tasks, prep_name)
+        prep = _find_rotation_task(prep_name)
         built = _render_expression(prep["ansible.builtin.set_fact"][result_key], context)
         built_body = yaml.safe_load(built) if isinstance(built, str) else built
         assert built_body == {}
-        request = _find_task(tasks, request_name)
+        request = _find_rotation_task(request_name)
         omitted = _render_expression(request["ansible.builtin.uri"]["body"], context)
         assert omitted == "OMIT"
 
 
 def test_secret_values_are_url_encoded_at_each_url_substitution():
-    tasks = yaml.safe_load(ROTATION_TASKS.read_text(encoding="utf-8"))
     context = {
         "rotate_kv_target": {
             "generate": {
@@ -633,7 +649,7 @@ def test_secret_values_are_url_encoded_at_each_url_substitution():
         ("Probe that the previous value is dead", "url"),
     )
     for task_name, key in cases:
-        task = _find_task(tasks, task_name)
+        task = _find_rotation_task(task_name)
         expression = (
             task["ansible.builtin.set_fact"][key]
             if "ansible.builtin.set_fact" in task
@@ -645,7 +661,7 @@ def test_secret_values_are_url_encoded_at_each_url_substitution():
 
 
 def test_push_poll_retries_are_timeout_divided_by_the_shared_delay():
-    tasks = yaml.safe_load(ROTATION_TASKS.read_text(encoding="utf-8"))
+    tasks = yaml.safe_load(PUSH_TASKS.read_text(encoding="utf-8"))
     assert tasks[0]["vars"]["rotate_kv_push_poll_delay_sec"] == 5
     context = {
         "rotate_kv_push_poll_delay_sec": 5,
@@ -660,6 +676,177 @@ def test_push_poll_retries_are_timeout_divided_by_the_shared_delay():
         delay = _render_expression(task["delay"], context)
         assert int(retries) == 300
         assert int(delay) == 5
+
+
+def _run_batched_push_and_verify_tasks(
+    template_ids: tuple[int, ...], task_status: str
+) -> tuple[subprocess.CompletedProcess[str], list[tuple[str, str, bytes]]]:
+    class RotationHandler(BaseHTTPRequestHandler):
+        def _reply(self, status: int, body: dict | None = None):
+            payload = json.dumps(body or {}).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def do_GET(self):
+            self.server.requests.append(("GET", self.path, b""))
+            if self.path == "/v1/secret/data/token":
+                self._reply(200, {"data": {"data": {"token": "test-api-token"}}})
+            elif self.path.startswith("/api/project/1/tasks/"):
+                self._reply(200, {"status": self.server.task_status})
+            elif self.path.startswith("/probe?"):
+                query = self.path.split("?", maxsplit=1)[1]
+                status = 401 if "token=old-" in query else 200
+                self._reply(status)
+            else:
+                self._reply(404)
+
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            self.server.requests.append(("POST", self.path, body))
+            if self.path == "/api/project/1/tasks":
+                self._reply(201, {"id": len(self.server.requests)})
+            elif self.path.startswith("/invalidate") or self.path == "/page":
+                self._reply(204)
+            else:
+                self._reply(404)
+
+        def log_message(self, format, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), RotationHandler)
+    server.requests = []
+    server.task_status = task_status
+    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server_thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    targets = []
+    written_targets = []
+    for index, template_id in enumerate(template_ids):
+        name = f"svc-{index + 1}"
+        row = _row(name, f"apps/{name}")
+        row["push"] = {
+            "kind": "semaphore",
+            "project_id": 1,
+            "template_id": template_id,
+        }
+        row["probe"]["url"] = f"{base_url}/probe?token=__VALUE__"
+        row["invalidate"]["url"] = f"{base_url}/invalidate?old=__OLD__&new=__NEW__"
+        targets.append(row)
+        written_targets.append(
+            {
+                "name": name,
+                "push_kind": "semaphore",
+                "push_key": json.dumps(["semaphore", 1, template_id, None]),
+                "push_config": row["push"],
+                "old_value": f"old-{name}",
+                "new_value": f"new-{name}",
+            }
+        )
+
+    playbook = [
+        {
+            "hosts": "localhost",
+            "connection": "local",
+            "gather_facts": False,
+            "vars": {
+                "rotate_bao_addr": base_url,
+                "rotate_login": {"json": {"auth": {"client_token": "openbao-token"}}},
+                "openbao_kv_rotation_semaphore_token": {
+                    "mount": "secret",
+                    "path": "token",
+                    "field": "token",
+                },
+                "openbao_kv_rotation_push_timeout_sec": 10,
+                "openbao_kv_rotation_ntfy_url": f"{base_url}/page",
+                "rotate_kv_written_targets": written_targets,
+                "rotate_succeeded_kv_push_keys": [],
+                "rotate_failed_kv_targets": [],
+                "openbao_kv_rotation_targets": targets,
+                "ansible_check_mode": False,
+            },
+            "tasks": [
+                {
+                    "name": "Push each distinct test configuration",
+                    "ansible.builtin.include_tasks": str(PUSH_TASKS),
+                    "loop": "{{ rotate_kv_written_targets | map(attribute='push_key') | unique | list }}",
+                    "loop_control": {"loop_var": "rotate_kv_push_key"},
+                    "no_log": True,
+                },
+                {
+                    "name": "Verify each test row",
+                    "ansible.builtin.include_tasks": str(VERIFY_TASKS),
+                    "loop": "{{ rotate_kv_written_targets }}",
+                    "loop_control": {"loop_var": "rotate_kv_written_target"},
+                    "vars": {
+                        "rotate_kv_target": (
+                            "{{ openbao_kv_rotation_targets"
+                            " | selectattr('name', 'equalto', rotate_kv_written_target.name) | first }}"
+                        ),
+                        "rotate_kv_old_value": "{{ rotate_kv_written_target.old_value }}",
+                        "rotate_kv_new_value": "{{ rotate_kv_written_target.new_value }}",
+                    },
+                    "no_log": True,
+                },
+                {"name": "Show failed test rows", "ansible.builtin.debug": {"var": "rotate_failed_kv_targets"}},
+            ],
+        }
+    ]
+    env = os.environ.copy()
+    env["SEMAPHORE_URL"] = base_url
+    try:
+        with tempfile.TemporaryDirectory(dir=VALIDATION_PLAY.parent) as temporary_directory:
+            playbook_path = Path(temporary_directory) / "batched-rotation.yml"
+            playbook_path.write_text(yaml.safe_dump(playbook, sort_keys=False), encoding="utf-8")
+            result = subprocess.run(
+                ["ansible-playbook", "-i", "localhost,", "-c", "local", str(playbook_path)],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                check=False,
+                text=True,
+            )
+        return result, server.requests
+    finally:
+        server.shutdown()
+        server.server_close()
+        server_thread.join(timeout=5)
+
+
+def test_batched_semaphore_push_starts_once_before_each_row_is_verified():
+    result, requests = _run_batched_push_and_verify_tasks((2, 2), "success")
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    starts = [request for request in requests if request[:2] == ("POST", "/api/project/1/tasks")]
+    assert len(starts) == 1, requests
+    probe_requests = [request for request in requests if request[1].startswith("/probe?")]
+    assert len(probe_requests) == 4, requests
+    assert sum("token=new-" in request[1] for request in probe_requests) == 2, requests
+    assert sum("token=old-" in request[1] for request in probe_requests) == 2, requests
+    assert requests.index(starts[0]) < requests.index(probe_requests[0]), requests
+
+
+def test_batched_semaphore_push_splits_different_template_ids():
+    result, requests = _run_batched_push_and_verify_tasks((2, 3), "success")
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    starts = [request for request in requests if request[:2] == ("POST", "/api/project/1/tasks")]
+    assert len(starts) == 2, requests
+    assert {json.loads(body)["template_id"] for _, _, body in starts} == {2, 3}
+
+
+def test_failed_shared_push_records_every_row_and_skips_invalidation_and_probes():
+    result, requests = _run_batched_push_and_verify_tasks((2, 2), "error")
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    assert "svc-1" in output and "svc-2" in output, output
+    assert not any(request[1].startswith("/invalidate") for request in requests), requests
+    assert not any(request[1].startswith("/probe?") for request in requests), requests
+    pages = [request for request in requests if request[:2] == ("POST", "/page")]
+    assert len(pages) == 1, requests
+    assert b"svc-1" in pages[0][2] and b"svc-2" in pages[0][2], pages
 
 
 def test_due_selection_jinja_handles_age_forcing_and_all():
@@ -680,10 +867,28 @@ def test_due_selection_jinja_handles_age_forcing_and_all():
         templar.available_variables = {
             "rotate_kv_targets_normalized": selected,
             "rotate_kv_target": {"name": "svc-a"},
+            "rotate_kv_groups_normalized": [],
             "rotate_kv_target_age_seconds": age_seconds,
             "openbao_rotation_target_days": 30,
         }
         result = templar.template(trust_as_template(expression))
+        assert str(result).lower() == str(expected).lower()
+
+    grouped_cases = (
+        ({"name": "svc-a", "group": "media"}, [], [], 2_592_000, False),
+        ({"name": "svc-a", "group": "media"}, [], ["media"], 2_592_000, True),
+        ({"name": "svc-a"}, [], ["media"], 2_592_000, False),
+        ({"name": "svc-a", "group": "media"}, ["svc-a"], ["media"], 0, True),
+    )
+    for target, selected, groups, age_seconds, expected in grouped_cases:
+        context = {
+            "rotate_kv_targets_normalized": selected,
+            "rotate_kv_target": target,
+            "rotate_kv_groups_normalized": groups,
+            "rotate_kv_target_age_seconds": age_seconds,
+            "openbao_rotation_target_days": 30,
+        }
+        result = _render_expression(expression, context)
         assert str(result).lower() == str(expected).lower()
 
 
