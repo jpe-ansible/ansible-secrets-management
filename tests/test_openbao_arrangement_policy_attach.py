@@ -35,6 +35,11 @@ class ArrangementPolicyAttach(unittest.TestCase):
         policies = _policies("monitoring", arrangement)
         self.assertFalse([p for p in policies if p.startswith("arrangement-")])
 
+    def test_a_listed_seed_writer_carries_only_its_own_policy(self):
+        arrangement = {"identities": {"authelia-signing-writer": {"class": "automation", "login": "approle"}}}
+        policies = _policies("authelia-signing-writer", arrangement)
+        self.assertEqual(policies, ["authelia-signing-writer"])
+
     def test_no_arrangement_document_attaches_nothing(self):
         policies = _policies("media", {})
         self.assertEqual(policies, ["media"])
