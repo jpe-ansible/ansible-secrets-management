@@ -42,6 +42,17 @@ authentication.
 By default, rows rotate when their leaf is at least `openbao_rotation_target_days` old. Use
 `-e rotate_kv_targets=svc-a` to force named rows, or `-e rotate_kv_targets=all` to force every
 row in one run.
+An optional `group` row field matches a lower-case group name. Grouped rows rotate only when
+`rotate_kv_groups` names their group; it accepts a list or comma-separated text and defaults to
+empty. Scheduled runs pass no groups, so grouped rows stay untouched unless a run selects them.
+Ungrouped rows rotate only when `rotate_kv_groups` is empty.
+
+A run writes every due selected row before starting consumer pushes. It starts one push for each
+distinct configuration: project, template, and arguments for Semaphore, or organization and workspace
+for Terrakube. It then probes each row's new value, invalidates the old value when configured, and
+checks the old value's death when configured. A non-empty `old_dead_status` works with
+`invalidate.kind: none` when Semaphore or Terrakube completes the consumer push, because that push
+retires the old value. A `push.kind: none` row cannot use this rule.
 
 ## Consumer inputs
 

@@ -99,8 +99,11 @@
     # never touches these identities.
     bootstrap_seed_only: false
     # KV targets are selected by name, comma-separated text, or the literal
-    # `all`; an empty value lets each row use its declared age only.
+    # `all`; grouped rows also require a matching rotate_kv_groups selection.
     rotate_kv_targets: []
+    # Grouped rows run only when their group name appears here. Accepts a list
+    # or comma-separated text, and defaults to no groups.
+    rotate_kv_groups: []
 
   # The harness caller registry, loaded the way roles/openbao's meta dependency
   # loads it. Without it openbao_agent_caller_ids is empty here, so the
@@ -208,9 +211,14 @@
         rotate_kv_targets_normalized: >-
           {{ (rotate_kv_targets.split(',') | map('trim') | reject('equalto', '') | list)
              if rotate_kv_targets is string else rotate_kv_targets }}
+        rotate_kv_groups_normalized: >-
+          {{ (rotate_kv_groups.split(',') | map('trim') | reject('equalto', '') | list)
+             if rotate_kv_groups is string else rotate_kv_groups }}
         rotate_failed_kv_targets: []
         rotate_kv_due_target_names: []
         rotate_kv_metadata_updated_time_by_path: {}
+        rotate_kv_written_targets: []
+        rotate_succeeded_kv_push_keys: []
 
     - name: Refuse an invalid KV target selection
       ansible.builtin.assert:
@@ -222,6 +230,19 @@
              | reject('in', openbao_kv_rotation_targets | map(attribute='name') | list)
              | list | length) == 0
         fail_msg: rotate_kv_targets must name declared targets or use all.
+        quiet: true
+
+    - name: Refuse an invalid KV group selection
+      ansible.builtin.assert:
+        that:
+          - rotate_kv_groups_normalized is sequence
+          - rotate_kv_groups_normalized is not string
+          - >-
+            (rotate_kv_groups_normalized
+             | reject('in', openbao_kv_rotation_targets
+               | selectattr('group', 'defined') | map(attribute='group') | list)
+             | list | length) == 0
+        fail_msg: rotate_kv_groups must name groups declared by KV rotation targets.
         quiet: true
 
     - name: Explain that AppRole rotation has no check-mode dry run
@@ -410,7 +431,7 @@
       loop_control:
         loop_var: rotate_domain_name
 
-    - name: Rotate each due KV target in turn
+    - name: Read and write each due KV target before consumer pushes
       ansible.builtin.include_tasks: tasks/openbao_rotate_kv_target.yml
       loop: "{{ openbao_kv_rotation_targets }}"
       loop_control:
@@ -419,6 +440,36 @@
       when:
         - not (bootstrap_seed_only | bool)
         - openbao_kv_rotation_targets | length > 0
+
+    - name: Push each distinct KV consumer configuration once
+      ansible.builtin.include_tasks: tasks/openbao_rotate_kv_push.yml
+      loop: >-
+        {{ rotate_kv_written_targets | map(attribute='push_key')
+           | reject('equalto', '') | unique | list }}
+      loop_control:
+        loop_var: rotate_kv_push_key
+        label: "{{ rotate_kv_push_key }}"
+      no_log: true
+      when:
+        - not (bootstrap_seed_only | bool)
+        - rotate_kv_written_targets | length > 0
+
+    - name: Verify each written KV target after its consumer push
+      ansible.builtin.include_tasks: tasks/openbao_rotate_kv_verify.yml
+      loop: "{{ rotate_kv_written_targets }}"
+      loop_control:
+        loop_var: rotate_kv_written_target
+        label: "{{ rotate_kv_written_target.name }}"
+      vars:
+        rotate_kv_target: >-
+          {{ openbao_kv_rotation_targets
+             | selectattr('name', 'equalto', rotate_kv_written_target.name) | first }}
+        rotate_kv_old_value: "{{ rotate_kv_written_target.old_value }}"
+        rotate_kv_new_value: "{{ rotate_kv_written_target.new_value }}"
+      no_log: true
+      when:
+        - not (bootstrap_seed_only | bool)
+        - rotate_kv_written_targets | length > 0
 
     - name: Say what must happen next
       ansible.builtin.debug:
