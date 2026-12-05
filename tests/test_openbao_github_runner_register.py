@@ -289,6 +289,18 @@ def test_github_runner_policy_keeps_base_and_owner_runner_sets():
     ]
 
 
+def test_github_runner_policy_reads_only_the_enterprise_token_leaf_in_its_zone():
+    rendered = _render_policy("github-runner-policy.hcl.j2", _policy_inputs())
+    stanzas = dict(re.findall(r'(?ms)^path "([^"]+)" \{(.*?)^\}', rendered))
+    zone_paths = sorted(path for path in stanzas if path.startswith("ext-critical/"))
+
+    assert zone_paths == [
+        "ext-critical/data/github/enterprise/wo",
+        "ext-critical/metadata/github/enterprise/wo",
+    ]
+    assert all('capabilities = ["read"]' in stanzas[path] for path in zone_paths)
+
+
 def test_ai_orchestrator_keeps_read_tier_permission_sets():
     variables = _policy_inputs()
 
