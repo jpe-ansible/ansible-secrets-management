@@ -93,14 +93,16 @@ def test_org_secrets_workspace_is_separate_from_public_tofu_github():
     assert org_secrets["token_self_access"] is False
     assert "openbao_github_org_secrets_permission_sets" in org_secrets["api_read"]
     assert org_secrets["additional_policies"] == [
-        "{{ openbao_github_org_secrets_read_policy_name }}"
+        "{{ openbao_github_org_secrets_read_policy_name }}",
+        "{{ openbao_arrangement_policy_prefix }}{{ openbao_terrakube_org_secrets_workspace_name }}",
     ]
 
 
 def test_public_and_org_secrets_jwt_roles_bind_the_expected_workspace_names():
     public_role = _render_workspace_role("tofu-github")
     org_secrets_role = _render_workspace_role(
-        "github-org-secrets", ["github-org-secrets-read"]
+        "github-org-secrets",
+        ["github-org-secrets-read", "arrangement-github-org-secrets"],
     )
     assert public_role["bound_claims"] == {
         "sub": [
@@ -115,6 +117,7 @@ def test_public_and_org_secrets_jwt_roles_bind_the_expected_workspace_names():
     assert org_secrets_role["bound_claims_type"] == "string"
     assert isinstance(org_secrets_role["bound_claims"]["sub"], str)
     assert org_secrets_role["policies"] == [
+        "arrangement-github-org-secrets",
         "github-org-secrets-read",
         "terrakube-github-org-secrets",
     ]
