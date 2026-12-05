@@ -99,6 +99,14 @@ openbao_github_personal_write_permissions:
   checks: read
   statuses: read
   metadata: read
+# Personal-account read grant: the read half of the set above. An OpenBao
+# allowed map matches exactly, so it holds only what this App can grant.
+openbao_github_personal_read_permissions:
+  contents: read
+  pull_requests: read
+  checks: read
+  statuses: read
+  metadata: read
 openbao_github_personal_permission_sets: >-
   {{ [{'name': openbao_github_personal_write_set_name,
        'tier': 'write',

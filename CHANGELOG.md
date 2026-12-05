@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.168.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.167.0...v0.168.0) (2026-12-05)
+
+
+### Features
+
+* **openbao:** generate a litellm-local-fusion router-key secret ([#1025](https://github.com/jpe-ansible/ansible-secrets-management/issues/1025)) ([923f0f3](https://github.com/jpe-ansible/ansible-secrets-management/commit/923f0f344dd771f5eab355f38c5c316bc3ac2481))
+
+
+### Bug Fixes
+
+* **openbao:** give the personal read grant its own permission map ([#1018](https://github.com/jpe-ansible/ansible-secrets-management/issues/1018)) ([509c89f](https://github.com/jpe-ansible/ansible-secrets-management/commit/509c89f2a303c272572a3bc8ea875b5001c4bf0b))
+
 ## [0.167.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.166.0...v0.167.0) (2026-12-05)
 
 
