@@ -48,3 +48,14 @@ path "{{ openbao_kv_mount }}/data/apps/splunk" {
 path "{{ openbao_kv_mount }}/metadata/apps/splunk" {
   capabilities = ["read"]
 }
+
+# The enterprise runner registration token: a stored personal access token,
+# because GitHub accepts no App credential for enterprise-level runners. One
+# leaf, read only.
+path "ext-critical/data/github/enterprise/wo" {
+  capabilities = ["read"]
+}
+
+path "ext-critical/metadata/github/enterprise/wo" {
+  capabilities = ["read"]
+}
