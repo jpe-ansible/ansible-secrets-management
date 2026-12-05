@@ -182,8 +182,9 @@ def test_org_secrets_read_policy_grants_only_declared_exact_kv_leaves():
         "secrets-external/data/github-org/dify-pr-keeper-webhook",
         "secrets-external/data/github-org/pr-reconcile-exclude",
         "secrets-external/data/ai/saas/openrouter-provisioning",
+        "ext-ai/data/huggingface/main/rw",
     ]
-    assert capabilities == ['["read"]'] * 6
+    assert capabilities == ['["read"]'] * 7
     assert source["openbao_github_org_pr_reconcile_exclude_field"] == "repos"
     assert source["openbao_github_org_openrouter_provisioning_field"] == "provisioning_key"
 
@@ -214,10 +215,11 @@ def test_org_secrets_read_policy_adds_declared_extra_leaves():
         "secrets-external/data/github-org/dify-pr-keeper-webhook",
         "secrets-external/data/github-org/pr-reconcile-exclude",
         "secrets-external/data/ai/saas/openrouter-provisioning",
+        "ext-ai/data/huggingface/main/rw",
         "config/data/example-svc/example-instance",
         "secret/data/example-app/main",
     ]
-    assert capabilities == ['["read"]'] * 8
+    assert capabilities == ['["read"]'] * 9
     assert '}\npath' not in rendered
 
 
