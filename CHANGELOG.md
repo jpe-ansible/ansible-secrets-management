@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.169.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.168.0...v0.169.0) (2026-12-05)
+
+
+### Features
+
+* **openbao:** attach the org-secrets workspace's arrangement policy ([#1029](https://github.com/jpe-ansible/ansible-secrets-management/issues/1029)) ([e7b3538](https://github.com/jpe-ansible/ansible-secrets-management/commit/e7b35385683b08bd521f57e0c8fe8898de6dbdc9))
+* **openbao:** generate a litellm-local-chatgpt-relay router-key secret ([#1031](https://github.com/jpe-ansible/ansible-secrets-management/issues/1031)) ([61604e0](https://github.com/jpe-ansible/ansible-secrets-management/commit/61604e045bfc3c097f1fcdb898469b54448ddda6))
+* **openbao:** let the runner identity read the enterprise runner token ([#1028](https://github.com/jpe-ansible/ansible-secrets-management/issues/1028)) ([41bf163](https://github.com/jpe-ansible/ansible-secrets-management/commit/41bf1630b9acfa9a6c72c0f54cc9552536e480bc))
+
 ## [0.168.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.167.0...v0.168.0) (2026-12-05)
 
 
