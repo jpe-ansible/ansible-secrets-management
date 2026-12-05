@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.167.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.166.0...v0.167.0) (2026-12-05)
+
+
+### Features
+
+* **openbao:** let the org-secrets workspace read the Hugging Face write key ([#1021](https://github.com/jpe-ansible/ansible-secrets-management/issues/1021)) ([fd6e2df](https://github.com/jpe-ansible/ansible-secrets-management/commit/fd6e2df6596824650d8ea17f563f866f5215e064))
+
 ## [0.166.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.165.1...v0.166.0) (2026-12-04)
 
 
