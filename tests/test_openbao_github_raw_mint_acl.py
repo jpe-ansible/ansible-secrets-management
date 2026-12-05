@@ -64,6 +64,9 @@ def _render_policies(personal_installation_id=""):
         "openbao_kv_mount": "secret",
         "openbao_github_permission_sets": LEGACY_SETS,
         "openbao_github_read_permissions": READ,
+        "openbao_github_personal_read_permissions": DEFAULTS[
+            "openbao_github_personal_read_permissions"
+        ],
         "openbao_github_repo_create_permissions": REPO_CREATE,
         "openbao_github_org_admin_permissions": DEFAULTS[
             "openbao_github_org_admin_permissions"
@@ -278,6 +281,18 @@ def test_personal_write_raw_grant_is_pinned_only_when_installation_is_configured
     assert [path for path in configured_paths if path.startswith("github-personal/")] == [
         "github-personal/token"
     ]
+
+
+def test_personal_read_grant_pins_the_personal_app_map():
+    assert "github-personal/token" not in _stanzas(_render_policies()["github-read"])
+
+    personal = _raw(_render_policies("4242")["github-read"], "github-personal/token")
+    read_map = DEFAULTS["openbao_github_personal_read_permissions"]
+    write_map = DEFAULTS["openbao_github_personal_write_permissions"]
+    assert set(read_map) <= set(write_map) and set(read_map.values()) == {"read"}
+    assert 'required_parameters = ["installation_id", "permissions"]' in personal
+    assert re.search(r'"installation_id"\s*=\s*\["4242"\]', personal)
+    assert _hcl_map(read_map) in personal
 
 
 @pytest.mark.parametrize("policy", ["github-read", "github-mint"])
