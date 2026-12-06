@@ -81,6 +81,14 @@ path "ext-ai/data/opencode/main/rw" {
   capabilities = ["read"]
 }
 
+# Exact-path read of the AgentMail admin key. The agentgateway /duet route
+# (ansible-proxmox-ai, apps domain) sends it to AgentMail's hosted MCP server,
+# so Claude Duet uses AgentMail without the key leaving OpenBao and the
+# gateway. One leaf, no wildcard, no metadata list.
+path "admin/data/ext-ai/agentmail/main/management" {
+  capabilities = ["read"]
+}
+
 # Exact-path read of the Slack ops leaf (grafana-alerts domain reads it).
 # One leaf, no wildcard.
 # Transitional: the platform/ path is removed once every consumer reads the slack/ path.

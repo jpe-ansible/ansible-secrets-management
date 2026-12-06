@@ -539,3 +539,11 @@ def test_grafana_alerts_path_has_exact_read_only_data_and_metadata_grants():
     assert 'path "secrets-external/data/slack/*"' not in policy
     assert 'path "secrets-external/metadata/slack/*"' not in policy
     assert 'path "secrets-external/data/*"' not in policy
+
+
+def test_agentmail_admin_key_is_the_only_admin_mount_grant_and_read_only():
+    grants = _policy_grants(_render_apps_policy(_read_apps(_yaml(NAMES_FILE))))
+
+    assert {path: caps for path, caps in grants if path.startswith("admin/")} == {
+        "admin/data/ext-ai/agentmail/main/management": ("read",),
+    }
