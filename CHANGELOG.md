@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.172.4](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.3...v0.172.4) (2026-12-06)
+
+
+### Bug Fixes
+
+* **deps:** drop the exact-version Renovate annotation on homelab-contracts ([#1057](https://github.com/jpe-ansible/ansible-secrets-management/issues/1057)) ([bc1e691](https://github.com/jpe-ansible/ansible-secrets-management/commit/bc1e6914d03e9191f1e43b622a27ef1ddb5b7346))
+
 ## [0.172.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.2...v0.172.3) (2026-12-06)
 
 
