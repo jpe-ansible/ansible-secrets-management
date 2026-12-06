@@ -12,7 +12,7 @@ DEFAULTS = ROOT / "roles/openbao/defaults/main"
 TEMPLATES = ROOT / "roles/openbao/templates"
 NEW_VIKUNJA_TIER_ROLES = (
     "workstation", "hermes", "pepper", "untrusted", "machines", "jobs",
-    "inbox", "acceptance", "triage", "nightly", "windows", "openhands",
+    "inbox", "acceptance", "triage", "nightly", "windows", "openhands", "duet",
 )
 
 
