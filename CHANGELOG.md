@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.172.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.0...v0.172.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ci:** call agent-platform-conformance at floating v1 ([#1047](https://github.com/jpe-ansible/ansible-secrets-management/issues/1047)) ([47230da](https://github.com/jpe-ansible/ansible-secrets-management/commit/47230dada10313faa971cc72f917835925527356))
+
 ## [0.172.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.171.0...v0.172.0) (2026-12-06)
 
 
