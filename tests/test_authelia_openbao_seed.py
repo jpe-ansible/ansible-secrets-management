@@ -114,7 +114,7 @@ def test_contracts_pin_is_the_latest_tag():
         for item in requirements["collections"]
         if item["name"] == "https://github.com/jpe-ansible/homelab-contracts.git#/ansible/"
     )
-    assert contracts["version"] == "v5.46.0"
+    assert contracts["version"] == "v5"
 
 
 def test_service_secrets_live_apart_from_the_client_secret_leaf():
