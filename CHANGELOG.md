@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.171.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.170.0...v0.171.0) (2026-12-06)
+
+
+### Features
+
+* **openbao:** generate each Hermes identity's job API key ([#1037](https://github.com/jpe-ansible/ansible-secrets-management/issues/1037)) ([b4b6a82](https://github.com/jpe-ansible/ansible-secrets-management/commit/b4b6a8238da1b3ad8a9c0a1edb95680e2fe6a8b0))
+
 ## [0.170.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.169.0...v0.170.0) (2026-12-06)
 
 
