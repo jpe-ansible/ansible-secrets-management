@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.172.5](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.4...v0.172.5) (2026-12-06)
+
+
+### Bug Fixes
+
+* **openbao:** mint the docs publisher token from the JacobPEvans installation ([#1058](https://github.com/jpe-ansible/ansible-secrets-management/issues/1058)) ([0763c5c](https://github.com/jpe-ansible/ansible-secrets-management/commit/0763c5c73eabfa29b28de78fffaa31f14c204ec0))
+
 ## [0.172.4](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.3...v0.172.4) (2026-12-06)
 
 
