@@ -17,6 +17,7 @@ import pytest
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
+from test_openbao_agent_tier_policy_bounds import NEW_VIKUNJA_TIER_ROLES as VIKUNJA_TIER_ROLES
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main"
@@ -33,10 +34,6 @@ PATH_BLOCK = re.compile(
 )
 WRITE_CAPABILITIES = {"create", "update", "patch", "delete", "sudo"}
 EVAL_LEAVES = ("hatchet/eval",)
-VIKUNJA_TIER_ROLES = (
-    "workstation", "hermes", "pepper", "untrusted", "machines", "jobs",
-    "inbox", "acceptance", "triage", "nightly", "windows", "openhands",
-)
 
 
 def _yaml(path: Path) -> dict:
