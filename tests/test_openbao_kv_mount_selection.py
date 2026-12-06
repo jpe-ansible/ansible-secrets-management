@@ -23,7 +23,8 @@ DOMAINS_FILE = ROOT / "playbooks/group_vars/all/openbao_secrets.yml"
 SELECTION = {KIND: ["ext-notify"]}
 EXPECTED_MOUNTS = [
     "secret", "secrets-external", "config", "ext-notify", "ext-slack",
-    "int", "ext-saas", "ext-media", "ext-ai", "ext-critical", "admin", "state",
+    "int", "ext-saas", "ext-media", "ext-ai", "ext-critical", "ext-dns",
+    "admin", "state",
 ]
 INIT = ROLE / "tasks/init.yml"
 INIT_TASKS = ROLE / "tasks/init"
