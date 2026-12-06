@@ -131,7 +131,10 @@ def test_public_router_key_entries_remain_literal_and_allowlisted():
     )
     generated = DEFAULTS_DATA["openbao_generated_app_secrets"]
     assert generated["agy"] == ["agy_llm_router_key"]
-    assert generated["hermes-private"] == ["hermes_private_llm_router_key"]
+    assert generated["hermes-private"] == [
+        "hermes_private_llm_router_key",
+        "hermes_private_api_server_key",
+    ]
     assert generated["donna"] == ["donna_llm_router_key", "donna_a2a_token"]
     assert generated["zcode"] == ["zcode_llm_router_key"]
     assert generated["qwen-code"] == ["qwen_code_llm_router_key"]
@@ -200,7 +203,7 @@ def test_pepper_router_key_is_in_the_reconcile_seed_set():
     )
     generated = _render(_generation_loop(), _seed_loop_variables(seeded))
     assert [entry for entry in generated if entry["key"] == "pepper"] == [
-        {"key": "pepper", "value": ["pepper_llm_router_key"]}
+        {"key": "pepper", "value": ["pepper_llm_router_key", "pepper_api_server_key"]}
     ]
     assert "pepper" in _read_apps({})
     assert 'path "secret/data/apps/pepper"' in _render_apps_policy({})

@@ -128,14 +128,15 @@ openbao_roster_key_reader_cidr_classes: >-
   {{ dict(openbao_roster_key_reader_approle_names
           | zip(['machine_or_workstation'] * (openbao_roster_key_reader_approle_names | length))) }}
 
-# Each valid roster agent's two generated keys: apps/<agent> (router key) and
-# apps/<agent>-gw (gateway key). Seeded beside openbao_generated_app_secrets
-# but kept out of it, so the shared `apps` read grant never covers them.
+# Each valid roster agent's apps/<agent> leaf holds its router key and the
+# gateway job-API key; apps/<agent>-gw holds only the gateway key. These keys
+# are seeded beside openbao_generated_app_secrets but kept out of it, so the
+# shared `apps` read grant never covers them.
 openbao_roster_agent_generated_app_secrets: >-
   {%- set _secrets = {} -%}
   {%- for agent in openbao_roster_agent_valid_names -%}
   {%- set _field = agent | replace('-', '_') -%}
-  {%- set _ = _secrets.update({agent: [_field ~ '_llm_router_key'],
+  {%- set _ = _secrets.update({agent: [_field ~ '_llm_router_key', _field ~ '_api_server_key'],
                                agent ~ '-gw': [_field ~ '_agentgateway_key']}) -%}
   {%- endfor -%}
   {{ _secrets }}
