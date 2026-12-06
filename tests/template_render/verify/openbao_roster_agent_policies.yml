@@ -260,7 +260,7 @@
           cribl-bifrost: {}
         openbao_mcp_credential_owners: "{{ _roster_mcp_credential_owners }}"
 
-    - name: Assert each roster agent gets its two generated keys outside the apps read grant
+    - name: Assert each roster agent gets router and job-API keys plus a gateway-only key
       vars:
         llm_router_key_catalog_facts:
           openbao_router_key_catalog: {}
@@ -268,9 +268,11 @@
         that:
           - >-
             openbao_roster_agent_generated_app_secrets
-            == {'splunk-heimdall': ['splunk_heimdall_llm_router_key'],
+            == {'splunk-heimdall': ['splunk_heimdall_llm_router_key',
+                                    'splunk_heimdall_api_server_key'],
                 'splunk-heimdall-gw': ['splunk_heimdall_agentgateway_key'],
-                'cribl-bifrost': ['cribl_bifrost_llm_router_key'],
+                'cribl-bifrost': ['cribl_bifrost_llm_router_key',
+                                  'cribl_bifrost_api_server_key'],
                 'cribl-bifrost-gw': ['cribl_bifrost_agentgateway_key']}
           - >-
             openbao_roster_agent_generated_app_secrets.keys()
