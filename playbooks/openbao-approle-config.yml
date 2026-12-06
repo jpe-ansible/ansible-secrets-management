@@ -35,6 +35,9 @@
           - yml
           - yaml
 
+    - name: Require the agent-tier readers from the shared app login rows
+      ansible.builtin.import_tasks: ../roles/openbao/tasks/require_agent_tier_readers.yml
+
     - name: Require a nonempty AppRole, RBAC-policy, reconcile-policy or GitHub App mount selection
       ansible.builtin.assert:
         that:

@@ -7,6 +7,7 @@ import re
 import jinja2
 import yaml
 from test_openbao_global_read_all_policy import _environment as policy_environment
+from _agent_app_logins import agent_tier_values
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +21,6 @@ PATH_BLOCK = re.compile(
 )
 AI_SEED_APPS = ("langfuse", "langflow", "phoenix", "dify")
 PUBLISH_APPS = ("grafana", "status-stack", "openhands-vikunja")
-AGENT_PATH_DEFAULTS = ROOT / "roles/openbao/defaults/main/05k-agent-tier-secret-paths.yml"
 PRIVILEGED_POLICY_TEMPLATES = {
     "operator-human-policy.hcl.j2",
     "ai-admin-policy.hcl.j2",
@@ -119,11 +119,11 @@ def test_eval_namespace_grants_are_exact_specialist_platform_leaves() -> None:
 
 
 def test_agent_tier_mount_has_exact_publisher_and_router_grants_only() -> None:
-    defaults = yaml.safe_load(AGENT_PATH_DEFAULTS.read_text(encoding="utf-8"))
+    defaults = agent_tier_values()
     mount = defaults["openbao_agent_tier_mount"]
     readers = defaults["openbao_app_agent_tier_readers"]
-    leaves = [reader["tier"] for reader in readers]
-    login_paths = [reader["login_path"] for reader in readers if reader.get("login_path")]
+    leaves = defaults["openbao_app_agent_tier_paths"]
+    login_paths = defaults["openbao_app_agent_tier_login_paths"]
     assert leaves and mount != "secret"
     environment = jinja2.Environment(loader=policy_environment().loader)
     environment.filters["comment"] = lambda value: ""
@@ -184,6 +184,7 @@ def test_agent_tier_mount_has_exact_publisher_and_router_grants_only() -> None:
     role_defaults: dict = {}
     for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
         role_defaults.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    role_defaults.update(agent_tier_values())
 
     def literal(match: re.Match) -> str:
         # A literal default resolves exactly; anything computed stays a wildcard.

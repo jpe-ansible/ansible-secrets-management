@@ -244,7 +244,10 @@ path "{{ openbao_transit_mount }}/keys/{{ openbao_github_org_secrets_state_trans
 {% for path in (openbao_promoted_config_values | default({})).keys() %}
 {% set _ = kv_data_grants.update({openbao_config_mount ~ '/data/' ~ path: ['create', 'read', 'update']}) %}
 {% endfor %}
-{% for app in (openbao_seeded_generated_app_secrets | default({})).keys() %}
+{# Agent-tier generated leaves live on the agent-tier mount; the reader loop
+   below grants them there, so none of them gets a KV-mount grant. #}
+{% for app in (openbao_seeded_generated_app_secrets | default({})).keys()
+   | reject('in', openbao_app_agent_tier_generated_app_secret_paths | default({})) %}
 {% set seed_path = openbao_generated_app_secret_paths | default({}) %}
 {% set seed_path = seed_path.get(app, 'apps/' ~ app) %}
 {% set _ = kv_data_grants.update({openbao_kv_mount ~ '/data/' ~ seed_path: ['create', 'read', 'update']}) %}

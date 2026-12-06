@@ -18,6 +18,8 @@ import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
 
+from _agent_app_logins import AGENT_APP_LOGINS, agent_tier_values
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main"
 NAMES_FILE = DEFAULTS / "05c-terrakube-and-remaining-domain-names.yml"
@@ -33,12 +35,6 @@ PATH_BLOCK = re.compile(
 )
 WRITE_CAPABILITIES = {"create", "update", "patch", "delete", "sudo"}
 EVAL_LEAVES = ("hatchet/eval",)
-VIKUNJA_TIER_ROLES = (
-    "workstation", "hermes", "pepper", "untrusted", "machines", "jobs",
-    "inbox", "acceptance", "triage", "nightly", "windows", "openhands",
-)
-
-
 def _yaml(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
@@ -229,29 +225,19 @@ def test_hatchet_apps_reader_has_exact_read_only_leaf_grants():
     )
 
 
-def test_vikunja_generated_password_coexists_with_promoted_fields():
-    generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]["vikunja"]
-    promoted = _yaml(PROMOTED_FILE)["openbao_promoted_app_secrets"]["vikunja"]
-    readers = _yaml(DEFAULTS / "05k-agent-tier-secret-paths.yml")[
-        "openbao_app_agent_tier_readers"
-    ]
-    tier_fields = {
-        field
-        for reader in readers
-        if reader["tier"].startswith("vikunja-")
-        for field in reader.get("login_fields", [])
-    }
+def test_agent_tier_fields_stay_off_their_app_leaf():
+    generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]
+    promoted = _yaml(PROMOTED_FILE)["openbao_promoted_app_secrets"]
+    readers = agent_tier_values()["openbao_app_agent_tier_readers"]
 
-    assert {
-        "vikunja_agent_read_password",
-        "vikunja_agent_write_password",
-        "vikunja_agent_clerk_password",
-        *(f"vikunja_agent_{role}_password" for role in VIKUNJA_TIER_ROLES),
-    } == tier_fields
-    assert not any("vikunja_agent_" in field for reader in readers for field in reader.get("generated_fields", []))
-    assert not tier_fields.intersection(generated)
-    assert promoted
-    assert not set(generated).intersection(promoted)
+    for reader in readers:
+        app = reader["legacy_app_path"].removeprefix("apps/")
+        fields = reader.get("login_fields", []) + reader.get("generated_fields", [])
+        assert not set(fields).intersection(generated.get(app, [])), reader["tier"]
+        assert not set(fields).intersection(promoted.get(app, {})), reader["tier"]
+    assert promoted["vikunja"]
+    assert not set(generated["vikunja"]).intersection(promoted["vikunja"])
+    assert len(generated["zammad"]) == len(set(generated["zammad"]))
     assert "vikunja" in _read_apps(_yaml(NAMES_FILE))
 
 
@@ -267,30 +253,16 @@ def test_vikunja_generated_login_fields_cover_the_openhands_bot_user():
     assert "vikunja" in _read_apps(_yaml(NAMES_FILE))
 
 
-def test_zammad_agent_write_token_is_generated_with_the_app_credentials():
-    generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]
-    promoted = _yaml(PROMOTED_FILE)["openbao_promoted_app_secrets"]
-    readers = _yaml(DEFAULTS / "05k-agent-tier-secret-paths.yml")[
-        "openbao_app_agent_tier_readers"
-    ]
-    zammad_reader = next(reader for reader in readers if reader["tier"] == "zammad-write")
-
-    assert zammad_reader["generated_fields"] == ["zammad_agent_write_api_token"]
-    assert "zammad_agent_write_api_token" not in generated["zammad"]
-    assert len(generated["zammad"]) == len(set(generated["zammad"]))
-    assert "zammad_agent_write_api_token" not in promoted.get("zammad", {})
-
-
-@pytest.mark.parametrize("tier", ["youtrack-write", "zammad-clerk", "semaphore-write"])
-def test_app_minted_write_tier_reader_generates_no_field(tier: str):
-    readers = _yaml(DEFAULTS / "05k-agent-tier-secret-paths.yml")[
-        "openbao_app_agent_tier_readers"
-    ]
+@pytest.mark.parametrize(
+    "tier", [row["tier"] for row in AGENT_APP_LOGINS if row["credential"] == "minted"]
+)
+def test_app_minted_tier_reader_generates_no_field(tier: str):
+    readers = agent_tier_values()["openbao_app_agent_tier_readers"]
     reader = next(reader for reader in readers if reader["tier"] == tier)
 
     assert "generated_fields" not in reader
     assert "login_path" not in reader
-    assert reader["trust_class"] == "trusted-agent-read"
+    assert "login_fields" not in reader
 
 
 def test_idrac_console_user_paths_are_not_prefetched_and_have_exact_reads():

@@ -15,6 +15,7 @@ from openbao_reconcile_bounds_helpers import (
     _render_value,
     _stanzas,
 )
+from _agent_app_logins import agent_tier_values
 
 
 APPROLE_NAME = "agentgateway-openhands-mint"
@@ -48,6 +49,7 @@ def gateway_defaults(monkeypatch):
     values = {}
     for path in sorted(DEFAULTS.glob("*.yml")):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values.update(agent_tier_values())
     values.update(
         ansible_managed="test fixture",
         openbao_management_cidrs="192.0.2.0/24",
