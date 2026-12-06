@@ -20,4 +20,4 @@ collections:
 
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: v5.46.0
+    version: v5
