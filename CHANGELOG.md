@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.170.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.169.0...v0.170.0) (2026-12-06)
+
+
+### Features
+
+* **openbao:** Slack OAuth application server and slack-clerk reader ([#1034](https://github.com/jpe-ansible/ansible-secrets-management/issues/1034)) ([e1119ad](https://github.com/jpe-ansible/ansible-secrets-management/commit/e1119adfabdf2fa4a72373519a626f27923d279d))
+
 ## [0.169.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.168.0...v0.169.0) (2026-12-05)
 
 
