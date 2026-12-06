@@ -1,7 +1,7 @@
 """dryvist.homelab.agent_callers' app login rows, and the agent-tier values derived from them.
 
 The role derives openbao_app_agent_tier_readers (and its leaf lists) from the
-agent_app_logins rows the agent_callers meta dependency publishes. Tests that
+agent_callers_app_logins rows the agent_callers meta dependency publishes. Tests that
 load the role defaults without running that role take the rows from
 fixtures/agent_app_logins.yml and the rendered lists from here, so no test
 restates the derivation.
@@ -36,10 +36,10 @@ def _trust(value):
     return value
 
 
-def render_tier_values(agent_app_logins):
+def render_tier_values(agent_callers_app_logins):
     """The 05k defaults, with each derived name rendered from the given rows."""
     values = yaml.safe_load(TIER_DEFAULTS.read_text(encoding="utf-8"))
-    values["agent_app_logins"] = agent_app_logins
+    values["agent_callers_app_logins"] = agent_callers_app_logins
     templar = Templar(loader=DataLoader())
     templar.available_variables = _trust(values)
     for name in DERIVED_NAMES:
@@ -49,12 +49,12 @@ def render_tier_values(agent_app_logins):
 
 @functools.cache
 def _fixture_values():
-    rows = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))["agent_app_logins"]
+    rows = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))["agent_callers_app_logins"]
     return render_tier_values(rows)
 
 
 def agent_tier_values():
-    """agent_app_logins from the fixture plus the 05k defaults rendered from it."""
+    """agent_callers_app_logins from the fixture plus the 05k defaults rendered from it."""
     return copy.deepcopy(_fixture_values())
 
 
@@ -63,4 +63,4 @@ def with_agent_tier_values(values):
     return {**values, **agent_tier_values()}
 
 
-AGENT_APP_LOGINS = agent_tier_values()["agent_app_logins"]
+AGENT_APP_LOGINS = agent_tier_values()["agent_callers_app_logins"]

@@ -1,6 +1,6 @@
 ---
 # The agent-tier readers roles/openbao/defaults/main/05k-agent-tier-secret-paths.yml
-# listed by hand before it derived them from agent_app_logins, kept verbatim so a
+# listed by hand before it derived them from agent_callers_app_logins, kept verbatim so a
 # test proves each still renders identically.
 - tier: vikunja-read
   trust_class: untrusted-sandbox

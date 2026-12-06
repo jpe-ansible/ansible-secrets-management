@@ -11,7 +11,7 @@ Authelia role, and the OpenBao voter-health role.
 `requirements.yml` lists the collection dependencies. The `openbao` role consumes the
 `agent_callers` and `llm_router_key_catalog` roles from the `dryvist.homelab` collection,
 following its v5 major tag. Each agent-tier reader, with its AppRole and grants, comes from a
-row of the `agent_app_logins` list that `agent_callers` publishes, so a new app login needs no
+row of the `agent_callers_app_logins` list that `agent_callers` publishes, so a new app login needs no
 change here. The `authelia` role seeds its service secrets through the shared
 `dryvist.homelab.openbao_secrets` role from the same collection.
 

@@ -12,7 +12,7 @@ from _agent_app_logins import AGENT_APP_LOGINS, agent_tier_values
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles/openbao/defaults/main"
 TEMPLATES = ROOT / "roles/openbao/templates"
-# The readers 05k listed by hand before it derived them from agent_app_logins.
+# The readers 05k listed by hand before it derived them from agent_callers_app_logins.
 HAND_LISTED_READERS = ROOT / "tests/fixtures/agent_tier_readers_hand_list.yml"
 
 
