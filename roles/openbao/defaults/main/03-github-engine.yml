@@ -446,7 +446,7 @@ openbao_github_workflows_write_permission_sets: >-
 openbao_github_docs_publisher_permission_sets: >-
   {{ [{'name': openbao_github_docs_publisher_set_name,
        'tier': 'publish',
-       'installation_id': openbao_github_dryvist_installation_id,
+       'installation_id': openbao_github_jacobpevans_installation_id,
        'repositories': openbao_github_docs_publisher_repos,
        'permissions': openbao_github_docs_publisher_permissions}]
      if openbao_github_docs_publisher_repos | length > 0 else [] }}
