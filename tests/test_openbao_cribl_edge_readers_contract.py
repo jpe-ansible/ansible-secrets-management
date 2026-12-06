@@ -115,6 +115,7 @@ def _matches_apps_reader_contract(policy: str, apps: set[str]) -> bool:
         ("secrets-external/metadata/backblaze/dryvist-nautobot-backups/rw", ("read",)),
         ("secrets-external/data/ai/saas/opencode", ("read",)),
         ("ext-ai/data/opencode/main/rw", ("read",)),
+        ("admin/data/ext-ai/agentmail/main/management", ("read",)),
         ("secrets-external/data/platform/slack-ops", ("read",)),
         ("secrets-external/metadata/platform/slack-ops", ("read",)),
         ("secrets-external/data/slack/homelab-ops/rw", ("read",)),
