@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.172.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.171.0...v0.172.0) (2026-12-06)
+
+
+### Features
+
+* **openbao:** let the apps policy read the AgentMail admin key ([#1041](https://github.com/jpe-ansible/ansible-secrets-management/issues/1041)) ([b652bf7](https://github.com/jpe-ansible/ansible-secrets-management/commit/b652bf7861a37d15fbd53b86162674742118bd52))
+
 ## [0.171.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.170.0...v0.171.0) (2026-12-06)
 
 
