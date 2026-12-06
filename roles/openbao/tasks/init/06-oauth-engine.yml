@@ -125,6 +125,146 @@
       openbao_oauthapp_plugin_tune is changed
       or openbao_oauthapp_plugin_install_task is changed
 
+# The OAuthapp plugin never returns client_secret from a server read. Keep this
+# a gated, write-once configuration: ordinary converges verify the visible
+# settings and never rewrite the hidden secret. To rotate the Slack app
+# credentials, delete this server first, update the admin KV entry, and enable
+# the gate for one converge.
+- name: Read the Slack Clerk OAuthapp client credentials
+  ansible.builtin.command:
+    cmd: >-
+      bao kv get -format=json
+      {{ openbao_oauthapp_slack_clerk_client_credentials_path }}
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_oauthapp_slack_clerk_credentials
+  no_log: true
+  changed_when: false
+  check_mode: false
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - openbao_oauthapp_slack_clerk_enabled | bool
+
+- name: Assert the Slack Clerk OAuthapp client credentials are present
+  ansible.builtin.assert:
+    that:
+      - >-
+        (openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
+        openbao_oauthapp_slack_clerk_client_id_field) is string
+      - >-
+        (openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
+        openbao_oauthapp_slack_clerk_client_secret_field) is string
+      - >-
+        ((openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
+        openbao_oauthapp_slack_clerk_client_id_field, '') | string | trim | length) > 0
+      - >-
+        ((openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
+        openbao_oauthapp_slack_clerk_client_secret_field, '') | string | trim | length) > 0
+    fail_msg: >-
+      The Slack Clerk OAuthapp gate is enabled, but its admin KV entry does not
+      contain both declared client credential fields.
+  no_log: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - openbao_oauthapp_slack_clerk_enabled | bool
+
+- name: Read the configured Slack Clerk OAuthapp server
+  ansible.builtin.command:
+    cmd: >-
+      bao read -format=json
+      {{ openbao_oauthapp_mount }}/servers/{{ openbao_oauthapp_slack_clerk_name }}
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_oauthapp_slack_clerk_server_check
+  no_log: true
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - openbao_oauthapp_slack_clerk_enabled | bool
+
+- name: Fail when the Slack Clerk OAuthapp server read is denied
+  ansible.builtin.fail:
+    msg: >-
+      The Slack Clerk OAuthapp server configuration could not be read.
+  no_log: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - openbao_oauthapp_slack_clerk_enabled | bool
+    - openbao_oauthapp_slack_clerk_server_check.rc != 0
+    - openbao_absent_stderr_marker not in
+      (openbao_oauthapp_slack_clerk_server_check.stderr | default(''))
+
+- name: Assert the existing Slack Clerk OAuthapp server matches its declaration
+  ansible.builtin.assert:
+    that:
+      - >-
+        (openbao_oauthapp_slack_clerk_server_check.stdout | from_json).data.provider
+        == openbao_oauthapp_slack_clerk_provider
+      - >-
+        (openbao_oauthapp_slack_clerk_server_check.stdout | from_json).data.client_id
+        == (openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
+             openbao_oauthapp_slack_clerk_client_id_field)
+      - >-
+        (openbao_oauthapp_slack_clerk_server_check.stdout | from_json).data.provider_options
+        | default({}, true) == openbao_oauthapp_slack_clerk_provider_options
+    fail_msg: >-
+      The existing Slack Clerk OAuthapp server has different visible settings.
+      Remove it before enabling this gate to configure it again.
+  no_log: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - openbao_oauthapp_slack_clerk_enabled | bool
+    - openbao_oauthapp_slack_clerk_server_check.rc == 0
+
+- name: Configure the Slack Clerk OAuthapp server once
+  ansible.builtin.command:
+    cmd: >-
+      bao write {{ openbao_oauthapp_mount }}/servers/{{ openbao_oauthapp_slack_clerk_name }} -
+    stdin: >-
+      {{ {'client_id':
+            (openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
+              openbao_oauthapp_slack_clerk_client_id_field),
+          'client_secret':
+            (openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
+              openbao_oauthapp_slack_clerk_client_secret_field),
+          'provider': openbao_oauthapp_slack_clerk_provider,
+          'provider_options': openbao_oauthapp_slack_clerk_provider_options} | to_json }}
+    stdin_add_newline: true
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_oauthapp_slack_clerk_server_write
+  no_log: true
+  changed_when: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - openbao_oauthapp_slack_clerk_enabled | bool
+    - openbao_oauthapp_slack_clerk_server_check.rc != 0
+    - openbao_absent_stderr_marker in
+      (openbao_oauthapp_slack_clerk_server_check.stderr | default(''))
+
 # --- SSH secrets engine (builtin — the SSH client CA) ------------------------
 # Signed short-TTL client certificates per the ssh-certificate-authority ADR.
 # Builtin engine: no plugin staging/registration, just enable + write-once CA
