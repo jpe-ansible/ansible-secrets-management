@@ -81,7 +81,7 @@ class RunAnsibleShim(unittest.TestCase):
 
     def test_runner_pin_and_exact_defaults(self):
         pin = re.search(
-            r"^HOMELAB_CONTRACTS_REF=(v\d+\.\d+\.\d+)$",
+            r"^HOMELAB_CONTRACTS_REF=(v\d+)$",
             SCRIPT.read_text(encoding="utf-8"),
             re.MULTILINE,
         )
