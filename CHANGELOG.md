@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.172.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.2...v0.172.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **deps:** install homelab-contracts at floating v5 ([#1053](https://github.com/jpe-ansible/ansible-secrets-management/issues/1053)) ([5e7e42b](https://github.com/jpe-ansible/ansible-secrets-management/commit/5e7e42be5e74cee7765fc9cba6a22dfa3bde7a76))
+
 ## [0.172.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.1...v0.172.2) (2026-12-06)
 
 
