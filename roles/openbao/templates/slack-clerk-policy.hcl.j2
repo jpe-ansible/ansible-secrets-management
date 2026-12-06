@@ -1,0 +1,6 @@
+{{ ansible_managed | comment }}
+# OAuthapp credential reader for slack-clerk. The policy grants one read
+# operation on one credential; it grants no server, auth-code, or write access.
+path "{{ openbao_oauthapp_mount }}/creds/{{ openbao_oauthapp_slack_clerk_name }}" {
+  capabilities = ["read"]
+}

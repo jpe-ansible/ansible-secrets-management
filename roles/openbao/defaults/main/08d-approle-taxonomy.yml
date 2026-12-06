@@ -115,6 +115,7 @@ openbao_approle_class_map: >-
     'slack-admin': 'operator-admin',
     'slack-ops': 'service-runtime',
     'slack-approvals': 'service-runtime',
+    'slack-clerk': 'service-runtime',
     'snapshot': 'service-runtime',
     'splunk-mcp-rotate': 'converge-automation',
     'terraform': 'converge-automation',

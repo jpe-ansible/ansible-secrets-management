@@ -48,6 +48,22 @@ openbao_slack_ops_approle_name: slack-ops
 openbao_slack_ops_token_ttl: 15m
 openbao_slack_ops_secret_id_ttl: "0s"
 
+# slack-clerk: the OAuthapp server uses the management credentials from the
+# admin-zone KV entry only after the operator enables this gate. The plugin
+# stores the client secret in its server config; the Slack bot token remains
+# only at oauthapp/creds/slack-clerk.
+openbao_oauthapp_slack_clerk_enabled: false
+openbao_oauthapp_slack_clerk_name: slack-clerk
+openbao_oauthapp_slack_clerk_provider: slack
+openbao_oauthapp_slack_clerk_provider_options: {}
+openbao_oauthapp_slack_clerk_client_credentials_path: admin/ext-saas/slack/slack-clerk/management
+openbao_oauthapp_slack_clerk_client_id_field: SLACK_SLACK_CLERK_MANAGEMENT_CLIENT_ID
+openbao_oauthapp_slack_clerk_client_secret_field: SLACK_SLACK_CLERK_MANAGEMENT_CLIENT_SECRET
+openbao_slack_clerk_policy_name: slack-clerk
+openbao_slack_clerk_approle_name: slack-clerk
+openbao_slack_clerk_token_ttl: 1h
+openbao_slack_clerk_secret_id_ttl: "0s"
+
 # slack-approvals: read-only on the single secrets-external KV-v2 entry holding
 # the OpenBao Approvals bot token (chat:write only). Its secret_id is rotated
 # and republished to Doppler by the scheduled rotation, not minted at converge.
