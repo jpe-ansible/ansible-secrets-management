@@ -138,3 +138,16 @@ path "sys/mounts/{{ openbao_github_enterprise_owner_mount }}" {
 path "sys/mounts/{{ openbao_github_enterprise_owner_mount }}/*" {
   capabilities = ["deny"]
 }
+
+# Network-entry credentials: the session window can neither read, list, write
+# nor reconfigure them. Enabling the mount is break-glass (ai-admin), like the
+# enterprise-owner store above.
+path "sys/mounts/{{ openbao_ingress_critical_mount }}" {
+  capabilities = ["deny"]
+}
+path "sys/mounts/{{ openbao_ingress_critical_mount }}/*" {
+  capabilities = ["deny"]
+}
+path "{{ openbao_ingress_critical_mount }}/*" {
+  capabilities = ["deny"]
+}

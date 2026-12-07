@@ -145,6 +145,7 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
         "permissions": OPENHANDS_PERMISSIONS,
         "token_ttl": "60m",
         "token_max_ttl": "60m",
+        "extra_repository_owners": ["JacobPEvans"],
     }
     assert [route["prefix"] for route in output["routes"]] == [
         "openhands-write",

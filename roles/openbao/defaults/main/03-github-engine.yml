@@ -172,11 +172,13 @@ openbao_github_dispatch_permission_sets: >-
   {{ _sets }}
 # CI-metrics exporter (github_exporter role, prometheus host). Read-only,
 # organization-scoped: `actions:read` for the workflow_runs/workflow_jobs/
-# runners collectors, `administration:read` for the org-level runners listing.
+# runners collectors, `administration:read` for the org-level runners listing,
+# `organization_self_hosted_runners:read` for the org self-hosted runner API.
 # No `contents`/`pull_requests`/`issues` — this identity never reads source.
 openbao_github_exporter_permissions:
   actions: read
   administration: read
+  organization_self_hosted_runners: read
 # Must equal the telemetry collector's GitHub token login body.
 openbao_github_telemetry_permissions:
   actions: read
@@ -307,6 +309,9 @@ openbao_github_write_routes:
     permissions: "{{ openbao_github_openhands_write_permissions }}"
     token_ttl: "{{ openbao_github_openhands_write_token_ttl }}"
     token_max_ttl: "{{ openbao_github_openhands_write_token_max_ttl }}"
+    # The central fixer dispatch runs in JacobPEvans/.github-ai and fixes a PR
+    # in any org, so that owner may also call each org's role.
+    extra_repository_owners: "{{ openbao_github_openhands_write_extra_owners }}"
   - prefix: "{{ openbao_github_openhands_workflows_set_prefix }}"
     mount: "{{ openbao_github_everyday_mount }}"
     app_id: "{{ openbao_github_everyday_app_id }}"
