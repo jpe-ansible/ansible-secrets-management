@@ -21,6 +21,11 @@
       ansible.builtin.include_vars:
         dir: ../../../roles/openbao/defaults/main
 
+    # The rows dryvist.homelab.agent_callers publishes; the agent-tier readers derive from them.
+    - name: Load the shared app login rows
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../fixtures/agent_app_logins.yml"
+
     - name: Render the hermes policy
       ansible.builtin.template:
         src: "{{ _template_dir }}/hermes-policy.hcl.j2"

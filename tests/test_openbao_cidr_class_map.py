@@ -16,6 +16,7 @@ import unittest
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
+from _agent_app_logins import agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS_DIR = ROOT / "roles" / "openbao" / "defaults" / "main"
@@ -30,6 +31,7 @@ def _defaults():
     merged = {}
     for f in sorted(DEFAULTS_DIR.glob("*.yml")):
         merged.update(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
+    merged.update(agent_tier_values())
     return merged
 
 

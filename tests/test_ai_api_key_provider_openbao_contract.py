@@ -6,6 +6,8 @@ from pathlib import Path
 import jinja2
 import yaml
 
+from _agent_app_logins import agent_tier_values
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PROVIDERS = [
@@ -157,10 +159,9 @@ def test_qwencloud_external_secret_promotes_only_the_known_verbatim_fields():
 
 
 def test_each_agent_tier_reader_policy_reads_only_its_own_leaf():
-    policy_defaults = _read("roles/openbao/defaults/main/05k-agent-tier-secret-paths.yml")
     local_policy = _read("roles/openbao/templates/local-llm-policy.hcl.j2")
     reader_policy = _read("roles/openbao/templates/app-agent-tier-reader-policy.hcl.j2")
-    paths = yaml.safe_load(policy_defaults)
+    paths = agent_tier_values()
     mount = paths["openbao_agent_tier_mount"]
     readers = paths["openbao_app_agent_tier_readers"]
 

@@ -19,6 +19,7 @@ import unittest
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
+from _agent_app_logins import agent_tier_values
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -147,6 +148,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
         defaults = {}
         for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
             defaults.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        defaults.update(agent_tier_values())
 
         host_cidr = "192.0.2.10/32"
         defaults["openbao_platform_env"] = {"OPENBAO_DIFY_AGENT_CIDR": host_cidr}
@@ -183,6 +185,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
         loaded = {}
         for f in sorted((ROOT / "roles" / "openbao" / "defaults" / "main").glob("*.yml")):
             loaded.update(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
+        loaded.update(agent_tier_values())
         overrides = yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))[
             "openbao_approle_cidr_class_overrides"
         ]
@@ -207,6 +210,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
         loaded = {}
         for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
             loaded.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        loaded.update(agent_tier_values())
         loaded["openbao_management_cidrs"] = "machine-network"
         loaded["openbao_workstation_cidrs"] = "workstation-network"
         roles = _render("{{ openbao_approles }}", loaded)
@@ -224,6 +228,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
         loaded = {}
         for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
             loaded.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        loaded.update(agent_tier_values())
         machine_cidrs = "192.0.2.0/24"
         workstation_cidrs = "198.51.100.0/24"
         loaded["openbao_management_cidrs"] = machine_cidrs

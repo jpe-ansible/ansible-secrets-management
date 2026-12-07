@@ -158,6 +158,10 @@
       ansible.builtin.include_vars:
         dir: "{{ playbook_dir }}/../roles/openbao/defaults/main"
 
+    # The app-agent reader domains this run rotates come from agent_callers_app_logins.
+    - name: Require the agent-tier readers from the shared app login rows
+      ansible.builtin.import_tasks: ../roles/openbao/tasks/require_agent_tier_readers.yml
+
     # openbao_approle_secret_id_ttl_overrides / openbao_approle_secret_id_ttl:
     # the same declared secret_id_ttl cascade roles/openbao's init/10-approles.yml
     # writes to the live role. tasks/openbao_rotate_one_domain.yml reads it

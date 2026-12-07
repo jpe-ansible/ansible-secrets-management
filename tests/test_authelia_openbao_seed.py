@@ -107,7 +107,7 @@ def test_bootstrap_password_keeps_its_length_alphabet_and_root_only_file_format(
     assert "authelia_bootstrap_password_file" not in reconcile
 
 
-def test_contracts_pin_is_the_latest_tag():
+def test_contracts_track_the_floating_major_tag():
     requirements = yaml.safe_load(REQUIREMENTS.read_text(encoding="utf-8"))
     contracts = next(
         item
