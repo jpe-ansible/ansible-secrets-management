@@ -108,3 +108,13 @@ path "secrets-external/metadata/platform/slack-ops" {
 path "secrets-external/metadata/slack/homelab-ops/rw" {
   capabilities = ["read"]
 }
+
+# Exact-path grant (Hatchet work-loop worker): the apps domain reads this one
+# int-zone leaf; no wildcard on the int mount.
+path "int/data/hatchet/work-loop/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/hatchet/work-loop/rw" {
+  capabilities = ["read"]
+}
