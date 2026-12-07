@@ -74,6 +74,7 @@ openbao_pr_reconcile_policies: >-
 openbao_github_openhands_write_token_ttl: 60m
 openbao_github_openhands_write_token_max_ttl: 60m
 openbao_github_openhands_write_workflow_ref_suffix: "@*"
+openbao_github_openhands_write_extra_owners: [JacobPEvans]
 openbao_github_write_workflow_ref_suffix: "{{ openbao_github_openhands_write_workflow_ref_suffix }}"
 openbao_github_claude_write_token_ttl: 15m
 openbao_github_claude_write_token_max_ttl: 15m

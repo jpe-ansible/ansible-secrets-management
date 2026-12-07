@@ -830,7 +830,9 @@
         {%- endfor -%}
         {%- endfor -%}
         {{ _refs }}
-      repository_owner: "{{ [item.org] }}"
+      repository_owner: >-
+        {{ ([item.org] + (_github_write_route.extra_repository_owners | default([], true)))
+           | unique | sort | list }}
     _github_write_role_live: >-
       {{ (openbao_github_oidc_write_roles_current.results[
              openbao_github_write_role_index].stdout | default('{}') | from_json).data
