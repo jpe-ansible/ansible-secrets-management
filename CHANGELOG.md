@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.173.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.5...v0.173.0) (2026-12-07)
+
+
+### Features
+
+* **openbao:** add ext-slack KV mount for Slack app credentials ([#1063](https://github.com/jpe-ansible/ansible-secrets-management/issues/1063)) ([183aad1](https://github.com/jpe-ansible/ansible-secrets-management/commit/183aad15d6177c58f3d6f6beb56c6397a2c35de2))
+
 ## [0.172.5](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.4...v0.172.5) (2026-12-06)
 
 
