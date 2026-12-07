@@ -78,6 +78,10 @@ openbao_terrakube_workspaces:
     api_update: [aws/sts/tofu-runs-on]
   - name: tofu-proxmox
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    # Public ingress (Cloudflare): its grants live in the secrets arrangement
+    # (read the API token, write the tunnel connector token).
+    additional_policies:
+      - "{{ openbao_arrangement_policy_prefix }}tofu-proxmox"
     # ssh-client-ca/config/ca: read-only (api_read) access to the SSH-CA
     # public key.
     api_read: [ssh-client-ca/config/ca]

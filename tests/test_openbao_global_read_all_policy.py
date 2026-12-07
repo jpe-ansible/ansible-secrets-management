@@ -17,8 +17,10 @@ POLICY_DEFAULTS = DEFAULTS / "07c-base-policies.yml"
 ELEVATED_ROLE_DEFAULTS = DEFAULTS / "07f-elevated-approles.yml"
 READ_LIST = {"read", "list"}
 READ_ONLY = {"read"}
+# The full mount table names isolated stores too, so only the human operator
+# reads it; agent tiers keep the ACL-filtered UI listing.
+FULL_MOUNT_TABLE = "sys/mounts"
 SYSTEM_METADATA_PATHS = {
-    "sys/mounts",
     "sys/auth",
     "sys/policies/acl",
     "sys/policies/acl/*",
@@ -64,7 +66,7 @@ def _no_global_read_mounts():
     return {
         mount["path"] for mount in _mount_entries()
         if mount.get("global_read", True) is False
-    }
+    } | {_defaults()["openbao_ingress_critical_mount"]}
 
 
 def _task_dicts(value):
@@ -163,10 +165,10 @@ def _grants(policy):
     }
 
 
-def _expected_global_read_grants():
+def _expected_global_read_grants(full_mount_table=False):
     grants = {
         path: READ_LIST.copy()
-        for path in SYSTEM_METADATA_PATHS
+        for path in SYSTEM_METADATA_PATHS | ({FULL_MOUNT_TABLE} if full_mount_table else set())
     }
     for mount in _global_read_kv_mounts():
         grants[f"{mount}/data/*"] = READ_ONLY.copy()
@@ -184,10 +186,14 @@ def _global_read_kv_mounts():
 
 
 def test_both_global_read_policies_account_for_every_role_created_kv_mount():
-    expected = _expected_global_read_grants()
-    for template in ("ai-global-read-policy.hcl.j2", "operator-human-policy.hcl.j2"):
+    for template, full_mount_table in (
+        ("ai-global-read-policy.hcl.j2", False),
+        ("operator-human-policy.hcl.j2", True),
+    ):
+        expected = _expected_global_read_grants(full_mount_table)
         grants = _grants(_render(template))
         assert {path: grants.get(path) for path in expected} == expected
+        assert (FULL_MOUNT_TABLE in grants) is full_mount_table, template
 
     created = set(_role_created_kv_mounts())
     covered = set(_global_read_kv_mounts())
@@ -200,7 +206,8 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
         for mount in excluded
     )
     assert _no_global_read_mounts() == {
-        "ext-slack", "ext-media", "ext-ai", "ext-critical", "admin",
+        "ext-slack", "ext-media", "ext-ai", "ext-critical", "ext-dns", "admin",
+        "ext-critical-ingress",
     }
     assert {"int", "ext-saas", "ext-notify", "state"} <= covered
     assert "ext-media" not in covered
