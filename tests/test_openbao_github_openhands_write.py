@@ -323,7 +323,10 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
         "job_workflow_ref"
     ]
     assert "repository_owner" in claims
-    assert claims["repository_owner"] == "{{ [item.org] }}"
+    assert claims["repository_owner"].split() == (
+        "{{ ([item.org] + (_github_write_route.extra_repository_owners | default([], true)))"
+        " | unique | sort | list }}"
+    ).split()
     for role in roles:
         rendered_claims = _render(
             "{{ claims }}",
@@ -337,7 +340,8 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
                         },
                     ),
                     "repository_owner": _render(
-                        claims["repository_owner"], {"item": role}
+                        claims["repository_owner"],
+                        {"item": role, "_github_write_route": route},
                     ),
                 }
             },
