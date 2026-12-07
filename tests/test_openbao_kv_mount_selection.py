@@ -22,7 +22,7 @@ KIND = "kv_mounts"
 DOMAINS_FILE = ROOT / "playbooks/group_vars/all/openbao_secrets.yml"
 SELECTION = {KIND: ["ext-notify"]}
 EXPECTED_MOUNTS = [
-    "secret", "secrets-external", "config", "ext-notify",
+    "secret", "secrets-external", "config", "ext-notify", "ext-slack",
     "int", "ext-saas", "ext-media", "ext-ai", "ext-critical", "admin", "state",
 ]
 INIT = ROLE / "tasks/init.yml"

@@ -51,6 +51,7 @@ def test_zone_mounts_declare_the_grammar_zones_and_their_flags():
         "secrets-external": {},
         "{{ openbao_config_mount }}": {"age_audit": False},
         "ext-notify": {},
+        "ext-slack": {"global_read": False},
         "int": {},
         "ext-saas": {},
         "ext-media": {"global_read": False},
@@ -88,7 +89,7 @@ def test_broad_grants_skip_flagged_and_restricted_mounts(
         read_all = dict(_stanzas(_render(TEMPLATES / template, values)))
         read_mounts = {path for path in paths if f"{path}/data/*" in read_all}
         assert read_mounts == set(paths) - {
-            "ext-media", "ext-ai", "ext-critical", "admin", RESTRICTED,
+            "ext-slack", "ext-media", "ext-ai", "ext-critical", "admin", RESTRICTED,
         }, template
 
     age_policy = dict(_stanzas(_render(TEMPLATES / "secret-age-audit-policy.hcl.j2", values)))

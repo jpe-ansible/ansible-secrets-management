@@ -54,6 +54,10 @@ openbao_kv_zone_mounts:
     age_audit: false
   # Low-impact outbound credentials: post-only webhooks and notification endpoints.
   - path: ext-notify
+  # Slack app credentials (OAuth client, signing material). Kept out of the
+  # read-all policies; consumers read their exact leaves.
+  - path: ext-slack
+    global_read: false
   # Credential zones of the path grammar <zone>/<service>/<instance>/<scope>.
   - path: int
   - path: ext-saas

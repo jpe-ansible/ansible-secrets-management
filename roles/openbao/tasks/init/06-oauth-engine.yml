@@ -128,7 +128,7 @@
 # The OAuthapp plugin never returns client_secret from a server read. Keep this
 # a gated, write-once configuration: ordinary converges verify the visible
 # settings and never rewrite the hidden secret. To rotate the Slack app
-# credentials, delete this server first, update the admin KV entry, and enable
+# credentials, delete this server first, update the ext-slack KV entry, and enable
 # the gate for one converge.
 - name: Read the Slack Clerk OAuthapp client credentials
   ansible.builtin.command:
@@ -167,7 +167,7 @@
         ((openbao_oauthapp_slack_clerk_credentials.stdout | from_json).data.data.get(
         openbao_oauthapp_slack_clerk_client_secret_field, '') | string | trim | length) > 0
     fail_msg: >-
-      The Slack Clerk OAuthapp gate is enabled, but its admin KV entry does not
+      The Slack Clerk OAuthapp gate is enabled, but its ext-slack KV entry does not
       contain both declared client credential fields.
   no_log: true
   when:
