@@ -13,9 +13,14 @@ path "{{ mount.path | default(mount) }}/metadata/*" {
 {% endfor %}
 
 # Read/list access to non-secret OpenBao mount, auth, policy, and UI metadata.
+# The full mount table names every mount, isolated stores included, so only the
+# human operator reads it. Agent tiers use sys/internal/ui/mounts below, which
+# OpenBao filters to the mounts the token can reach.
+{% if global_read_full_mount_table | default(false) %}
 path "sys/mounts" {
   capabilities = ["read", "list"]
 }
+{% endif %}
 path "sys/auth" {
   capabilities = ["read", "list"]
 }

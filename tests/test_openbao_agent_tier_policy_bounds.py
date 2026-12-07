@@ -61,11 +61,12 @@ def test_agent_tier_mount_is_provisioned_outside_shared_wildcard_mounts():
     assert values["openbao_agent_tier_mount"] not in {
         mount["path"] for mount in values["openbao_kv_zone_mounts"]
     }
+    assert "{{ openbao_agent_tier_mount }}" in values["openbao_kv_isolated_mounts"]
     task = (ROOT / "roles/openbao/tasks/init/03-kv-mounts-and-seed-secrets.yml").read_text(
         encoding="utf-8"
     )
-    assert "Enable the dedicated agent-tier KV v2 mount (add-if-missing)" in task
-    assert "bao secrets enable -path={{ openbao_agent_tier_mount }} -version=2 kv" in task
+    assert "Enable the isolated KV v2 mounts (add-if-missing)" in task
+    assert 'loop: "{{ openbao_kv_isolated_mounts }}"' in task
 
 
 def test_reader_policy_grants_only_its_exact_data_and_metadata_leaf():
