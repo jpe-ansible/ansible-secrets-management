@@ -167,3 +167,15 @@ def test_workstation_reconcile_identity_reads_its_declared_leaves(rendered_defau
         f"{values['openbao_kv_mount']}/data/platform/terrakube/main",
     ):
         assert _effective_policy_union(attached_stanzas, path) == {"read"}, path
+
+def test_reconcile_grants_agent_tier_generated_leaves_only_on_their_mount(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    stanzas = dict(_stanzas(_render(RECONCILE, values)))
+    mount = values["openbao_agent_tier_mount"]
+
+    for reader in values["openbao_app_agent_tier_readers"]:
+        for leaf in [reader["tier"], *([reader["login_path"]] if "login_path" in reader else [])]:
+            assert _capabilities(stanzas[f"{mount}/data/{leaf}"]) == ["create", "read", "update"]
+    # The seeded agent-tier entries are keyed agent-tier-<tier> and agent-tier-login-<tier>;
+    # none of them is a leaf on the KV mount.
+    assert [path for path in stanzas if "agent-tier-" in path] == []

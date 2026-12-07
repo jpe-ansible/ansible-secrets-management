@@ -7,19 +7,20 @@ import re
 import jinja2
 import yaml
 
+from _agent_app_logins import AGENT_APP_LOGINS, agent_tier_values
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles/openbao/defaults/main"
 TEMPLATES = ROOT / "roles/openbao/templates"
-NEW_VIKUNJA_TIER_ROLES = (
-    "workstation", "hermes", "pepper", "untrusted", "machines", "jobs",
-    "inbox", "acceptance", "triage", "nightly", "windows", "openhands",
-)
+# The readers 05k listed by hand before it derived them from agent_callers_app_logins.
+HAND_LISTED_READERS = ROOT / "tests/fixtures/agent_tier_readers_hand_list.yml"
 
 
 def _defaults():
     values = {}
     for path in sorted(DEFAULTS.glob("*.yml")):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values.update(agent_tier_values())
     return values
 
 
@@ -70,10 +71,7 @@ def test_agent_tier_mount_is_provisioned_outside_shared_wildcard_mounts():
 
 def test_reader_policy_grants_only_its_exact_data_and_metadata_leaf():
     values = _defaults()
-    login_paths = ast.literal_eval(
-        _render(values["openbao_app_agent_tier_login_paths"], values).strip()
-    )
-    assert login_paths == [
+    assert values["openbao_app_agent_tier_login_paths"] == [
         reader["login_path"]
         for reader in values["openbao_app_agent_tier_readers"]
         if reader.get("login_path")
@@ -100,22 +98,34 @@ def test_reader_policy_grants_only_its_exact_data_and_metadata_leaf():
                 assert other["tier"] not in rendered
 
 
-def test_new_vikunja_tiers_follow_the_clerk_row_with_the_clerk_shape():
+def test_each_reader_derives_from_its_app_login_row_in_row_order():
     readers = _defaults()["openbao_app_agent_tier_readers"]
-    clerk_index = next(
-        index for index, reader in enumerate(readers) if reader["tier"] == "vikunja-clerk"
-    )
-    for offset, role in enumerate(NEW_VIKUNJA_TIER_ROLES):
-        reader = readers[clerk_index + 1 + offset]
-        assert reader == {
-            "tier": f"vikunja-{role}",
-            "trust_class": "trusted-agent-read",
-            "cidr_class": "machine_or_workstation",
-            "legacy_app_path": "apps/vikunja",
-            "login_path": f"vikunja-{role}-login",
-            "login_fields": [f"vikunja_agent_{role}_password"],
-        }
-    assert readers[clerk_index + 1 + len(NEW_VIKUNJA_TIER_ROLES)]["tier"] == "zammad-write"
+    assert [reader["tier"] for reader in readers] == [row["tier"] for row in AGENT_APP_LOGINS]
+    for row, reader in zip(AGENT_APP_LOGINS, readers):
+        assert reader["legacy_app_path"] == f"apps/{row['app']}"
+        assert reader["cidr_class"] == "machine_or_workstation"
+        assert reader.get("login_path") == (row["login_path"] or None)
+        assert reader.get("login_fields") == (
+            [row["secret_field"]] if row["credential"] == "password" else None
+        )
+        assert reader.get("generated_fields") == (
+            [row["secret_field"]] if row["credential"] == "generated" else None
+        )
+    assert {
+        reader["tier"]: reader["trust_class"]
+        for reader in readers
+        if reader["trust_class"] != "trusted-agent-read"
+    } == {"vikunja-read": "untrusted-sandbox"}
+
+
+def test_hand_listed_readers_render_unchanged_and_only_caller_logins_are_added():
+    hand_listed = yaml.safe_load(HAND_LISTED_READERS.read_text(encoding="utf-8"))
+    readers = {reader["tier"]: reader for reader in _defaults()["openbao_app_agent_tier_readers"]}
+    for reader in hand_listed:
+        # Same keys in the same order and the same values, so every grant renders byte-identical.
+        assert list(readers[reader["tier"]].items()) == list(reader.items())
+    added = set(readers) - {reader["tier"] for reader in hand_listed}
+    assert added == {row["tier"] for row in AGENT_APP_LOGINS if row["caller"]}
 
 
 def test_reconcile_grant_has_no_list_or_other_agent_tier_path():
@@ -166,13 +176,7 @@ def test_legacy_removal_is_field_scoped_and_uses_kv_check_and_set():
     assert "cas:" in task
     assert "changed_when: true" in task
     assert "no_log: true" in task
-    assert fields == [
-        "vikunja_agent_read_password",
-        "vikunja_agent_write_password",
-        "vikunja_agent_clerk_password",
-    ] + [f"vikunja_agent_{role}_password" for role in NEW_VIKUNJA_TIER_ROLES] + [
-        "zammad_agent_write_api_token",
-    ]
+    assert fields == [row["secret_field"] for row in AGENT_APP_LOGINS if row["secret_field"]]
     assert "login_path | default(openbao_agent_tier_reader.tier)" in task
     assert "Remove the migrated password from the token leaf" in task
     assert "_login.get(_field, '') | string == _token.get(_field, '') | string" in task

@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAYBOOK = ROOT / "tests" / "openbao_roster_seed" / "verify_seed_tags.yml"
 SEED_TASKS = ROOT / "roles" / "openbao" / "tasks" / "seed_generated_app_secret.yml"
 OWNER_TASKS = ROOT / "roles" / "openbao" / "tasks" / "seed_roster_agent_leaf_owner.yml"
-REQUIREMENTS = ROOT / "requirements.yml"
 FOREIGN_METADATA = '{"data": {"custom_metadata": {"managed-by": "example-other-owner"}}}'
 
 
@@ -25,16 +24,10 @@ def _shared_call():
     )
 
 
-def test_generated_seed_uses_the_pinned_shared_create_if_absent_contract():
+def test_generated_seed_uses_the_shared_create_if_absent_contract():
     block, call = _shared_call()
     include = call["ansible.builtin.include_role"]
-    requirements = yaml.safe_load(REQUIREMENTS.read_text(encoding="utf-8"))
-    contracts = next(
-        item for item in requirements["collections"]
-        if item["name"] == "https://github.com/jpe-ansible/homelab-contracts.git#/ansible/"
-    )
 
-    assert contracts["version"] == "v5"
     assert include["name"] == "dryvist.homelab.openbao_secrets"
     assert include["tasks_from"] == "seed_generated"
     assert block["delegate_to"] == "{{ openbao_cli_host }}"

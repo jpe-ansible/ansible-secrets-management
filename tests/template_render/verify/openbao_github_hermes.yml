@@ -31,6 +31,11 @@
       ansible.builtin.include_vars:
         dir: ../../../roles/openbao/defaults/main
 
+    # The rows dryvist.homelab.agent_callers publishes; the agent-tier readers derive from them.
+    - name: Load the shared app login rows
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../fixtures/agent_app_logins.yml"
+
     - name: Confirm the documentation source default reads the environment
       ansible.builtin.assert:
         that:

@@ -46,6 +46,11 @@
   tags:
     - always
 
+- name: Require the agent-tier readers from the shared app login rows
+  ansible.builtin.import_tasks: require_agent_tier_readers.yml
+  tags:
+    - always
+
 - name: Phases 1-4 -- prerequisites, system user/group, and the OpenBao package install
   ansible.builtin.import_tasks: main/install.yml
   tags:

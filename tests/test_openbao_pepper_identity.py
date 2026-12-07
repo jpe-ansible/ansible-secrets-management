@@ -12,6 +12,7 @@ from openbao_reconcile_bounds_helpers import (
     _render_value,
     _stanzas,
 )
+from _agent_app_logins import agent_tier_values
 
 PROOF_MODE = ROOT / "playbooks/tasks/openbao_rotate_proof_mode.yml"
 
@@ -34,6 +35,7 @@ def pepper_defaults(monkeypatch):
     values = {}
     for path in sorted(DEFAULTS.glob("*.yml")):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values.update(agent_tier_values())
     values.update(
         ansible_managed="test fixture",
         openbao_platform_env={"OPENBAO_PEPPER_SECRET_ID_CIDR": "pepper-fixture-cidr"},
