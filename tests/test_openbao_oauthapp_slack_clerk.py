@@ -33,7 +33,7 @@ def test_defaults_declare_a_gated_slack_server_and_one_hour_reader():
     assert oauth["openbao_oauthapp_slack_clerk_name"] == "slack-clerk"
     assert oauth["openbao_oauthapp_slack_clerk_provider"] == "slack"
     assert oauth["openbao_oauthapp_slack_clerk_client_credentials_path"] == (
-        "admin/ext-saas/slack/slack-clerk/management"
+        "ext-slack/slack-clerk/management"
     )
     assert oauth["openbao_oauthapp_slack_clerk_client_id_field"] == (
         "SLACK_SLACK_CLERK_MANAGEMENT_CLIENT_ID"
