@@ -52,7 +52,8 @@ def test_servers_use_slack_v2_oauth_endpoints():
         "auth_code_url": "https://slack.com/oauth/v2/authorize",
         "token_url": "https://slack.com/api/oauth.v2.access",
     }
-    assert oauth["openbao_oauthapp_slack_client_credentials_mount"] == "ext-slack"
+    assert oauth["openbao_oauthapp_slack_client_credentials_mount"] == "secrets-external"
+    assert oauth["openbao_oauthapp_slack_client_credentials_prefix"] == "slack/"
 
 
 def test_every_declared_app_names_valid_token_kinds_once():

@@ -71,15 +71,17 @@ openbao_slack_clerk_secret_id_ttl: "0s"
 # rotation on) and written with maximum_expiry_seconds set to the standard
 # below, so OAuthapp refreshes it every hour. Slack keeps at most two active
 # tokens per installation, so each token is revoked about two hours after it
-# was issued. The app's OAuth client credentials live at ext-slack/<app>/config
-# and are written once into the server, which never returns client_secret.
+# was issued. The app's OAuth client credentials live at
+# secrets-external/slack/<app>/config and are written once into the server,
+# which never returns client_secret.
 openbao_oauthapp_slack_max_expiry_seconds: 3600
 openbao_oauthapp_slack_token_kinds: [bot, app, user]
 openbao_oauthapp_slack_provider: custom
 openbao_oauthapp_slack_provider_options:
   auth_code_url: https://slack.com/oauth/v2/authorize
   token_url: https://slack.com/api/oauth.v2.access
-openbao_oauthapp_slack_client_credentials_mount: ext-slack
+openbao_oauthapp_slack_client_credentials_mount: secrets-external
+openbao_oauthapp_slack_client_credentials_prefix: slack/
 openbao_oauthapp_slack_client_id_field: SLACK_CLIENT_ID
 openbao_oauthapp_slack_client_secret_field: SLACK_CLIENT_SECRET
 openbao_oauthapp_slack_apps:

@@ -267,7 +267,8 @@
 
 # --- Slack apps on OAuthapp ---------------------------------------------------
 # One OAuthapp server per declared Slack app, named slack-<app>, using Slack's
-# v2 OAuth endpoints. The server is written once from ext-slack/<app>/config;
+# v2 OAuth endpoints. The server is written once from the app's client
+# credentials at secrets-external/slack/<app>/config;
 # later converges compare only the visible settings, because the plugin never
 # returns client_secret. An app whose client credentials are not stored yet is
 # skipped until they are. Credentials are seeded outside the converge (they
@@ -278,7 +279,7 @@
     cmd: >-
       bao kv get -format=json
       -mount={{ openbao_oauthapp_slack_client_credentials_mount }}
-      {{ item.name }}/config
+      {{ openbao_oauthapp_slack_client_credentials_prefix }}{{ item.name }}/config
   environment:
     BAO_ADDR: "{{ openbao_cli_addr }}"
     BAO_TOKEN: "{{ openbao_bootstrap_token }}"
@@ -352,7 +353,8 @@
     fail_msg: >-
       The OAuthapp server slack-{{ item.item.name }} has different visible
       settings. Remove it and converge again to configure it from
-      {{ openbao_oauthapp_slack_client_credentials_mount }}/{{ item.item.name }}/config.
+      {{ openbao_oauthapp_slack_client_credentials_mount }}/{{
+      openbao_oauthapp_slack_client_credentials_prefix }}{{ item.item.name }}/config.
   no_log: true
   when:
     - openbao_bootstrap_token is defined
