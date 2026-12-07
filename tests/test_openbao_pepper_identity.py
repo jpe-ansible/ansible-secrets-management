@@ -54,6 +54,8 @@ def test_pepper_policy_mints_its_set_and_reads_only_its_secret_paths(pepper_defa
         "secrets-external/data/slack/pepper/rw",
         "secrets-external/metadata/slack/pepper/rw",
         "secret/data/apps/pepper",
+        "oauthapp/creds/slack-pepper-bot",
+        "oauthapp/creds/slack-pepper-app",
     ]
     assert "secret/data/ai/pepper" not in stanzas
     assert "secret/data/ai/pepper/*" not in stanzas
@@ -76,6 +78,8 @@ def test_ai_donna_policy_keeps_its_grants_and_reads_its_slack_leaf(pepper_defaul
         "secret/metadata/ai/donna",
         "secrets-external/data/slack/donna/rw",
         "secrets-external/metadata/slack/donna/rw",
+        "oauthapp/creds/slack-donna-bot",
+        "oauthapp/creds/slack-donna-app",
     ]
     assert _capabilities(stanzas["secret/data/ai/donna"]) == ["read"]
     assert _capabilities(stanzas["secret/metadata/ai/donna"]) == ["read", "list"]

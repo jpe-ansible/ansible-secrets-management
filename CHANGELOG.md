@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.175.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.174.0...v0.175.0) (2026-12-07)
+
+
+### Features
+
+* **openbao:** fail a full converge when a declared role references a missing policy ([#1070](https://github.com/jpe-ansible/ansible-secrets-management/issues/1070)) ([11d6155](https://github.com/jpe-ansible/ansible-secrets-management/commit/11d6155156b29ffb9ce8104d20213da49d578841))
+* **openbao:** give the OpenHands write token a one-hour lifetime ([#1071](https://github.com/jpe-ansible/ansible-secrets-management/issues/1071)) ([5391d59](https://github.com/jpe-ansible/ansible-secrets-management/commit/5391d59df0babce1168c70da3a100cc506424ecf))
+* **openbao:** serve every Slack app's tokens from OAuthapp with a one-hour refresh ([#1066](https://github.com/jpe-ansible/ansible-secrets-management/issues/1066)) ([5639ba8](https://github.com/jpe-ansible/ansible-secrets-management/commit/5639ba80632bba5c36d02b455c3ff616212e34c1))
+
 ## [0.174.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.173.0...v0.174.0) (2026-12-07)
 
 
