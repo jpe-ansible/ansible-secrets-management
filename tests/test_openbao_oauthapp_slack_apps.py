@@ -15,7 +15,6 @@ TEMPLATES = ROOT / "roles/openbao/templates"
 # entry leaves this set when its consumers read OAuthapp and its KV leaf is
 # deleted. Nothing may be added.
 TRANSITIONAL_KV_TOKEN_GRANTS = {
-    "agent-workstation-policy.hcl.j2",
     "ai-donna-policy.hcl.j2",
     "apps-policy.hcl.j2",
     "herdr-hail-policy.hcl.j2",

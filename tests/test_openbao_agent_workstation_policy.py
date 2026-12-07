@@ -28,7 +28,6 @@ READS = (
     "secret/data/ai/mcp/vikunja",
     "secret/data/ai/youtrack",
     "secret/data/ai/dify/agent-apps/test-app",
-    "secrets-external/data/slack/claude-reader/ro",
 )
 DENIED_READS = (
     "secret/data/ai/hermes",
@@ -37,6 +36,7 @@ DENIED_READS = (
     "secret/data/apps/sandbox-agent",
     "secret/data/apps/youtrack",
     "secrets-external/data/slack/claude-reader/rw",
+    "secrets-external/data/slack/claude-reader/ro",
     "secrets-external/metadata/slack/claude-reader/ro",
 )
 DENIED_WRITES = READS + (
@@ -109,7 +109,6 @@ def test_rendered_agent_workstation_policy_contains_only_its_exact_reads():
         ("secret/data/ai/youtrack", '["read"]'),
         ("secret/data/ai/dify/agent-mcp/vikunja-clerk", '["read"]'),
         ("secret/data/ai/dify/agent-apps/*", '["read"]'),
-        ("secrets-external/data/slack/claude-reader/ro", '["read"]'),
         ("oauthapp/creds/slack-claude-reader-bot", '["read"]'),
         ("oauthapp/creds/slack-claude-reader-user", '["read"]'),
     ]
