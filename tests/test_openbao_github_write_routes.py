@@ -143,8 +143,8 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
         "orgs": ["ExampleOrg"],
         "workflows": [workflow],
         "permissions": OPENHANDS_PERMISSIONS,
-        "token_ttl": "5m",
-        "token_max_ttl": "10m",
+        "token_ttl": "60m",
+        "token_max_ttl": "60m",
     }
     assert [route["prefix"] for route in output["routes"]] == [
         "openhands-write",
@@ -760,8 +760,8 @@ def test_generic_oidc_role_task_inputs_preserve_openhands_payload_and_add_claude
                 ],
                 "repository_owner": ["ExampleOrg"],
             },
-            "5m",
-            "10m",
+            "60m",
+            "60m",
         ),
         (
             next(

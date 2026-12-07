@@ -275,8 +275,8 @@ def test_openhands_write_oidc_roles_are_declared_only_with_all_inputs():
         ("openhands-write-example-org", "example-org", "openhands-write-example-org"),
     ]
     assert values["openbao_github_openhands_write_workflow_ref_suffix"] == "@*"
-    assert unset_orgs["openbao_github_openhands_write_token_ttl"] == "5m"
-    assert unset_orgs["openbao_github_openhands_write_token_max_ttl"] == "10m"
+    assert unset_orgs["openbao_github_openhands_write_token_ttl"] == "60m"
+    assert unset_orgs["openbao_github_openhands_write_token_max_ttl"] == "60m"
 
 
 def test_empty_org_list_declares_no_roles_policies_sets_or_write_policy_name():
