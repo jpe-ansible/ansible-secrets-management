@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.176.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.175.0...v0.176.0) (2026-12-07)
+
+
+### Features
+
+* **openbao:** isolate network-entry credentials in ext-critical-ingress and add ext-dns ([#1044](https://github.com/jpe-ansible/ansible-secrets-management/issues/1044)) ([c3ea546](https://github.com/jpe-ansible/ansible-secrets-management/commit/c3ea546073d3c8727a6c4a4a280eb406463d9018))
+* **openbao:** let the central OpenHands dispatch in JacobPEvans call every org role ([#1076](https://github.com/jpe-ansible/ansible-secrets-management/issues/1076)) ([e9fcd69](https://github.com/jpe-ansible/ansible-secrets-management/commit/e9fcd6923e0942bc40e797b3a55991925ca9061f))
+
+
+### Bug Fixes
+
+* **openbao:** drop the Claude Reader KV token grant now that it reads OAuthapp ([#1073](https://github.com/jpe-ansible/ansible-secrets-management/issues/1073)) ([37798fa](https://github.com/jpe-ansible/ansible-secrets-management/commit/37798fa7fc4163e0110db11cd3b931fa439ffaec))
+* **openbao:** let the exporter read org self-hosted runners ([#1075](https://github.com/jpe-ansible/ansible-secrets-management/issues/1075)) ([0f87bab](https://github.com/jpe-ansible/ansible-secrets-management/commit/0f87bab3573807104b8426540b880fad31220e30))
+
 ## [0.175.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.174.0...v0.175.0) (2026-12-07)
 
 
