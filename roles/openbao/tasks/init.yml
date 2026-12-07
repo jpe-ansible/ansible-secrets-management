@@ -406,3 +406,47 @@
     - openbao_bootstrap_token is defined
     - openbao_select | default({}) | length == 0
     - not (openbao_cli_proxy_active | default(false) | bool)
+
+# --- Every policy a declared role references exists ---------------------------
+# A full converge must leave no AppRole or GitHub OIDC role pointing at a policy
+# that is missing live: such a role logs in with fewer grants than declared, or
+# not at all. Runs last, after policies, AppRoles and OIDC roles are written,
+# and only on a full, non-check run, where every declared policy was in scope.
+- name: List live policies after the converge
+  ansible.builtin.command:
+    cmd: bao policy list -format=json
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_policies_after_converge
+  no_log: true
+  changed_when: false
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_select | default({}) | length == 0
+    - not ansible_check_mode
+
+- name: Assert every policy a declared role references exists
+  vars:
+    _referenced: >-
+      {{ (openbao_approle_cli_parameters.values()
+          | map(attribute='token_policies') | map('split', ',') | flatten
+          + (openbao_select_profiles.github_oidc_roles.candidates | map(attribute='name') | list))
+         | map('trim') | reject('equalto', '') | reject('equalto', 'default') | unique | sort }}
+    _missing: >-
+      {{ _referenced | difference(openbao_policies_after_converge.stdout | from_json) }}
+  ansible.builtin.assert:
+    that: _missing | length == 0
+    fail_msg: >-
+      Declared roles reference policies that do not exist live: {{ _missing | join(', ') }}.
+      Run a full converge of the openbao_rbac tag; if a policy is reconcile-excluded,
+      write it through the human-gated path.
+    quiet: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_select | default({}) | length == 0
+    - not ansible_check_mode
