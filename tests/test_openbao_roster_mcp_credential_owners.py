@@ -9,6 +9,7 @@ from ansible.template import Templar, trust_as_template
 import pytest
 import yaml
 from test_openbao_global_read_all_policy import _environment as policy_environment
+from _agent_app_logins import agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles/openbao/defaults/main"
@@ -59,6 +60,7 @@ def _defaults_context(roster):
     values = {}
     for path in _default_paths():
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values.update(agent_tier_values())
     values["tofu_data"] = {"agents": roster}
     values["ansible_managed"] = "Ansible managed"
     values["llm_router_key_catalog_facts"] = {"openbao_router_key_catalog": {}}

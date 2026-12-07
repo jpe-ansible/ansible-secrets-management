@@ -8,6 +8,8 @@ import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
 
+from _agent_app_logins import agent_tier_values
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CLASSES = {
@@ -62,6 +64,7 @@ class TestAppRoleTaxonomy(unittest.TestCase):
         self.variables = {}
         for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
             self.variables.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        self.variables.update(agent_tier_values())
 
     def test_sessions_backup_has_a_standing_workstation_credential(self):
         variables = self.variables

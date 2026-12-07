@@ -32,6 +32,11 @@
       ansible.builtin.include_vars:
         dir: "{{ role_defaults }}"
 
+    # The rows dryvist.homelab.agent_callers publishes; the agent-tier readers derive from them.
+    - name: Load the shared app login rows
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../fixtures/agent_app_logins.yml"
+
     # include_vars outranks play vars, so the fixture ranges have to be set
     # AFTER the load or the defaults' own env-derived (empty here) values win.
     - name: Supply the range inputs the class definitions read

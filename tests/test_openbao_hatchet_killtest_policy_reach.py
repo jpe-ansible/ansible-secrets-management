@@ -25,6 +25,7 @@ from ansible.utils.collection_loader import AnsibleCollectionConfig
 import yaml
 from _ports import loopback_port
 from test_openbao_global_read_all_policy import _environment as policy_environment
+from _agent_app_logins import agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLE = ROOT / "roles/openbao"
@@ -102,6 +103,7 @@ def role_defaults():
     variables = {"ansible_managed": "Ansible managed"}
     for path in sorted((ROLE / "defaults/main").glob("*.yml")):
         variables.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    variables.update(agent_tier_values())
     variables["openbao_platform_env"] = _PlatformEnv()
     # A runtime fact; its entries render as apps/<name>, never killtest/.
     variables["llm_router_key_catalog_facts"] = {"openbao_router_key_catalog": {}}
