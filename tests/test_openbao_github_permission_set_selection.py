@@ -56,7 +56,8 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
     assert owners == [
         "dryvist", "jacobpevans", "jacobpevans-ai", "jpe-ansible", "jpe-cribl",
         "jpe-nix", "jpe-private", "jpe-splunk", "jpe-openbao-plugin-secrets",
-        "jpe-ai-agents", "jpe-claude",
+        "jpe-ai-agents", "jpe-claude", "jpe-siem-observability", "vct-cribl",
+        "vct-splunk",
     ]
     assert len(owners) == len(set(owners))
 
@@ -64,6 +65,9 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
         "jacobpevans": "OPENBAO_GITHUB_ADMIN_JACOBPEVANS_INSTALLATION_ID",
         "jacobpevans-ai": "OPENBAO_GITHUB_ADMIN_JACOBPEVANS_AI_INSTALLATION_ID",
         "jpe-nix": "OPENBAO_GITHUB_ADMIN_JPE_NIX_INSTALLATION_ID",
+        "jpe-siem-observability": "OPENBAO_GITHUB_ADMIN_JPE_SIEM_OBSERVABILITY_INSTALLATION_ID",
+        "vct-cribl": "OPENBAO_GITHUB_ADMIN_VCT_CRIBL_INSTALLATION_ID",
+        "vct-splunk": "OPENBAO_GITHUB_ADMIN_VCT_SPLUNK_INSTALLATION_ID",
     }
     for owner, input_key in expected_input_keys.items():
         assert defaults[f"openbao_github_{owner.replace('-', '_')}_installation_id"] == (
@@ -86,6 +90,8 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
         "jpe-private-org-secrets", "jpe-splunk-org-secrets",
         "jpe-openbao-plugin-secrets-org-secrets",
         "jpe-ai-agents-org-secrets", "jpe-claude-org-secrets",
+        "jpe-siem-observability-org-secrets", "vct-cribl-org-secrets",
+        "vct-splunk-org-secrets",
     ]
     assert [item["name"] for item in sets] == expected_names
     assert len({item["name"] for item in sets}) == len(sets)
