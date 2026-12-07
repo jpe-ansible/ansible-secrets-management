@@ -3,13 +3,17 @@
 import pytest
 
 from openbao_reconcile_bounds_helpers import (
+    ROOT,
     TEMPLATES,
     _capabilities,
+    _named_task,
     _render,
     _render_value,
     _stanzas,
     rendered_defaults,  # noqa: F401 - pytest fixture
 )
+
+PREFLIGHT = ROOT / "roles/openbao/tasks/init/01-preflight-and-cluster-probe.yml"
 
 
 GITHUB_APP_ENVIRONMENT = (
@@ -90,3 +94,31 @@ def test_ai_admin_covers_every_declared_mount_without_app_credentials(
         assert _capabilities(matching[0]) == [
             "create", "read", "update", "delete", "list",
         ]
+
+
+def test_non_github_mount_names_never_reach_the_admin_policy(
+    unconfigured_github_defaults,
+):
+    values = dict(
+        unconfigured_github_defaults,
+        openbao_github_hermes_mount="sys",
+        openbao_github_pepper_mount="",
+    )
+    declared = _render_value(values, "{{ openbao_github_app_mount_names_declared }}")
+    rejected = _render_value(values, "{{ openbao_github_app_mount_names_rejected }}")
+
+    assert "sys" not in declared
+    assert "" not in declared
+    assert sorted(rejected) == ["", "sys"]
+    assert all(name.startswith("github") for name in declared)
+
+    policy = _render(TEMPLATES / "ai-admin-policy.hcl.j2", values)
+    paths = [path for path, _body in _stanzas(policy)]
+    assert "sys/*" not in paths
+    assert "/*" not in paths
+
+    guard = _named_task(PREFLIGHT, "Refuse GitHub mount names outside the GitHub mount shape")
+    assert guard["ansible.builtin.assert"]["that"] == [
+        "openbao_github_app_mount_names_rejected | length == 0"
+    ]
+    assert "always" in guard["tags"]

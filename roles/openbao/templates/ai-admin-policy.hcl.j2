@@ -130,7 +130,7 @@ path "{{ openbao_github_enterprise_owner_mount }}/metadata/*" {
 # Break-glass covers repairing an engine's configuration (a rotated App key, a
 # re-pointed IAM role), which is why these are the full capability set and not
 # the consumer-tier read the ordinary identities hold.
-{% for _github_mount in openbao_github_app_mount_names_declared | unique | sort %}
+{% for _github_mount in openbao_github_app_mount_names_declared %}
 path "{{ _github_mount }}/*" {
   capabilities = ["create", "read", "update", "delete", "list"]
 }
