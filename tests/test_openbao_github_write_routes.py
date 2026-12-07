@@ -783,17 +783,26 @@ def test_generic_oidc_role_task_inputs_preserve_openhands_payload_and_add_claude
         route = next(
             item for item in output["routes"] if item["prefix"] == role["set"]["tier"]
         )
+        expected_audiences = sorted(
+            {f"https://github.com/{owner}"
+             for owner in [role["org"], *route.get("extra_repository_owners", [])]}
+        )
         route_context = dict(
             defaults,
             item=role,
             _github_write_route=route,
             _github_write_role_claims=expected_claims,
         )
+        audiences_expression = reconcile["vars"]["_github_write_role_audiences"].strip()
+        assert json.loads(
+            render_value(route_context, audiences_expression[:-2] + " | to_json }}")
+        ) == expected_audiences
+        route_context["_github_write_role_audiences"] = expected_audiences
         rendered_payload = render_value(route_context, payload_expression)
         payload = json.loads(rendered_payload)
         assert payload == {
             "role_type": "jwt",
-            "bound_audiences": [f"https://github.com/{role['org']}"],
+            "bound_audiences": expected_audiences,
             "bound_claims": expected_claims,
             "bound_claims_type": "glob",
             "user_claim": "job_workflow_ref",

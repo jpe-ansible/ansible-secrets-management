@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.177.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.176.0...v0.177.0) (2026-12-07)
+
+
+### Features
+
+* **openbao:** let the apps domain read the int hatchet work-loop leaf ([#1079](https://github.com/jpe-ansible/ansible-secrets-management/issues/1079)) ([06192c3](https://github.com/jpe-ansible/ansible-secrets-management/commit/06192c32d2dbc884ad32518cb32bd681fd61c76d))
+
 ## [0.176.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.175.0...v0.176.0) (2026-12-07)
 
 
