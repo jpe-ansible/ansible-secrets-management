@@ -14,3 +14,10 @@ path "secrets-external/data/platform/slack-ops" {
 path "secrets-external/data/slack/homelab-ops/rw" {
   capabilities = ["read"]
 }
+
+# homelab-ops Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
+{% for _kind in (openbao_oauthapp_slack_apps | selectattr('name', 'equalto', 'homelab-ops') | first).tokens %}
+path "{{ openbao_oauthapp_mount }}/creds/slack-homelab-ops-{{ _kind }}" {
+  capabilities = ["read"]
+}
+{% endfor %}

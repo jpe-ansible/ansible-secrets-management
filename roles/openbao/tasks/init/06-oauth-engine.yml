@@ -265,6 +265,183 @@
     - openbao_absent_stderr_marker in
       (openbao_oauthapp_slack_clerk_server_check.stderr | default(''))
 
+# --- Slack apps on OAuthapp ---------------------------------------------------
+# One OAuthapp server per declared Slack app, named slack-<app>, using Slack's
+# v2 OAuth endpoints. The server is written once from ext-slack/<app>/config;
+# later converges compare only the visible settings, because the plugin never
+# returns client_secret. An app whose client credentials are not stored yet is
+# skipped until they are. Credentials are seeded outside the converge (they
+# need a live Slack refresh token); once present, each must carry the standard
+# maximum expiry.
+- name: Read each Slack app's OAuthapp client credentials
+  ansible.builtin.command:
+    cmd: >-
+      bao kv get -format=json
+      -mount={{ openbao_oauthapp_slack_client_credentials_mount }}
+      {{ item.name }}/config
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_oauthapp_slack_app_credentials
+  no_log: true
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+  loop: "{{ openbao_oauthapp_slack_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read each Slack app's OAuthapp server
+  ansible.builtin.command:
+    cmd: >-
+      bao read -format=json
+      {{ openbao_oauthapp_mount }}/servers/slack-{{ item.name }}
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_oauthapp_slack_app_servers
+  no_log: true
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+  loop: "{{ openbao_oauthapp_slack_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Fail when a Slack app's OAuthapp server read is denied
+  ansible.builtin.fail:
+    msg: "The OAuthapp server slack-{{ item.item.name }} could not be read."
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - item.rc | default(0) != 0
+    - openbao_absent_stderr_marker not in (item.stderr | default(''))
+  loop: "{{ openbao_oauthapp_slack_app_servers.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.name | default('') }}"
+
+- name: Assert each existing Slack app OAuthapp server matches its declaration
+  vars:
+    _server: "{{ (item.stdout | from_json).data }}"
+    _credentials: >-
+      {{ openbao_oauthapp_slack_app_credentials.results[openbao_oauthapp_slack_app_index] }}
+  ansible.builtin.assert:
+    that:
+      - _server.provider == openbao_oauthapp_slack_provider
+      - >-
+        (_server.provider_options | default({}, true))
+        == openbao_oauthapp_slack_provider_options
+      - >-
+        (_credentials.rc | default(1)) != 0
+        or _server.client_id == (_credentials.stdout | from_json).data.data.get(
+             openbao_oauthapp_slack_client_id_field)
+    fail_msg: >-
+      The OAuthapp server slack-{{ item.item.name }} has different visible
+      settings. Remove it and converge again to configure it from
+      {{ openbao_oauthapp_slack_client_credentials_mount }}/{{ item.item.name }}/config.
+  no_log: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - item.rc | default(1) == 0
+  loop: "{{ openbao_oauthapp_slack_app_servers.results | default([]) }}"
+  loop_control:
+    index_var: openbao_oauthapp_slack_app_index
+    label: "{{ item.item.name | default('') }}"
+
+- name: Configure each absent Slack app OAuthapp server once
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+    _credentials: >-
+      {{ openbao_oauthapp_slack_app_credentials.results[openbao_oauthapp_slack_app_index] }}
+    _client: >-
+      {{ (_credentials.stdout | from_json).data.data
+         if (_credentials.rc | default(1)) == 0 else {} }}
+  ansible.builtin.command:
+    cmd: >-
+      bao write {{ openbao_oauthapp_mount }}/servers/slack-{{ item.item.name }} -
+    stdin: >-
+      {{ {'client_id': _client.get(openbao_oauthapp_slack_client_id_field),
+          'client_secret': _client.get(openbao_oauthapp_slack_client_secret_field),
+          'provider': openbao_oauthapp_slack_provider,
+          'provider_options': openbao_oauthapp_slack_provider_options} | to_json }}
+    stdin_add_newline: true
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  no_log: true
+  changed_when: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - item.rc | default(0) != 0
+    - openbao_absent_stderr_marker in (item.stderr | default(''))
+    - (_client.get(openbao_oauthapp_slack_client_id_field, '') | string | trim | length) > 0
+    - (_client.get(openbao_oauthapp_slack_client_secret_field, '') | string | trim | length) > 0
+  loop: "{{ openbao_oauthapp_slack_app_servers.results | default([]) }}"
+  loop_control:
+    index_var: openbao_oauthapp_slack_app_index
+    label: "{{ item.item.name | default('') }}"
+
+- name: Read each seeded Slack app OAuthapp credential
+  ansible.builtin.command:
+    cmd: >-
+      bao read -format=json
+      {{ openbao_oauthapp_mount }}/creds/slack-{{ item.0.name }}-{{ item.1 }}
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_oauthapp_slack_app_creds
+  no_log: true
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+  loop: "{{ openbao_oauthapp_slack_apps | subelements('tokens') }}"
+  loop_control:
+    label: "slack-{{ item.0.name }}-{{ item.1 }}"
+
+- name: Assert each seeded Slack credential refreshes on the standard expiry
+  ansible.builtin.assert:
+    that:
+      - >-
+        ((item.stdout | from_json).data.maximum_expiry_seconds | default(0) | int)
+        == (openbao_oauthapp_slack_max_expiry_seconds | int)
+    fail_msg: >-
+      The OAuthapp credential slack-{{ item.item.0.name }}-{{ item.item.1 }} does
+      not carry maximum_expiry_seconds={{ openbao_oauthapp_slack_max_expiry_seconds }}.
+      Rewrite it with that value.
+  no_log: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_oauthapp_engine_enabled | bool
+    - item.rc | default(1) == 0
+  loop: "{{ openbao_oauthapp_slack_app_creds.results | default([]) }}"
+  loop_control:
+    label: "slack-{{ item.item.0.name | default('') }}-{{ item.item.1 | default('') }}"
+
 # --- SSH secrets engine (builtin — the SSH client CA) ------------------------
 # Signed short-TTL client certificates per the ssh-certificate-authority ADR.
 # Builtin engine: no plugin staging/registration, just enable + write-once CA

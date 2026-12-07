@@ -64,6 +64,38 @@ openbao_slack_clerk_approle_name: slack-clerk
 openbao_slack_clerk_token_ttl: 1h
 openbao_slack_clerk_secret_id_ttl: "0s"
 
+# --- Slack apps on OAuthapp ------------------------------------------------
+# Every Slack app's runtime tokens come only from
+# oauthapp/creds/slack-<app>-<kind>, where kind is bot, app (app-level) or
+# user. Each credential is seeded once from its Slack refresh token (token
+# rotation on) and written with maximum_expiry_seconds set to the standard
+# below, so OAuthapp refreshes it every hour. Slack keeps at most two active
+# tokens per installation, so each token is revoked about two hours after it
+# was issued. The app's OAuth client credentials live at ext-slack/<app>/config
+# and are written once into the server, which never returns client_secret.
+openbao_oauthapp_slack_max_expiry_seconds: 3600
+openbao_oauthapp_slack_token_kinds: [bot, app, user]
+openbao_oauthapp_slack_provider: custom
+openbao_oauthapp_slack_provider_options:
+  auth_code_url: https://slack.com/oauth/v2/authorize
+  token_url: https://slack.com/api/oauth.v2.access
+openbao_oauthapp_slack_client_credentials_mount: ext-slack
+openbao_oauthapp_slack_client_id_field: SLACK_CLIENT_ID
+openbao_oauthapp_slack_client_secret_field: SLACK_CLIENT_SECRET
+openbao_oauthapp_slack_apps:
+  - name: homelab-ops
+    tokens: [bot]
+  - name: openbao-approvals
+    tokens: [bot]
+  - name: claude-reader
+    tokens: [bot, user]
+  - name: donna
+    tokens: [bot, app]
+  - name: pepper
+    tokens: [bot, app]
+  - name: herdr-hail
+    tokens: [bot, app]
+
 # slack-approvals: read-only on the single secrets-external KV-v2 entry holding
 # the OpenBao Approvals bot token (chat:write only). Its secret_id is rotated
 # and republished to Doppler by the scheduled rotation, not minted at converge.

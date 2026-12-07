@@ -58,6 +58,11 @@ def _task():
     raise AssertionError(f"task {RENDER_TASK!r} not found in {TASKS}")
 
 
+_OAUTH = yaml.safe_load(
+    (ROOT / "roles/openbao/defaults/main/04-oauth-engine.yml").read_text(encoding="utf-8")
+)
+
+
 def render(policies):
     """Render the real pairs-builder expression from the task file."""
     task = _task()
@@ -67,6 +72,8 @@ def render(policies):
         "openbao_rbac_policy_targets": policies,
         "openbao_kv_mount": "secret",
         "ansible_managed": "Ansible managed",
+        "openbao_oauthapp_mount": _OAUTH["openbao_oauthapp_mount"],
+        "openbao_oauthapp_slack_apps": _OAUTH["openbao_oauthapp_slack_apps"],
     }
     # lookup('template', ...) resolves relative to the role's templates/
     # dir via the search path the task's real loader would use.
