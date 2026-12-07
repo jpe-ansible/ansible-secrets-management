@@ -27,7 +27,7 @@ def changes(results):
 def test_permission_set_profile_uses_the_declared_admin_mount_sets():
     defaults = yaml.safe_load((ROLE / "defaults/main/03-github-engine.yml").read_text())
     assert "jacobpevans-ai" in {
-        org["name"] for org in defaults["openbao_github_org_secrets_installations"]
+        org["name"] for org in defaults["openbao_github_org_secrets_installations_declared"]
     }
     candidates = render(defaults["openbao_github_org_secrets_permission_sets"], {
         "openbao_github_org_secrets_installations": [
@@ -51,12 +51,12 @@ def test_permission_set_profile_uses_the_declared_admin_mount_sets():
 
 def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
     defaults = yaml.safe_load(GITHUB_DEFAULTS.read_text())
-    installations = defaults["openbao_github_org_secrets_installations"]
+    installations = defaults["openbao_github_org_secrets_installations_declared"]
     owners = [installation["name"] for installation in installations]
     assert owners == [
         "dryvist", "jacobpevans", "jacobpevans-ai", "jpe-ansible", "jpe-cribl",
         "jpe-nix", "jpe-private", "jpe-splunk", "jpe-openbao-plugin-secrets",
-        "jpe-ai-agents", "jpe-claude",
+        "jpe-ai-agents", "jpe-claude", "jpe-siem-observability",
     ]
     assert len(owners) == len(set(owners))
 
@@ -64,6 +64,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
         "jacobpevans": "OPENBAO_GITHUB_ADMIN_JACOBPEVANS_INSTALLATION_ID",
         "jacobpevans-ai": "OPENBAO_GITHUB_ADMIN_JACOBPEVANS_AI_INSTALLATION_ID",
         "jpe-nix": "OPENBAO_GITHUB_ADMIN_JPE_NIX_INSTALLATION_ID",
+        "jpe-siem-observability": "OPENBAO_GITHUB_ADMIN_JPE_SIEM_OBSERVABILITY_INSTALLATION_ID",
     }
     for owner, input_key in expected_input_keys.items():
         assert defaults[f"openbao_github_{owner.replace('-', '_')}_installation_id"] == (
@@ -86,6 +87,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
         "jpe-private-org-secrets", "jpe-splunk-org-secrets",
         "jpe-openbao-plugin-secrets-org-secrets",
         "jpe-ai-agents-org-secrets", "jpe-claude-org-secrets",
+        "jpe-siem-observability-org-secrets",
     ]
     assert [item["name"] for item in sets] == expected_names
     assert len({item["name"] for item in sets}) == len(sets)
@@ -563,3 +565,43 @@ def test_github_only_selection_leaves_every_other_object_writer_empty():
         "Tag operator-declared rotation-exempt paths (write-if-changed)", ROLE / "tasks/init.yml",
     )
     assert render(rotation_write["loop"], {"openbao_selected_objects": selected}) == []
+
+
+def test_extra_owners_join_the_catalog_from_the_platform_env_document():
+    defaults = yaml.safe_load(GITHUB_DEFAULTS.read_text())
+    platform_env = {
+        "OPENBAO_GITHUB_ORG_SECRETS_EXTRA_OWNERS": " Example-Org-A, dryvist, bad/name, example-org-b,",
+        "OPENBAO_GITHUB_ADMIN_EXAMPLE_ORG_A_INSTALLATION_ID": "201",
+    }
+    names = render(defaults["openbao_github_org_secrets_extra_owner_names"], {
+        "openbao_platform_env": platform_env,
+    })
+    assert names == ["example-org-a", "dryvist", "bad/name", "example-org-b"]
+    pattern = defaults["openbao_github_org_name_pattern"]
+    assert render(defaults["openbao_github_org_secrets_extra_owners_rejected"], {
+        "openbao_github_org_secrets_extra_owner_names": names,
+        "openbao_github_org_name_pattern": pattern,
+    }) == ["bad/name"]
+    assert render(defaults["openbao_github_org_secrets_installations"], {
+        "openbao_github_org_secrets_installations_declared": [
+            {"name": "dryvist", "installation_id": "101"},
+        ],
+        "openbao_github_org_secrets_extra_owner_names": names,
+        "openbao_github_org_name_pattern": pattern,
+        "openbao_platform_env": platform_env,
+    }) == [
+        {"name": "dryvist", "installation_id": "101"},
+        {"name": "example-org-a", "installation_id": "201"},
+        {"name": "example-org-b", "installation_id": ""},
+    ]
+    preflight = yaml.safe_load(
+        (ROLE / "tasks/init/01-preflight-and-cluster-probe.yml").read_text()
+    )
+    guard = next(
+        item for item in preflight
+        if item.get("name") == "Refuse extra organization names outside the GitHub organization shape"
+    )
+    assert guard["ansible.builtin.assert"]["that"] == [
+        "openbao_github_org_secrets_extra_owners_rejected | length == 0"
+    ]
+    assert "always" in guard["tags"]

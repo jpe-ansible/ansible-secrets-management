@@ -24,6 +24,18 @@
   tags:
     - always
 
+- name: Refuse extra organization names outside the GitHub organization shape
+  ansible.builtin.assert:
+    that:
+      - openbao_github_org_secrets_extra_owners_rejected | length == 0
+    fail_msg: >-
+      OPENBAO_GITHUB_ORG_SECRETS_EXTRA_OWNERS names organizations that do not match
+      {{ openbao_github_org_name_pattern }}:
+      {{ openbao_github_org_secrets_extra_owners_rejected | join(', ') }}
+    quiet: true
+  tags:
+    - always
+
 # --- Stale break-glass guard ------------------------------------------------
 # Every credential file this play writes ends with a "publish it, then DELETE
 # it" instruction. A debug message is not enforcement — leftovers accumulate
