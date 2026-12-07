@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.178.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.177.0...v0.178.0) (2026-12-07)
+
+
+### Features
+
+* **openbao:** derive the agent-tier readers from the shared app login rows ([#1054](https://github.com/jpe-ansible/ansible-secrets-management/issues/1054)) ([44235cb](https://github.com/jpe-ansible/ansible-secrets-management/commit/44235cbdfdf88878f10770ecffc6e6d59ab6377b))
+
+
+### Bug Fixes
+
+* **openbao:** bind each extra owner's audience on the openhands-write roles and sort owners case-sensitively ([#1080](https://github.com/jpe-ansible/ansible-secrets-management/issues/1080)) ([dfa7ceb](https://github.com/jpe-ansible/ansible-secrets-management/commit/dfa7ceb85cfbde3ae487bca35aecca83506551f3))
+* **openbao:** read the Langfuse service key pair from its int leaf in the local-llm domain ([#1083](https://github.com/jpe-ansible/ansible-secrets-management/issues/1083)) ([d7a2fdc](https://github.com/jpe-ansible/ansible-secrets-management/commit/d7a2fdcc22b180183fd45a11f6c449f237d87545))
+
 ## [0.177.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.176.0...v0.177.0) (2026-12-07)
 
 
