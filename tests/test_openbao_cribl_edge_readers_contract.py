@@ -120,6 +120,8 @@ def _matches_apps_reader_contract(policy: str, apps: set[str]) -> bool:
         ("secrets-external/metadata/platform/slack-ops", ("read",)),
         ("secrets-external/data/slack/homelab-ops/rw", ("read",)),
         ("secrets-external/metadata/slack/homelab-ops/rw", ("read",)),
+        ("int/data/hatchet/work-loop/rw", ("read",)),
+        ("int/metadata/hatchet/work-loop/rw", ("read",)),
     }
     return sorted(_grants(policy)) == sorted(expected)
 
