@@ -19,3 +19,8 @@ def _grants() -> list[tuple[str, tuple[str, ...]]]:
 def test_converge_reads_exactly_the_ssh_host_ca_leaf() -> None:
     ssh_grants = [grant for grant in _grants() if "/ssh/" in grant[0] and "openbao_config_mount" in grant[0]]
     assert ssh_grants == [("{{ openbao_config_mount }}/data/ssh/converge", ("read",))]
+
+
+def test_converge_reads_exactly_the_backup_ingress_key_leaf() -> None:
+    grants = [grant for grant in _grants() if grant[0].endswith("/workstation-backup-key")]
+    assert grants == [("{{ openbao_config_mount }}/data/workstation-backup-key", ("read",))]
