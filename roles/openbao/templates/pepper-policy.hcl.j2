@@ -15,3 +15,10 @@ path "secrets-external/metadata/slack/pepper/rw" {
 path "{{ openbao_kv_mount }}/data/apps/pepper" {
   capabilities = ["read"]
 }
+
+# pepper Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
+{% for _kind in (openbao_oauthapp_slack_apps | selectattr('name', 'equalto', 'pepper') | first).tokens %}
+path "{{ openbao_oauthapp_mount }}/creds/slack-pepper-{{ _kind }}" {
+  capabilities = ["read"]
+}
+{% endfor %}

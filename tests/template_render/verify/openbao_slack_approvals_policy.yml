@@ -3,6 +3,8 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars_files:
+    - ../../../roles/openbao/defaults/main/04-oauth-engine.yml
 
   vars:
     ansible_become: false
@@ -31,8 +33,9 @@
       ansible.builtin.assert:
         that:
           - _paths == ['secrets-external/data/platform/slack-approvals',
-                       'secrets-external/data/slack/openbao-approvals/rw']
-          - _capabilities == ['read', 'read']
+                       'secrets-external/data/slack/openbao-approvals/rw',
+                       'oauthapp/creds/slack-openbao-approvals-bot']
+          - _capabilities == ['read', 'read', 'read']
           - _body is not search('[*]')
           - _body is not search('(?i)create|update|delete|list|patch')
           - _body is not search('platform/slack-ops|platform/slack-admin|slack-app-')

@@ -30,3 +30,10 @@ path "{{ openbao_kv_mount }}/data/ai/dify/agent-apps/*" {
 path "secrets-external/data/slack/claude-reader/ro" {
   capabilities = ["read"]
 }
+
+# claude-reader Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
+{% for _kind in (openbao_oauthapp_slack_apps | selectattr('name', 'equalto', 'claude-reader') | first).tokens %}
+path "{{ openbao_oauthapp_mount }}/creds/slack-claude-reader-{{ _kind }}" {
+  capabilities = ["read"]
+}
+{% endfor %}
