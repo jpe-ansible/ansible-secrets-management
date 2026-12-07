@@ -69,8 +69,10 @@ openbao_pr_reconcile_policies: >-
 # GitHub write jobs authenticate using their GitHub Actions reusable workflow
 # identity. Each per-org role binds that org's own audience; the workflow-ref
 # suffix is shared by every route.
-openbao_github_openhands_write_token_ttl: "{{ openbao_github_pr_reconcile_token_ttl }}"
-openbao_github_openhands_write_token_max_ttl: "{{ openbao_github_pr_reconcile_token_max_ttl }}"
+# The OpenHands fixer pushes with plain git during a run of up to an hour, so
+# its token lives for the run; one hour is GitHub's installation-token ceiling.
+openbao_github_openhands_write_token_ttl: 60m
+openbao_github_openhands_write_token_max_ttl: 60m
 openbao_github_openhands_write_workflow_ref_suffix: "@*"
 openbao_github_write_workflow_ref_suffix: "{{ openbao_github_openhands_write_workflow_ref_suffix }}"
 openbao_github_claude_write_token_ttl: 15m
