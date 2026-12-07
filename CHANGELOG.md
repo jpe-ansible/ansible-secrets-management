@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.174.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.173.0...v0.174.0) (2026-12-07)
+
+
+### Features
+
+* **openbao:** let the converge identity read the backup-ingress key leaf ([#1064](https://github.com/jpe-ansible/ansible-secrets-management/issues/1064)) ([fdb39e2](https://github.com/jpe-ansible/ansible-secrets-management/commit/fdb39e2c1827369cb7866f6c80688753a04145c4))
+
 ## [0.173.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.172.5...v0.173.0) (2026-12-07)
 
 

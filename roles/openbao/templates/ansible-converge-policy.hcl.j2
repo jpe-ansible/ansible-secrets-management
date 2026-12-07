@@ -353,4 +353,10 @@ path "{{ openbao_config_mount }}/data/ssh/converge" {
   capabilities = ["read"]
 }
 
+# The backup-ingress authorized_keys lines a host converge installs. Public
+# keys only, exact leaf, read only.
+path "{{ openbao_config_mount }}/data/workstation-backup-key" {
+  capabilities = ["read"]
+}
+
 {% include 'ansible-converge-publish-policy.hcl.j2' %}
