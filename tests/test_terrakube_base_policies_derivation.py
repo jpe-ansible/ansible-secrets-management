@@ -106,7 +106,7 @@ def test_slack_apps_is_not_in_config_write_workspaces(rendered_defaults):
     assert "slack-apps" not in config_write_workspaces
 
 
-def test_slack_apps_policy_has_only_config_read_and_token_self_access(rendered_defaults):
+def test_slack_apps_policy_has_only_read_grants_and_token_self_access(rendered_defaults):
     _, _, policies = rendered_defaults
     policy = next(policy for policy in policies if policy["name"] == "terrakube-slack-apps")
     rendered_policy = render_policy_pairs([policy])[0]["value"]
@@ -118,6 +118,7 @@ def test_slack_apps_policy_has_only_config_read_and_token_self_access(rendered_d
         "auth/token/lookup-self": ["read"],
         "auth/token/renew-self": ["update"],
         "auth/token/revoke-self": ["update"],
+        "config/data/slack/apps": ["read"],
         "secrets-external/data/slack/workspace/config": ["read"],
     }
 
