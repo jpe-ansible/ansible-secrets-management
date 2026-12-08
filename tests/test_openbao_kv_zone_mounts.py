@@ -172,17 +172,19 @@ def test_public_ingress_credentials_are_outside_root_namespace_policies(
     assert INGRESS not in _render_value(values, values["openbao_kv_isolated_mounts"])
     assert INGRESS not in [mount["path"] for mount in _mounts(values)]
 
-    # Root namespace policies do not name the namespaced ingress mount.
-    for template in (
-        "ai-admin-policy.hcl.j2",
-        "ai-admin-guard-policy.hcl.j2",
-        "ai-global-read-policy.hcl.j2",
-        "apps-policy.hcl.j2",
-        "operator-human-policy.hcl.j2",
-        "openbao-reconcile-policy.hcl.j2",
-        "secret-age-audit-policy.hcl.j2",
+    # Root namespace policy templates other than the guard do not name the ingress mount.
+    for template in sorted(TEMPLATES.glob("*.hcl.j2")):
+        if template.name == "ai-admin-guard-policy.hcl.j2":
+            continue
+        assert INGRESS not in _render(template, values), template.name
+
+    guard = dict(_stanzas(_render(TEMPLATES / "ai-admin-guard-policy.hcl.j2", values)))
+    for path in (
+        f"sys/mounts/{INGRESS}",
+        f"sys/mounts/{INGRESS}/*",
+        f"{INGRESS}/*",
     ):
-        assert INGRESS not in _render(TEMPLATES / template, values), template
+        assert _capabilities(guard[path]) == ["deny"]
 
     # Agent read-all tiers cannot list the full mount table (only the ACL-filtered UI listing).
     agent_read = dict(_stanzas(_render(TEMPLATES / "ai-global-read-policy.hcl.j2", values)))
