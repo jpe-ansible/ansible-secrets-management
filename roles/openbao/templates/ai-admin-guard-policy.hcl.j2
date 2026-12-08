@@ -139,9 +139,8 @@ path "sys/mounts/{{ openbao_github_enterprise_owner_mount }}/*" {
   capabilities = ["deny"]
 }
 
-# Network-entry credentials: the session window can neither read, list, write
-# nor reconfigure them. Enabling the mount is break-glass (ai-admin), like the
-# enterprise-owner store above.
+# The existing root mount remains isolated: session windows cannot read, list, write or reconfigure it.
+# Enabling it remains an explicit break-glass action.
 path "sys/mounts/{{ openbao_ingress_critical_mount }}" {
   capabilities = ["deny"]
 }

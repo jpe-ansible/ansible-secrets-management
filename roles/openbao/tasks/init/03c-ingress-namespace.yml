@@ -1,0 +1,133 @@
+---
+# This task file is included only during a privileged provisioning run.
+- name: Read the public-ingress namespace
+  ansible.builtin.uri:
+    url: "{{ openbao_cli_http_addr }}/v1/sys/namespaces/{{ openbao_ingress_namespace }}"
+    unix_socket: "{{ openbao_cli_unix_socket }}"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ openbao_bootstrap_token }}"
+    status_code: [200, 404]
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_ingress_namespace_check
+  no_log: true
+  changed_when: false
+  check_mode: false
+
+- name: Create the public-ingress namespace if absent
+  ansible.builtin.uri:
+    url: "{{ openbao_cli_http_addr }}/v1/sys/namespaces/{{ openbao_ingress_namespace }}"
+    unix_socket: "{{ openbao_cli_unix_socket }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ openbao_bootstrap_token }}"
+    body_format: json
+    body: {}
+    status_code: [200, 204]
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  no_log: true
+  changed_when: true
+  when: openbao_ingress_namespace_check.status == 404
+
+- name: Read the public-ingress namespace mounts
+  ansible.builtin.uri:
+    url: "{{ openbao_cli_http_addr }}/v1/sys/mounts"
+    unix_socket: "{{ openbao_cli_unix_socket }}"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ openbao_bootstrap_token }}"
+      X-Vault-Namespace: "{{ openbao_ingress_namespace }}"
+    status_code: [200]
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_ingress_namespace_mounts
+  no_log: true
+  changed_when: false
+  check_mode: false
+
+- name: Enable KV v2 for public-ingress credentials if absent
+  ansible.builtin.uri:
+    url: "{{ openbao_cli_http_addr }}/v1/sys/mounts/{{ openbao_ingress_critical_mount }}"
+    unix_socket: "{{ openbao_cli_unix_socket }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ openbao_bootstrap_token }}"
+      X-Vault-Namespace: "{{ openbao_ingress_namespace }}"
+    body_format: json
+    body:
+      type: kv
+      options:
+        version: "2"
+    status_code: [200, 204]
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  no_log: true
+  changed_when: true
+  when: >-
+    (openbao_ingress_critical_mount ~ '/') not in
+    (openbao_ingress_namespace_mounts.json.data | default({})).keys()
+
+- name: Read and create the public-ingress namespace policies
+  vars:
+    openbao_ingress_namespace_policy_definitions:
+      - name: ingress-writer
+        template: ingress-ns-writer-policy.hcl.j2
+      - name: ingress-connector-reader
+        template: ingress-ns-connector-reader-policy.hcl.j2
+  block:
+    - name: Read the public-ingress namespace policies
+      ansible.builtin.uri:
+        url: "{{ openbao_cli_http_addr }}/v1/sys/policies/acl/{{ item.name }}"
+        unix_socket: "{{ openbao_cli_unix_socket }}"
+        method: GET
+        headers:
+          X-Vault-Token: "{{ openbao_bootstrap_token }}"
+          X-Vault-Namespace: "{{ openbao_ingress_namespace }}"
+        status_code: [200, 404]
+      delegate_to: "{{ openbao_cli_host }}"
+      become: "{{ openbao_cli_become }}"
+      vars:
+        ansible_become: "{{ openbao_cli_become }}"
+      loop: "{{ openbao_ingress_namespace_policy_definitions }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: openbao_ingress_namespace_policy_checks
+      no_log: true
+      changed_when: false
+      check_mode: false
+
+    - name: Write public-ingress namespace policies that are absent or changed
+      ansible.builtin.uri:
+        url: "{{ openbao_cli_http_addr }}/v1/sys/policies/acl/{{ item.item.name }}"
+        unix_socket: "{{ openbao_cli_unix_socket }}"
+        method: POST
+        headers:
+          X-Vault-Token: "{{ openbao_bootstrap_token }}"
+          X-Vault-Namespace: "{{ openbao_ingress_namespace }}"
+        body_format: json
+        body:
+          policy: "{{ lookup('template', item.item.template) | trim }}"
+        status_code: [200, 204]
+      delegate_to: "{{ openbao_cli_host }}"
+      become: "{{ openbao_cli_become }}"
+      vars:
+        ansible_become: "{{ openbao_cli_become }}"
+      loop: "{{ openbao_ingress_namespace_policy_checks.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      no_log: true
+      changed_when: true
+      when: >-
+        item.status == 404 or
+        ((item.json.data.policy | default(item.json.policy | default(''))) | trim)
+        != (lookup('template', item.item.template) | trim)

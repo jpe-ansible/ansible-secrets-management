@@ -196,6 +196,14 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
         assert (FULL_MOUNT_TABLE in grants) is full_mount_table, template
 
     created = set(_role_created_kv_mounts())
+    values = _defaults()
+    ingress_mount = values["openbao_ingress_critical_mount"]
+    renderer = Environment(undefined=StrictUndefined)
+    isolated_mounts = [
+        renderer.from_string(str(mount)).render(**values)
+        for mount in values["openbao_kv_isolated_mounts"]
+    ]
+    assert ingress_mount in isolated_mounts
     covered = set(_global_read_kv_mounts())
     excluded = created - covered
     assert covered | excluded == created
