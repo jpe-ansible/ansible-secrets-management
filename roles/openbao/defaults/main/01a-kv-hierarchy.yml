@@ -88,12 +88,9 @@ openbao_kv_restricted_mounts: >-
   {{ (lookup('env', 'OPENBAO_KV_RESTRICTED_MOUNTS') | trim | default('[]', true) | from_json)
      | map('combine', {'global_read': false, 'age_audit': false}) | list }}
 openbao_kv_mounts: "{{ openbao_kv_zone_mounts + openbao_kv_restricted_mounts }}"
-# Network-entry credentials (Cloudflare Tunnel, Access and the tunnel
-# connector token). Isolated like the stores below: no broad policy names it,
-# so no agent tier can read, list or tune it, and the ACL-filtered mount
-# listing agents use does not show it.
+# KV v2 mount name for public-ingress credentials within openbao_ingress_namespace.
 openbao_ingress_critical_mount: ext-critical-ingress
-# OpenBao namespace for ingress credentials; empty unless the private platform env sets it.
+# Namespace that holds public-ingress credentials, empty unless the private platform env sets it.
 openbao_ingress_namespace: "{{ openbao_platform_env.OPENBAO_INGRESS_NAMESPACE | default('') }}"
 # Dedicated KV v2 stores enabled outside openbao_kv_mounts. Every broad policy
 # (ai-admin, openbao-reconcile, the read-all tiers) derives its KV access from

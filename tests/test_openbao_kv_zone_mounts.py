@@ -145,13 +145,12 @@ def test_mount_assert_refuses_a_restricted_path_that_is_not_one_lowercase_segmen
 
     def keeps_isolated_out(*paths):
         return condition(isolated, {
-            "openbao_kv_isolated_mounts": [tier_mount, INGRESS],
+            "openbao_kv_isolated_mounts": [tier_mount],
             "openbao_kv_mounts": [{"path": path} for path in paths],
         })
 
     assert keeps_isolated_out("int", RESTRICTED)
     assert not keeps_isolated_out("int", tier_mount)
-    assert not keeps_isolated_out("int", INGRESS)
 
 
 def test_public_ingress_credentials_are_outside_root_namespace_policies(
