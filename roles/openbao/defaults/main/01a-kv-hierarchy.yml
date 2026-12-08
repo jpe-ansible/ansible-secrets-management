@@ -91,6 +91,8 @@ openbao_kv_mounts: "{{ openbao_kv_zone_mounts + openbao_kv_restricted_mounts }}"
 # KV v2 mount name that holds the public-ingress credentials inside the namespace
 # set by openbao_ingress_namespace; the root namespace never enables it.
 openbao_ingress_critical_mount: ext-critical-ingress
+openbao_ingress_tunnel_connector_rw_path: cloudflare/tunnel-connector/rw
+openbao_ingress_public_ingress_rw_path: cloudflare/public-ingress/rw
 # Namespace that holds public-ingress credentials, empty unless the private platform env sets it.
 openbao_ingress_namespace: "{{ openbao_platform_env.OPENBAO_INGRESS_NAMESPACE | default('') }}"
 # Dedicated KV v2 stores enabled outside openbao_kv_mounts. Every broad policy
