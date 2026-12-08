@@ -310,6 +310,11 @@ def test_ingress_namespace_provisioning_is_gated_to_configured_provisioning_runs
     assert not runs(provision, {
         "openbao_ingress_namespace": "fixture-ingress",
         "openbao_reconcile_mode": True,
+        "openbao_bounded_rbac_mode": False,
+    })
+    assert not runs(provision, {
+        "openbao_ingress_namespace": "fixture-ingress",
+        "openbao_reconcile_mode": False,
         "openbao_bounded_rbac_mode": True,
     })
 
@@ -326,14 +331,13 @@ def test_ingress_namespace_policies_are_written_when_missing_or_changed(rendered
 
     def should_write(status, policy_response):
         variables = dict(values)
-        variables["item"] = {
-            "status": status,
-            "json": policy_response,
-            "item": {"template": str(template.resolve())},
-        }
+        item = {"status": status, "item": {"template": str(template.resolve())}}
+        if policy_response is not None:
+            item["json"] = policy_response
+        variables["item"] = item
         return condition(expression, variables)
 
-    assert should_write(404, {})
+    assert should_write(404, None)
     assert should_write(200, {"data": {"policy": "stale policy text"}})
     assert not should_write(200, {"data": {"policy": expected}})
 
