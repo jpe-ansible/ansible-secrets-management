@@ -1,4 +1,14 @@
 ---
+- name: Refuse to declare the ingress credential mount at root
+  ansible.builtin.assert:
+    that: >-
+      openbao_ingress_critical_mount not in
+      (openbao_kv_mounts | map(attribute='path') | list)
+    fail_msg: >-
+      The ingress credential mount is provisioned only in its namespace and
+      must not be declared as a root KV mount.
+    quiet: true
+
 - name: Select declared KV mount objects
   ansible.builtin.import_tasks: select-objects.yml
   vars:

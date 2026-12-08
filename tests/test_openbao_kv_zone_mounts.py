@@ -28,11 +28,11 @@ def _mounts(values):
     return _render_value(values, values["openbao_kv_mounts"])
 
 
-def _set_restricted(monkeypatch):
+def _set_restricted(monkeypatch, path=RESTRICTED):
     # The environment asks for broad grants; the role must force both flags off.
     monkeypatch.setenv(
         "OPENBAO_KV_RESTRICTED_MOUNTS",
-        json.dumps([{"path": RESTRICTED, "global_read": True, "age_audit": True}]),
+        json.dumps([{"path": path, "global_read": True, "age_audit": True}]),
     )
 
 
@@ -78,6 +78,34 @@ def test_restricted_mounts_come_from_the_environment_with_both_flags_forced_off(
     assert with_restricted[-1] == {
         "path": RESTRICTED, "global_read": False, "age_audit": False,
     }
+
+
+def test_ingress_mount_is_refused_as_a_root_kv_mount(
+    rendered_defaults, monkeypatch,  # noqa: F811 - pytest fixture
+):
+    values, _, _ = rendered_defaults
+    tasks = yaml.safe_load(MOUNT_TASKS.read_text(encoding="utf-8"))
+    guard = next(
+        task for task in tasks
+        if task.get("name") == "Refuse to declare the ingress credential mount at root"
+    )
+    expression = guard["ansible.builtin.assert"]["that"]
+
+    assert values["openbao_ingress_critical_mount"] == INGRESS
+    monkeypatch.delenv("OPENBAO_KV_RESTRICTED_MOUNTS", raising=False)
+    default_mounts = _mounts(values)
+    assert condition(expression, {
+        "openbao_ingress_critical_mount": values["openbao_ingress_critical_mount"],
+        "openbao_kv_mounts": default_mounts,
+    })
+
+    _set_restricted(monkeypatch, INGRESS)
+    restricted_mounts = _mounts(values)
+    assert INGRESS in [mount["path"] for mount in restricted_mounts]
+    assert not condition(expression, {
+        "openbao_ingress_critical_mount": values["openbao_ingress_critical_mount"],
+        "openbao_kv_mounts": restricted_mounts,
+    })
 
 
 def test_broad_grants_skip_flagged_and_restricted_mounts(
