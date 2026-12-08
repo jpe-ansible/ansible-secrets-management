@@ -106,7 +106,7 @@
       changed_when: false
       check_mode: false
 
-    - name: Create missing public-ingress namespace policies
+    - name: Write public-ingress namespace policies that are absent or changed
       ansible.builtin.uri:
         url: "{{ openbao_cli_http_addr }}/v1/sys/policies/acl/{{ item.item.name }}"
         unix_socket: "{{ openbao_cli_unix_socket }}"
@@ -127,4 +127,7 @@
         label: "{{ item.item.name }}"
       no_log: true
       changed_when: true
-      when: item.status == 404
+      when: >-
+        item.status == 404 or
+        ((item.json.data.policy | default(item.json.policy | default(''))) | trim)
+        != (lookup('template', item.item.template) | trim)

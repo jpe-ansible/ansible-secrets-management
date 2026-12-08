@@ -23,6 +23,7 @@ TIER_DEFAULTS = ROLE / "defaults/main/05k-agent-tier-secret-paths.yml"
 RESTRICTED = "example-restricted"
 INGRESS = "ext-critical-ingress"
 FULL = ["create", "read", "update", "delete", "list", "patch"]
+INGRESS_NAMESPACE_TASKS = ROLE / "tasks/init/03c-ingress-namespace.yml"
 
 
 def _mounts(values):
@@ -311,6 +312,30 @@ def test_ingress_namespace_provisioning_is_gated_to_configured_provisioning_runs
         "openbao_reconcile_mode": True,
         "openbao_bounded_rbac_mode": True,
     })
+
+
+def test_ingress_namespace_policies_are_written_when_missing_or_changed(rendered_defaults):
+    values, _, _ = rendered_defaults
+    write = _named_task(
+        INGRESS_NAMESPACE_TASKS,
+        "Write public-ingress namespace policies that are absent or changed",
+    )
+    expression = write["when"]
+    template = TEMPLATES / "ingress-ns-writer-policy.hcl.j2"
+    expected = _render(template, values)
+
+    def should_write(status, policy_response):
+        variables = dict(values)
+        variables["item"] = {
+            "status": status,
+            "json": policy_response,
+            "item": {"template": str(template.resolve())},
+        }
+        return condition(expression, variables)
+
+    assert should_write(404, {})
+    assert should_write(200, {"data": {"policy": "stale policy text"}})
+    assert not should_write(200, {"data": {"policy": expected}})
 
 
 def test_a_blank_restricted_mounts_variable_declares_no_restricted_mount(
