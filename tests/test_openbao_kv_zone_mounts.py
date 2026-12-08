@@ -89,6 +89,8 @@ def test_ingress_mount_is_refused_as_a_root_kv_mount(
         task for task in tasks
         if task.get("name") == "Refuse to declare the ingress credential mount at root"
     )
+    # The guard is the first task, so it runs before any mount is selected or enabled.
+    assert tasks[0] is guard
     expression = guard["ansible.builtin.assert"]["that"]
 
     assert values["openbao_ingress_critical_mount"] == INGRESS
