@@ -172,11 +172,25 @@ def test_public_ingress_credentials_are_outside_root_namespace_policies(
     assert INGRESS not in _render_value(values, values["openbao_kv_isolated_mounts"])
     assert INGRESS not in [mount["path"] for mount in _mounts(values)]
 
-    # Root namespace policy templates other than the guard do not name the ingress mount.
+    # No policy template other than the guard refers to the ingress mount, by
+    # variable or by name.
     for template in sorted(TEMPLATES.glob("*.hcl.j2")):
         if template.name == "ai-admin-guard-policy.hcl.j2":
             continue
-        assert INGRESS not in _render(template, values), template.name
+        source = template.read_text(encoding="utf-8")
+        assert "openbao_ingress_critical_mount" not in source, template.name
+        assert INGRESS not in source, template.name
+
+    # The broad root policies, rendered, do not reach it through a derived list.
+    for template in (
+        "ai-admin-policy.hcl.j2",
+        "ai-global-read-policy.hcl.j2",
+        "apps-policy.hcl.j2",
+        "operator-human-policy.hcl.j2",
+        "openbao-reconcile-policy.hcl.j2",
+        "secret-age-audit-policy.hcl.j2",
+    ):
+        assert INGRESS not in _render(TEMPLATES / template, values), template
 
     guard = dict(_stanzas(_render(TEMPLATES / "ai-admin-guard-policy.hcl.j2", values)))
     for path in (
