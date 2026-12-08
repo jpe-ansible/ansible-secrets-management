@@ -66,7 +66,7 @@ def _no_global_read_mounts():
     return {
         mount["path"] for mount in _mount_entries()
         if mount.get("global_read", True) is False
-    }
+    } | {_defaults()["openbao_ingress_critical_mount"]}
 
 
 def _task_dicts(value):
@@ -196,7 +196,14 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
         assert (FULL_MOUNT_TABLE in grants) is full_mount_table, template
 
     created = set(_role_created_kv_mounts())
-    assert _defaults()["openbao_ingress_critical_mount"] not in created
+    values = _defaults()
+    ingress_mount = values["openbao_ingress_critical_mount"]
+    renderer = Environment(undefined=StrictUndefined)
+    isolated_mounts = [
+        renderer.from_string(str(mount)).render(**values)
+        for mount in values["openbao_kv_isolated_mounts"]
+    ]
+    assert ingress_mount in isolated_mounts
     covered = set(_global_read_kv_mounts())
     excluded = created - covered
     assert covered | excluded == created
@@ -208,6 +215,7 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
     )
     assert _no_global_read_mounts() == {
         "ext-slack", "ext-media", "ext-ai", "ext-critical", "ext-dns", "admin",
+        "ext-critical-ingress",
     }
     assert {"int", "ext-saas", "ext-notify", "state"} <= covered
     assert "ext-media" not in covered

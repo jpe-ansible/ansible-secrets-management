@@ -93,16 +93,24 @@ def _unreadable(paths: list[str], read_apps: set[str], template_text: str) -> li
     return missing
 
 
-def test_ingress_credential_mount_has_no_domain_reader():
+def test_ingress_credential_mount_preserves_existing_root_reader():
     domains = _yaml(DOMAINS_FILE)["openbao_secrets_domains"]
-    ingress_mount = _yaml(HIERARCHY_DEFAULTS)["openbao_ingress_critical_mount"]
+    hierarchy = _yaml(HIERARCHY_DEFAULTS)
+    ingress_mount = hierarchy["openbao_ingress_critical_mount"]
 
-    assert not any(domain["name"] == "cloudflared" for domain in domains)
-    assert not any(
-        isinstance(path, dict) and path.get("mount") == ingress_mount
+    readers = [
+        domain
         for domain in domains
-        for path in domain["paths"]
-    )
+        if any(
+            isinstance(path, dict) and path.get("mount") == ingress_mount
+            for path in domain["paths"]
+        )
+    ]
+    assert len(readers) == 1
+    assert sum(
+        isinstance(path, dict) and path.get("mount") == ingress_mount
+        for path in readers[0]["paths"]
+    ) == 1
 
 
 def _render_apps_policy(read_apps: set[str]) -> str:

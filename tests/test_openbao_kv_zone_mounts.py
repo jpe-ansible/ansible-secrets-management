@@ -82,33 +82,30 @@ def test_restricted_mounts_come_from_the_environment_with_both_flags_forced_off(
     }
 
 
-def test_ingress_mount_is_refused_as_a_root_kv_mount(
-    rendered_defaults, monkeypatch,  # noqa: F811 - pytest fixture
+def test_existing_isolated_root_mount_is_declared(
+    rendered_defaults,  # noqa: F811 - pytest fixture
 ):
     values, _, _ = rendered_defaults
-    tasks = yaml.safe_load(MOUNT_TASKS.read_text(encoding="utf-8"))
-    guard = next(
-        task for task in tasks
-        if task.get("name") == "Refuse to declare the ingress credential mount at root"
-    )
-    # The guard is the first task, so it runs before any mount is selected or enabled.
-    assert tasks[0] is guard
-    expression = guard["ansible.builtin.assert"]["that"]
-
     assert values["openbao_ingress_critical_mount"] == INGRESS
-    monkeypatch.delenv("OPENBAO_KV_RESTRICTED_MOUNTS", raising=False)
-    default_mounts = _mounts(values)
-    assert condition(expression, {
-        "openbao_ingress_critical_mount": values["openbao_ingress_critical_mount"],
-        "openbao_kv_mounts": default_mounts,
-    })
+    isolated_mounts = _render_value(
+        values, values["openbao_kv_isolated_mounts"]
+    )
+    assert INGRESS in isolated_mounts
+    assert INGRESS not in [mount["path"] for mount in _mounts(values)]
 
-    _set_restricted(monkeypatch, INGRESS)
-    restricted_mounts = _mounts(values)
-    assert INGRESS in [mount["path"] for mount in restricted_mounts]
+    declaration = _named_task(
+        MOUNT_TASKS,
+        "Assert the existing isolated root mount remains declared",
+    )
+    expression = declaration["ansible.builtin.assert"]["that"][0]
+    variables = {
+        "openbao_ingress_critical_mount": INGRESS,
+        "openbao_kv_isolated_mounts": isolated_mounts,
+    }
+    assert condition(expression, variables)
     assert not condition(expression, {
-        "openbao_ingress_critical_mount": values["openbao_ingress_critical_mount"],
-        "openbao_kv_mounts": restricted_mounts,
+        "openbao_ingress_critical_mount": INGRESS,
+        "openbao_kv_isolated_mounts": [],
     })
 
 
@@ -177,15 +174,16 @@ def test_mount_assert_refuses_a_restricted_path_that_is_not_one_lowercase_segmen
 
     def keeps_isolated_out(*paths):
         return condition(isolated, {
-            "openbao_kv_isolated_mounts": [tier_mount],
+            "openbao_kv_isolated_mounts": [tier_mount, INGRESS],
             "openbao_kv_mounts": [{"path": path} for path in paths],
         })
 
     assert keeps_isolated_out("int", RESTRICTED)
+    assert not keeps_isolated_out(INGRESS)
     assert not keeps_isolated_out("int", tier_mount)
 
 
-def test_public_ingress_credentials_are_outside_root_namespace_policies(
+def test_existing_root_mount_is_declared_and_excluded_from_broad_policies(
     rendered_defaults, monkeypatch,  # noqa: F811 - pytest fixture
 ):
     values, _, _ = rendered_defaults
@@ -201,8 +199,7 @@ def test_public_ingress_credentials_are_outside_root_namespace_policies(
         openbao_platform_env={"OPENBAO_INGRESS_NAMESPACE": "fixture-ingress"},
     ) == "fixture-ingress"
 
-    assert INGRESS not in _render_value(values, values["openbao_kv_isolated_mounts"])
-    assert INGRESS not in [mount["path"] for mount in _mounts(values)]
+    assert INGRESS in _render_value(values, values["openbao_kv_isolated_mounts"])
 
     # No policy template other than the guard refers to the ingress mount, by
     # variable or by name.
