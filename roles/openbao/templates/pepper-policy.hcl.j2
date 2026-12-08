@@ -3,9 +3,6 @@ path "{{ openbao_github_pepper_mount }}/token/{{ openbao_github_pepper_read_set_
   capabilities = ["create", "update"]
 }
 
-path "{{ openbao_kv_mount }}/data/youtrack/pepper/rw" {
-  capabilities = ["read"]
-}
 path "secrets-external/data/slack/pepper/rw" {
   capabilities = ["read"]
 }

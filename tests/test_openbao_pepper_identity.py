@@ -52,13 +52,13 @@ def test_pepper_policy_mints_its_set_and_reads_only_its_secret_paths(pepper_defa
     token_path = "github-pepper/token/pepper-vault-read"
     assert list(stanzas) == [
         token_path,
-        "secret/data/youtrack/pepper/rw",
         "secrets-external/data/slack/pepper/rw",
         "secrets-external/metadata/slack/pepper/rw",
         "secret/data/apps/pepper",
         "oauthapp/creds/slack-pepper-bot",
         "oauthapp/creds/slack-pepper-app",
     ]
+    assert "secret/data/youtrack/pepper/rw" not in stanzas
     assert "secret/data/ai/pepper" not in stanzas
     assert "secret/data/ai/pepper/*" not in stanzas
     assert _capabilities(stanzas[token_path]) == ["create", "update"]
