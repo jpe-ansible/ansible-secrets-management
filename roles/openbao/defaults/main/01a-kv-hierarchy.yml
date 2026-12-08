@@ -93,6 +93,8 @@ openbao_kv_mounts: "{{ openbao_kv_zone_mounts + openbao_kv_restricted_mounts }}"
 # so no agent tier can read, list or tune it, and the ACL-filtered mount
 # listing agents use does not show it.
 openbao_ingress_critical_mount: ext-critical-ingress
+# OpenBao namespace for ingress credentials; empty unless the private platform env sets it.
+openbao_ingress_namespace: "{{ openbao_platform_env.OPENBAO_INGRESS_NAMESPACE | default('') }}"
 # Dedicated KV v2 stores enabled outside openbao_kv_mounts. Every broad policy
 # (ai-admin, openbao-reconcile, the read-all tiers) derives its KV access from
 # openbao_kv_mounts, so a store listed here is reachable only by the exact
@@ -100,7 +102,6 @@ openbao_ingress_critical_mount: ext-critical-ingress
 openbao_kv_isolated_mounts:
   - "{{ openbao_github_enterprise_owner_mount }}"
   - "{{ openbao_agent_tier_mount }}"
-  - "{{ openbao_ingress_critical_mount }}"
 # Derived: the subset that declares retention. Defined once because init.yml
 # zips it against its own read results — the two loops must be the same list in
 # the same order, which two separate inline filters would not guarantee.

@@ -154,35 +154,43 @@ def test_mount_assert_refuses_a_restricted_path_that_is_not_one_lowercase_segmen
     assert not keeps_isolated_out("int", INGRESS)
 
 
-def test_network_entry_mount_is_isolated_from_every_broad_grant(
+def test_public_ingress_credentials_are_outside_root_namespace_policies(
     rendered_defaults, monkeypatch,  # noqa: F811 - pytest fixture
 ):
     values, _, _ = rendered_defaults
     _set_restricted(monkeypatch)
     assert values["openbao_ingress_critical_mount"] == INGRESS
-    assert INGRESS in _render_value(values, values["openbao_kv_isolated_mounts"])
+    assert values["openbao_ingress_namespace"] == (
+        "{{ openbao_platform_env.OPENBAO_INGRESS_NAMESPACE | default('') }}"
+    )
+    assert _render_value(values, values["openbao_ingress_namespace"], openbao_platform_env={}) == ""
+    assert _render_value(
+        values,
+        values["openbao_ingress_namespace"],
+        openbao_platform_env={"OPENBAO_INGRESS_NAMESPACE": "fixture-ingress"},
+    ) == "fixture-ingress"
+
+    assert INGRESS not in _render_value(values, values["openbao_kv_isolated_mounts"])
     assert INGRESS not in [mount["path"] for mount in _mounts(values)]
 
-    # No broad policy names the mount, and agent read-all tiers cannot list the
-    # full mount table (only the ACL-filtered UI listing).
+    # Root namespace policies do not name the namespaced ingress mount.
     for template in (
         "ai-admin-policy.hcl.j2",
+        "ai-admin-guard-policy.hcl.j2",
         "ai-global-read-policy.hcl.j2",
+        "apps-policy.hcl.j2",
         "operator-human-policy.hcl.j2",
         "openbao-reconcile-policy.hcl.j2",
         "secret-age-audit-policy.hcl.j2",
     ):
         assert INGRESS not in _render(TEMPLATES / template, values), template
+
+    # Agent read-all tiers cannot list the full mount table (only the ACL-filtered UI listing).
     agent_read = dict(_stanzas(_render(TEMPLATES / "ai-global-read-policy.hcl.j2", values)))
     assert "sys/mounts" not in agent_read
     assert "sys/internal/ui/mounts" in agent_read
     human_read = dict(_stanzas(_render(TEMPLATES / "operator-human-policy.hcl.j2", values)))
     assert "sys/mounts" in human_read
-
-    # The admin session window is denied the data and the mount configuration.
-    guard = dict(_stanzas(_render(TEMPLATES / "ai-admin-guard-policy.hcl.j2", values)))
-    for path in (f"{INGRESS}/*", f"sys/mounts/{INGRESS}", f"sys/mounts/{INGRESS}/*"):
-        assert _capabilities(guard[path]) == ["deny"], path
 
 
 def test_a_blank_restricted_mounts_variable_declares_no_restricted_mount(
