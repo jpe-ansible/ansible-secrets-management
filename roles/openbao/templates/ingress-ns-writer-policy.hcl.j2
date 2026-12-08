@@ -1,0 +1,15 @@
+path "{{ openbao_ingress_critical_mount }}/data/{{ openbao_ingress_tunnel_connector_rw_path }}" {
+  capabilities = ["create", "update", "read"]
+}
+
+path "{{ openbao_ingress_critical_mount }}/data/{{ openbao_ingress_public_ingress_rw_path }}" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_ingress_critical_mount }}/metadata/{{ openbao_ingress_tunnel_connector_rw_path }}" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_ingress_critical_mount }}/metadata/{{ openbao_ingress_public_ingress_rw_path }}" {
+  capabilities = ["read"]
+}

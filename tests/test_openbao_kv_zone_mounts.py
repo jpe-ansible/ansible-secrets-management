@@ -10,6 +10,7 @@ from openbao_reconcile_bounds_helpers import (
     _capabilities,
     _render,
     _render_value,
+    _named_task,
     _stanzas,
     rendered_defaults,  # noqa: F401 - pytest fixture
 )
@@ -205,7 +206,8 @@ def test_public_ingress_credentials_are_outside_root_namespace_policies(
     # No policy template other than the guard refers to the ingress mount, by
     # variable or by name.
     for template in sorted(TEMPLATES.glob("*.hcl.j2")):
-        if template.name == "ai-admin-guard-policy.hcl.j2":
+        if template.name == "ai-admin-guard-policy.hcl.j2" or template.name.startswith("ingress-ns-"):
+            # These policy templates render only inside the ingress namespace.
             continue
         source = template.read_text(encoding="utf-8")
         assert "openbao_ingress_critical_mount" not in source, template.name
@@ -236,6 +238,79 @@ def test_public_ingress_credentials_are_outside_root_namespace_policies(
     assert "sys/internal/ui/mounts" in agent_read
     human_read = dict(_stanzas(_render(TEMPLATES / "operator-human-policy.hcl.j2", values)))
     assert "sys/mounts" in human_read
+
+
+def test_ingress_namespace_policies_render_only_exact_paths(rendered_defaults):
+    values, _, _ = rendered_defaults
+    expected_paths = {
+        "ingress-ns-writer-policy.hcl.j2": {
+            f"{INGRESS}/data/{values['openbao_ingress_tunnel_connector_rw_path']}",
+            f"{INGRESS}/data/{values['openbao_ingress_public_ingress_rw_path']}",
+            f"{INGRESS}/metadata/{values['openbao_ingress_tunnel_connector_rw_path']}",
+            f"{INGRESS}/metadata/{values['openbao_ingress_public_ingress_rw_path']}",
+        },
+        "ingress-ns-connector-reader-policy.hcl.j2": {
+            f"{INGRESS}/data/{values['openbao_ingress_tunnel_connector_rw_path']}",
+        },
+    }
+    templates = sorted(TEMPLATES.glob("ingress-ns-*.hcl.j2"))
+    assert {template.name for template in templates} == set(expected_paths)
+
+    for template in templates:
+        rendered = _render(template, values)
+        stanzas = dict(_stanzas(rendered))
+        assert set(stanzas) == expected_paths[template.name]
+        assert all(path.startswith(f"{INGRESS}/") for path in stanzas)
+        assert all("*" not in path and "+" not in path for path in stanzas)
+
+    writer = dict(_stanzas(_render(TEMPLATES / "ingress-ns-writer-policy.hcl.j2", values)))
+    assert _capabilities(
+        writer[f"{INGRESS}/data/{values['openbao_ingress_tunnel_connector_rw_path']}"]
+    ) == ["create", "update", "read"]
+    assert _capabilities(
+        writer[f"{INGRESS}/data/{values['openbao_ingress_public_ingress_rw_path']}"]
+    ) == ["read"]
+    for path in (
+        f"{INGRESS}/metadata/{values['openbao_ingress_tunnel_connector_rw_path']}",
+        f"{INGRESS}/metadata/{values['openbao_ingress_public_ingress_rw_path']}",
+    ):
+        assert _capabilities(writer[path]) == ["read"]
+
+    reader = dict(_stanzas(_render(TEMPLATES / "ingress-ns-connector-reader-policy.hcl.j2", values)))
+    assert _capabilities(
+        reader[f"{INGRESS}/data/{values['openbao_ingress_tunnel_connector_rw_path']}"]
+    ) == ["read"]
+
+
+def test_ingress_namespace_provisioning_is_gated_to_configured_provisioning_runs():
+    tasks = ROLE / "tasks/init/03-kv-mounts-and-seed-secrets.yml"
+    debug = _named_task(tasks, "Report that ingress namespace provisioning is not configured")
+    provision = _named_task(tasks, "Provision the public-ingress namespace contents")
+
+    def runs(task, variables):
+        conditions = task.get("when", [])
+        if not isinstance(conditions, list):
+            conditions = [conditions]
+        return all(condition(item, variables) for item in conditions)
+
+    assert runs(debug, {"openbao_ingress_namespace": ""})
+    assert not runs(debug, {"openbao_ingress_namespace": "fixture-ingress"})
+
+    assert not runs(provision, {
+        "openbao_ingress_namespace": "",
+        "openbao_reconcile_mode": False,
+        "openbao_bounded_rbac_mode": False,
+    })
+    assert runs(provision, {
+        "openbao_ingress_namespace": "fixture-ingress",
+        "openbao_reconcile_mode": False,
+        "openbao_bounded_rbac_mode": False,
+    })
+    assert not runs(provision, {
+        "openbao_ingress_namespace": "fixture-ingress",
+        "openbao_reconcile_mode": True,
+        "openbao_bounded_rbac_mode": True,
+    })
 
 
 def test_a_blank_restricted_mounts_variable_declares_no_restricted_mount(
