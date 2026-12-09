@@ -18,6 +18,8 @@ collections:
   - name: community.hashi_vault
     version: "7.1.0"
 
+  # Tracks the floating v5 tag, which follows every green main commit, so no
+  # Renovate bump is needed; breaking changes ship as v6.
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
     version: v5

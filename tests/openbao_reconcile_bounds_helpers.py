@@ -9,6 +9,7 @@ import pytest
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
+from _agent_app_logins import agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,6 +61,7 @@ def rendered_defaults(monkeypatch, request):
     values = {}
     for path in sorted(DEFAULTS.glob("*.yml")):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values.update(agent_tier_values())
     values.update(
         tofu_data=getattr(request, "param", {"agents": {}}),
         ansible_managed="Ansible managed",

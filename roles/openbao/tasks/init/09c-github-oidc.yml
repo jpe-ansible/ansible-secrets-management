@@ -832,7 +832,14 @@
         {{ _refs }}
       repository_owner: >-
         {{ ([item.org] + (_github_write_route.extra_repository_owners | default([], true)))
-           | unique | sort | list }}
+           | unique | sort(case_sensitive=true) | list }}
+    # A caller in an extra owner requests its own owner's URL as audience, since
+    # GitHub issues an ID token only for the running repository's owner. Sorted
+    # case-sensitively to match the order OpenBao stores.
+    _github_write_role_audiences: >-
+      {{ ([item.org] + (_github_write_route.extra_repository_owners | default([], true)))
+         | map('regex_replace', '^', 'https://github.com/')
+         | unique | sort(case_sensitive=true) | list }}
     _github_write_role_live: >-
       {{ (openbao_github_oidc_write_roles_current.results[
              openbao_github_write_role_index].stdout | default('{}') | from_json).data
@@ -848,7 +855,7 @@
     stdin: >-
       {{ {'role_type': 'jwt',
             'user_claim': 'job_workflow_ref',
-            'bound_audiences': ['https://github.com/' ~ item.org],
+            'bound_audiences': _github_write_role_audiences,
             'bound_claims': _github_write_role_claims,
             'bound_claims_type': 'glob',
             'token_policies': item.name,
@@ -874,7 +881,7 @@
          openbao_github_write_role_index].rc | default(1)) != 0
       or (_github_write_role_live.role_type | default('')) != 'jwt'
       or (_github_write_role_live.bound_audiences | default([]))
-         != ['https://github.com/' ~ item.org]
+         != _github_write_role_audiences
       or (_github_write_role_live.bound_claims | default({}, true))
          != _github_write_role_claims
       or (_github_write_role_live.bound_claims_type | default('')) != 'glob'

@@ -1,0 +1,10 @@
+---
+# The agent-tier readers, and every AppRole, policy and grant built on them,
+# derive from dryvist.homelab.agent_callers' agent_callers_app_logins rows. Render them
+# once up front, so a run without the rows stops here with the reason instead
+# of failing later on a consumer, or reconciling every agent-tier AppRole away.
+- name: Require the agent-tier readers from the shared app login rows
+  ansible.builtin.assert:
+    quiet: true
+    that: openbao_app_agent_tier_readers | length > 0
+    fail_msg: No agent-tier readers rendered from agent_callers_app_logins.

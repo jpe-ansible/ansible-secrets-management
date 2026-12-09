@@ -325,7 +325,7 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
     assert "repository_owner" in claims
     assert claims["repository_owner"].split() == (
         "{{ ([item.org] + (_github_write_route.extra_repository_owners | default([], true)))"
-        " | unique | sort | list }}"
+        " | unique | sort(case_sensitive=true) | list }}"
     ).split()
     for role in roles:
         rendered_claims = _render(
@@ -356,7 +356,13 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
     assert "'token_policies': item.name," in payload
     assert "'token_no_default_policy': true" in payload
     assert "'token_type': 'batch'" in payload
-    assert "'bound_audiences': ['https://github.com/' ~ item.org]" in payload
+    assert "'bound_audiences': _github_write_role_audiences," in payload
+    audiences = task["vars"]["_github_write_role_audiences"]
+    for role in roles:
+        assert _render(
+            audiences,
+            {"item": role, "_github_write_route": dict(route, extra_repository_owners=["JacobPEvans"])},
+        ) == sorted({f"https://github.com/{role['org']}", "https://github.com/JacobPEvans"})
     assert "_github_write_route.token_ttl" in payload
     assert "_github_write_route.token_max_ttl" in payload
 

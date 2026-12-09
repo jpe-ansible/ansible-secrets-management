@@ -18,6 +18,11 @@
       ansible.builtin.include_vars:
         dir: ../../../roles/openbao/defaults/main
 
+    # The rows dryvist.homelab.agent_callers publishes; the agent-tier readers derive from them.
+    - name: Load the shared app login rows
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../fixtures/agent_app_logins.yml"
+
     - name: Capture empty-roster rotation values
       ansible.builtin.set_fact:
         _empty_rotation_names: "{{ openbao_secrets_domain_approle_names }}"
@@ -82,6 +87,11 @@
     - name: Reload role defaults against the roster fixture
       ansible.builtin.include_vars:
         dir: ../../../roles/openbao/defaults/main
+
+    # The rows dryvist.homelab.agent_callers publishes; the agent-tier readers derive from them.
+    - name: Load the shared app login rows
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../fixtures/agent_app_logins.yml"
 
     - name: Assert the agent and both shared readers use the scheduled rotation contract
       vars:

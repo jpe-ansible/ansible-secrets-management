@@ -1,7 +1,7 @@
 ---
 namespace: dryvist
 name: secrets_management
-version: 0.177.0  # x-release-please-version
+version: 0.178.0  # x-release-please-version
 readme: README.md
 authors:
   - dryvist
