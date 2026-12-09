@@ -118,6 +118,143 @@ def test_operator_has_no_class_guard_denies():
     assert policy["sys/generate-root/*"] == ["deny"]
 
 
+def test_sectioned_admin_grant_renders_only_peppers_exact_read_leaf():
+    arrangement = _arrangement()
+    before = {
+        name: _render_identity(arrangement, name)
+        for name in arrangement["identities"]
+    }
+    updated = copy.deepcopy(arrangement)
+    updated["zones"].append({"name": "ext-saas", "description": "Fixture target zone."})
+    updated["services"].append({
+        "zone": "ext-saas",
+        "service": "grafana-cloud",
+        "instances": ["main"],
+    })
+    updated["identities"]["pepper"] = {"class": "automation", "login": "approle"}
+    updated["grants"].append({
+        "identity": "pepper",
+        "zone": "ext-saas",
+        "service": "grafana-cloud",
+        "instance": "main",
+        "scope": "management",
+        "capabilities": ["read"],
+    })
+
+    for name, rendered in before.items():
+        assert _render_identity(updated, name) == rendered
+
+    pepper = _policy_map(_render_identity(updated, "pepper"))
+    assert len(pepper) == 1
+    path, = pepper
+    assert path.split("/") == [
+        "admin", "data", "ext-saas", "grafana-cloud", "main", "management"
+    ]
+    assert pepper[path] == ["read"]
+
+
+def test_existing_non_admin_arrangement_grant_accepts_named_sections():
+    arrangement = _arrangement()
+    baseline = _render_identity(arrangement, "example-sandbox")
+    updated = copy.deepcopy(arrangement)
+    grant = next(
+        grant for grant in updated["grants"]
+        if grant["identity"] == "example-sandbox" and grant.get("path") is not None
+    )
+    grant.pop("path")
+    grant.update({
+        "zone": "example-ext",
+        "service": "example-vendor",
+        "instance": "main",
+        "access": "ro",
+    })
+
+    assert _render_identity(updated, "example-sandbox") == baseline
+
+
+def test_rejects_path_grant_with_zone_section():
+    arrangement = _arrangement()
+    arrangement["grants"].append(
+        {
+            "identity": "example-sudo",
+            "path": "admin/example-zone/example-svc/example-instance/management",
+            "zone": "example-zone",
+        }
+    )
+
+    with pytest.raises(
+        AnsibleError,
+        match="a grant must use exactly one of path or named sections",
+    ):
+        _render_identity(arrangement, "example-sudo")
+
+
+def test_rejects_path_grant_with_scope_section():
+    arrangement = _arrangement()
+    arrangement["grants"].append(
+        {
+            "identity": "example-sudo",
+            "path": "admin/example-zone/example-svc/example-instance/management",
+            "scope": "management",
+        }
+    )
+
+    with pytest.raises(
+        AnsibleError,
+        match="a grant must use exactly one of path or named sections",
+    ):
+        _render_identity(arrangement, "example-sudo")
+
+
+def test_rejects_grant_without_path_or_named_sections():
+    arrangement = _arrangement()
+    arrangement["grants"].append({"identity": "example-sudo"})
+
+    with pytest.raises(
+        AnsibleError,
+        match="a grant must use exactly one of path or named sections",
+    ):
+        _render_identity(arrangement, "example-sudo")
+
+
+def test_rejects_star_in_section_value():
+    arrangement = _arrangement()
+    arrangement["grants"].append(
+        {
+            "identity": "example-sudo",
+            "zone": "example-zone",
+            "service": "example-svc",
+            "instance": "example-instance",
+            "scope": "management*",
+        }
+    )
+
+    with pytest.raises(
+        AnsibleError,
+        match="section values must name exact leaves",
+    ):
+        _render_identity(arrangement, "example-sudo")
+
+
+def test_rejects_plus_in_section_value():
+    arrangement = _arrangement()
+    arrangement["grants"].append(
+        {
+            "identity": "example-sudo",
+            "zone": "example-zone",
+            "service": "example-svc",
+            "instance": "example-instance",
+            "scope": "management+",
+        }
+    )
+
+    with pytest.raises(
+        AnsibleError,
+        match="section values must name exact leaves",
+    ):
+        _render_identity(arrangement, "example-sudo")
+
+
 @pytest.mark.parametrize("grant_key", ["grants", "raw_grants"])
 def test_rejects_grant_for_unknown_identity(grant_key: str):
     arrangement = _arrangement()
