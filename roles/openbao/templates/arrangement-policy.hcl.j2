@@ -20,20 +20,29 @@
    homelab collection's validated path builder. `scope` selects the admin
    mount; `zone` names the admin target zone for those entries. #}
 {% set _grants = [] %}
+{% set _section_keys = ['zone', 'service', 'instance', 'access', 'scope', 'config', 'setting'] %}
 {% for grant in arrangement.grants | default([]) %}
-{% if grant.path is defined and grant.service is defined %}
+{% set _grant_sections = grant | dict2items
+   | selectattr('key', 'in', _section_keys) | items2dict %}
+{% if (grant.path is defined and _grant_sections)
+   or (grant.path is not defined and not _grant_sections) %}
 {{
-  undef(hint='arrangement-policy: a grant must use path or named sections, not both')
-  | mandatory('arrangement-policy: a grant must use path or named sections, not both')
+  undef(hint='arrangement-policy: a grant must use exactly one of path or named sections')
+  | mandatory('arrangement-policy: a grant must use exactly one of path or named sections')
 }}
 {% endif %}
 {% if grant.path is defined %}
 {% set _grant_path = grant.path %}
 {% else %}
-{% set _grant_parts = grant | dict2items
-   | selectattr('key', 'in', ['zone', 'service', 'instance', 'access', 'scope', 'config', 'setting'])
-   | items2dict %}
-{% set _grant_path = _grant_parts | dryvist.homelab.secret_path(
+{% set _wildcard_sections = _grant_sections.values()
+   | map('string') | select('search', '[+*]') | list %}
+{% if _wildcard_sections %}
+{{
+  undef(hint='arrangement-policy: section values must name exact leaves; + and * are not allowed')
+  | mandatory('arrangement-policy: section values must name exact leaves; + and * are not allowed')
+}}
+{% endif %}
+{% set _grant_path = _grant_sections | dryvist.homelab.secret_path(
    'logical', arrangement.services | default([])) %}
 {% endif %}
 {% set _ = _grants.append(grant | combine({'path': _grant_path})) %}
