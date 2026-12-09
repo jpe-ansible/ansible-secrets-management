@@ -13,11 +13,6 @@ from pathlib import Path
 
 import pytest
 from ansible.errors import AnsibleError
-from ansible.plugins.loader import init_plugin_loader
-from ansible.utils.collection_loader import AnsibleCollectionConfig
-
-# Match the CLI bootstrap before the shared render helper imports Templar.
-init_plugin_loader()
 
 from _ports import loopback_port
 from openbao_reconcile_bounds_helpers import (
@@ -37,8 +32,6 @@ def _arrangement() -> dict:
 
 
 def _render_identity(arrangement: dict, name: str) -> str:
-    if not AnsibleCollectionConfig.collection_finder:
-        init_plugin_loader()
     return _render(
         TEMPLATE,
         {
