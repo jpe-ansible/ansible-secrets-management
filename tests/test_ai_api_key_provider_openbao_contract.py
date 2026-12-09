@@ -119,6 +119,9 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
     external_paths = [
         path for path, _capabilities in declarations if path.startswith("secrets-external/")
     ]
+    ext_ai_paths = [
+        path for path, _capabilities in declarations if path.startswith("ext-ai/")
+    ]
 
     assert [path for path, _capabilities in declarations] == [
         "secret/data/ai/*",
@@ -131,10 +134,10 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
         "secrets-external/data/ai/saas/zai",
         "ext-ai/data/zai/main/rw",
         "config/data/zai/main",
-        "secrets-external/data/ai/vpn/freellmapi",
-        "secrets-external/data/ai/freellmapi/groq",
-        "secrets-external/data/ai/freellmapi/ollama",
-        "secrets-external/data/ai/saas/freellmapi",
+        "ext-saas/data/protonvpn/freellmapi/rw",
+        "ext-ai/data/groq/freellmapi/rw",
+        "ext-ai/data/ollama/freellmapi/rw",
+        "int/data/freellmapi/main/rw",
         "secret/data/ai/clickhouse",
         "secret/metadata/ai/clickhouse",
         "secret/data/ai/clickhouse-ingest",
@@ -145,15 +148,27 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
     assert external_paths == [
         "secrets-external/data/ai/saas/qwencloud",
         "secrets-external/data/ai/saas/zai",
-        "secrets-external/data/ai/vpn/freellmapi",
-        "secrets-external/data/ai/freellmapi/groq",
-        "secrets-external/data/ai/freellmapi/ollama",
-        "secrets-external/data/ai/saas/freellmapi",
     ]
-    assert {path: grants[path] for path in external_paths} == {
-        path: ["read"] for path in external_paths
+    assert [path for path in ext_ai_paths if "freellmapi" in path] == [
+        "ext-ai/data/groq/freellmapi/rw",
+        "ext-ai/data/ollama/freellmapi/rw",
+    ]
+    freellmapi_paths = [
+        "ext-saas/data/protonvpn/freellmapi/rw",
+        "ext-ai/data/groq/freellmapi/rw",
+        "ext-ai/data/ollama/freellmapi/rw",
+        "int/data/freellmapi/main/rw",
+    ]
+    assert {path: grants[path] for path in freellmapi_paths} == {
+        path: ["read"] for path in freellmapi_paths
     }
-    assert not any("*" in path or "+" in path for path in external_paths)
+    declared_external_leaves = external_paths + ext_ai_paths + freellmapi_paths
+    assert {path: grants[path] for path in declared_external_leaves} == {
+        path: ["read"] for path in declared_external_leaves
+    }
+    assert not any(
+        "*" in path or "+" in path for path in declared_external_leaves
+    )
 
 
 def test_qwencloud_external_secret_promotes_only_the_known_verbatim_fields():
