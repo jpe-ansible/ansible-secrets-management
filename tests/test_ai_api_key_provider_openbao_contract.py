@@ -131,6 +131,10 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
         "secrets-external/data/ai/saas/zai",
         "ext-ai/data/zai/main/rw",
         "config/data/zai/main",
+        "secrets-external/data/ai/vpn/freellmapi",
+        "secrets-external/data/ai/freellmapi/groq",
+        "secrets-external/data/ai/freellmapi/ollama",
+        "secrets-external/data/ai/saas/freellmapi",
         "secret/data/ai/clickhouse",
         "secret/metadata/ai/clickhouse",
         "secret/data/ai/clickhouse-ingest",
@@ -141,10 +145,15 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
     assert external_paths == [
         "secrets-external/data/ai/saas/qwencloud",
         "secrets-external/data/ai/saas/zai",
+        "secrets-external/data/ai/vpn/freellmapi",
+        "secrets-external/data/ai/freellmapi/groq",
+        "secrets-external/data/ai/freellmapi/ollama",
+        "secrets-external/data/ai/saas/freellmapi",
     ]
     assert {path: grants[path] for path in external_paths} == {
         path: ["read"] for path in external_paths
     }
+    assert not any("*" in path or "+" in path for path in external_paths)
 
 
 def test_qwencloud_external_secret_promotes_only_the_known_verbatim_fields():

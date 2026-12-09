@@ -49,6 +49,23 @@ path "config/data/zai/main" {
   capabilities = ["read"]
 }
 
+# The ansible-proxmox-ai local-llm converge reads the freellmapi VPN, provider, and router keys.
+path "secrets-external/data/ai/vpn/freellmapi" {
+  capabilities = ["read"]
+}
+
+path "secrets-external/data/ai/freellmapi/groq" {
+  capabilities = ["read"]
+}
+
+path "secrets-external/data/ai/freellmapi/ollama" {
+  capabilities = ["read"]
+}
+
+path "secrets-external/data/ai/saas/freellmapi" {
+  capabilities = ["read"]
+}
+
 # The ClickHouse credentials are read only through the clickhouse AppRole.
 path "{{ openbao_kv_mount }}/data/ai/clickhouse" {
   capabilities = ["deny"]
