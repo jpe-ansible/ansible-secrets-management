@@ -13,6 +13,11 @@ from pathlib import Path
 
 import pytest
 from ansible.errors import AnsibleError
+from ansible.plugins.loader import init_plugin_loader
+from ansible.utils.collection_loader import AnsibleCollectionConfig
+
+# Match the CLI bootstrap before the shared render helper imports Templar.
+init_plugin_loader()
 
 from _ports import loopback_port
 from openbao_reconcile_bounds_helpers import (
@@ -32,6 +37,8 @@ def _arrangement() -> dict:
 
 
 def _render_identity(arrangement: dict, name: str) -> str:
+    if not AnsibleCollectionConfig.collection_finder:
+        init_plugin_loader()
     return _render(
         TEMPLATE,
         {
@@ -116,6 +123,60 @@ def test_operator_has_no_class_guard_denies():
     assert "admin/*" not in policy
     assert "example-held/*" not in policy
     assert policy["sys/generate-root/*"] == ["deny"]
+
+
+def test_sectioned_admin_grant_renders_only_peppers_exact_read_leaf():
+    arrangement = _arrangement()
+    before = {
+        name: _render_identity(arrangement, name)
+        for name in arrangement["identities"]
+    }
+    updated = copy.deepcopy(arrangement)
+    updated["zones"].append({"name": "ext-saas", "description": "Fixture target zone."})
+    updated["services"].append({
+        "zone": "ext-saas",
+        "service": "grafana-cloud",
+        "instances": ["main"],
+    })
+    updated["identities"]["pepper"] = {"class": "automation", "login": "approle"}
+    updated["grants"].append({
+        "identity": "pepper",
+        "zone": "ext-saas",
+        "service": "grafana-cloud",
+        "instance": "main",
+        "scope": "management",
+        "capabilities": ["read"],
+    })
+
+    for name, rendered in before.items():
+        assert _render_identity(updated, name) == rendered
+
+    pepper = _policy_map(_render_identity(updated, "pepper"))
+    assert len(pepper) == 1
+    path, = pepper
+    assert path.split("/") == [
+        "admin", "data", "ext-saas", "grafana-cloud", "main", "management"
+    ]
+    assert pepper[path] == ["read"]
+
+
+def test_existing_non_admin_arrangement_grant_accepts_named_sections():
+    arrangement = _arrangement()
+    baseline = _render_identity(arrangement, "example-sandbox")
+    updated = copy.deepcopy(arrangement)
+    grant = next(
+        grant for grant in updated["grants"]
+        if grant["identity"] == "example-sandbox" and grant.get("path") is not None
+    )
+    grant.pop("path")
+    grant.update({
+        "zone": "example-ext",
+        "service": "example-vendor",
+        "instance": "main",
+        "access": "ro",
+    })
+
+    assert _render_identity(updated, "example-sandbox") == baseline
 
 
 @pytest.mark.parametrize("grant_key", ["grants", "raw_grants"])

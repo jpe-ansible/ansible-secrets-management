@@ -16,6 +16,28 @@
   )
 }}
 {% endif %}
+{# Keep legacy path grants while allowing sectioned grants to share the
+   homelab collection's validated path builder. `scope` selects the admin
+   mount; `zone` names the admin target zone for those entries. #}
+{% set _grants = [] %}
+{% for grant in arrangement.grants | default([]) %}
+{% if grant.path is defined and grant.service is defined %}
+{{
+  undef(hint='arrangement-policy: a grant must use path or named sections, not both')
+  | mandatory('arrangement-policy: a grant must use path or named sections, not both')
+}}
+{% endif %}
+{% if grant.path is defined %}
+{% set _grant_path = grant.path %}
+{% else %}
+{% set _grant_parts = grant | dict2items
+   | selectattr('key', 'in', ['zone', 'service', 'instance', 'access', 'scope', 'config', 'setting'])
+   | items2dict %}
+{% set _grant_path = _grant_parts | dryvist.homelab.secret_path(
+   'logical', arrangement.services | default([])) %}
+{% endif %}
+{% set _ = _grants.append(grant | combine({'path': _grant_path})) %}
+{% endfor %}
 {% set zone_names = arrangement.zones | map(attribute='name') | list %}
 {% set restricted_zone_names = [] %}
 {% for zone in arrangement.zones %}
@@ -25,7 +47,7 @@
 {% endfor %}
 {% set restricted_classes = ['everyday', 'service', 'sandbox'] %}
 
-{% for grant in arrangement.grants %}
+{% for grant in _grants %}
 {% set grant_identity = identities.get(grant.identity) %}
 {% if grant_identity is none %}
 {{
@@ -106,7 +128,7 @@
 {% endfor %}
 
 {% set stanzas = [] %}
-{% for grant in arrangement.grants %}
+{% for grant in _grants %}
 {% if grant.identity == identity_name %}
 {% set grant_segments = grant.path.split('/') %}
 {% set mount = grant_segments[0] %}
