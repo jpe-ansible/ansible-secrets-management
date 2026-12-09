@@ -49,20 +49,20 @@ path "config/data/zai/main" {
   capabilities = ["read"]
 }
 
-# The ansible-proxmox-ai local-llm converge reads the freellmapi VPN, provider, and router keys.
-path "secrets-external/data/ai/vpn/freellmapi" {
+# The ansible-proxmox-ai local-llm converge reads the freellmapi VPN, provider, and router keys at their exact leaves.
+path "ext-saas/data/protonvpn/freellmapi/rw" {
   capabilities = ["read"]
 }
 
-path "secrets-external/data/ai/freellmapi/groq" {
+path "ext-ai/data/groq/freellmapi/rw" {
   capabilities = ["read"]
 }
 
-path "secrets-external/data/ai/freellmapi/ollama" {
+path "ext-ai/data/ollama/freellmapi/rw" {
   capabilities = ["read"]
 }
 
-path "secrets-external/data/ai/saas/freellmapi" {
+path "int/data/freellmapi/main/rw" {
   capabilities = ["read"]
 }
 
