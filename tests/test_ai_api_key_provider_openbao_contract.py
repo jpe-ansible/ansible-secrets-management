@@ -134,10 +134,10 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
         "secrets-external/data/ai/saas/zai",
         "ext-ai/data/zai/main/rw",
         "config/data/zai/main",
-        "ext-ai/data/proton-vpn/freellmapi/rw",
+        "ext-saas/data/protonvpn/freellmapi/rw",
         "ext-ai/data/groq/freellmapi/rw",
         "ext-ai/data/ollama/freellmapi/rw",
-        "secrets-external/data/ai/saas/freellmapi",
+        "int/data/freellmapi/main/rw",
         "secret/data/ai/clickhouse",
         "secret/metadata/ai/clickhouse",
         "secret/data/ai/clickhouse-ingest",
@@ -148,14 +148,21 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
     assert external_paths == [
         "secrets-external/data/ai/saas/qwencloud",
         "secrets-external/data/ai/saas/zai",
-        "secrets-external/data/ai/saas/freellmapi",
     ]
     assert [path for path in ext_ai_paths if "freellmapi" in path] == [
-        "ext-ai/data/proton-vpn/freellmapi/rw",
         "ext-ai/data/groq/freellmapi/rw",
         "ext-ai/data/ollama/freellmapi/rw",
     ]
-    declared_external_leaves = external_paths + ext_ai_paths
+    freellmapi_paths = [
+        "ext-saas/data/protonvpn/freellmapi/rw",
+        "ext-ai/data/groq/freellmapi/rw",
+        "ext-ai/data/ollama/freellmapi/rw",
+        "int/data/freellmapi/main/rw",
+    ]
+    assert {path: grants[path] for path in freellmapi_paths} == {
+        path: ["read"] for path in freellmapi_paths
+    }
+    declared_external_leaves = external_paths + ext_ai_paths + freellmapi_paths
     assert {path: grants[path] for path in declared_external_leaves} == {
         path: ["read"] for path in declared_external_leaves
     }
