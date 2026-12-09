@@ -109,7 +109,7 @@ class TestAppRoleTaxonomy(unittest.TestCase):
                 self.assertEqual(role["secret_id_ttl"], "15m")
                 self.assertEqual(role["secret_id_num_uses"], 1)
                 self.assertEqual(role["token_ttl"], "15m")
-                self.assertEqual(role["token_max_ttl"], "75m")
+                self.assertEqual(role["token_max_ttl"], "105m")
                 self.assertFalse(role["manage_secret_id"])
         approle_names = _dify_agent_names(variables, "_approle_name")
         self.assertEqual(approle_names, _dify_agent_names(variables, "_policy_name"))
@@ -187,7 +187,7 @@ class TestAppRoleTaxonomy(unittest.TestCase):
     def test_sandbox_approles_outlive_the_job_guard(self):
         variables = self.variables
         roles = _render("{{ openbao_sandbox_agent_approles }}", variables)
-        minimum = _seconds("75m")
+        minimum = _seconds("105m")
 
         self.assertGreater(len(roles), 0)
         for role in roles:
