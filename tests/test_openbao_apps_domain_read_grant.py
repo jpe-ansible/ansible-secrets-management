@@ -154,6 +154,7 @@ def test_every_apps_domain_path_is_granted_to_the_apps_reader():
     ("langflow", ["langflow_llm_router_key"]),
     ("grafana-llm", ["grafana_llm_router_key"]),
     ("crawl4ai", ["crawl4ai_api_token"]),
+    ("searxng", ["searxng_secret_key"]),
     ("next-ai-drawio", ["next_ai_drawio_llm_router_key"]),
     ("agent-quota", ["agent_quota_reader_token", "agent_quota_write_token"]),
     ("metrics-reader", ["metrics_reader_token"]),
