@@ -63,6 +63,8 @@ openbao_github_jpe_splunk_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_SPLUNK_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_openbao_plugin_secrets_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_OPENBAO_PLUGIN_SECRETS_INSTALLATION_ID'] | default('', true) }}
+openbao_github_jpe_siem_observability_installation_id: >-
+  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_SIEM_OBSERVABILITY_INSTALLATION_ID'] | default('', true) }}
 # The standard read list: the one place a read tier's permissions are named.
 # Applied to ALL repos of the installation (no repositories list on the read
 # sets — the blast radius of a leaked read token is "can read", not "can
@@ -522,7 +524,7 @@ openbao_github_base_permission_sets:
     tier: exporter
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
     permissions: "{{ openbao_github_exporter_permissions }}"
-openbao_github_org_secrets_installations:
+openbao_github_org_secrets_installations_declared:
   - name: dryvist
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
   - name: jacobpevans
@@ -547,6 +549,33 @@ openbao_github_org_secrets_installations:
     installation_id: "{{ openbao_github_jpe_ai_agents_installation_id }}"
   - name: jpe-claude
     installation_id: "{{ openbao_github_jpe_claude_installation_id }}"
+  - name: jpe-siem-observability
+    installation_id: "{{ openbao_github_jpe_siem_observability_installation_id }}"
+# Organizations named only in the platform env document, comma-separated in
+# OPENBAO_GITHUB_ORG_SECRETS_EXTRA_OWNERS, so their names stay out of this
+# repository. Each one's installation id comes from
+# OPENBAO_GITHUB_ADMIN_<OWNER>_INSTALLATION_ID: the owner upper-cased, hyphens
+# as underscores.
+openbao_github_org_secrets_extra_owner_names: >-
+  {{ (openbao_platform_env['OPENBAO_GITHUB_ORG_SECRETS_EXTRA_OWNERS'] | default('', true)).split(',')
+     | map('trim') | map('lower') | reject('equalto', '') | unique | list }}
+# GitHub organization names: letters, digits and single inner hyphens.
+openbao_github_org_name_pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+# The preflight refuses a converge while any extra name is rejected.
+openbao_github_org_secrets_extra_owners_rejected: >-
+  {{ openbao_github_org_secrets_extra_owner_names
+     | reject('match', openbao_github_org_name_pattern) | list }}
+openbao_github_org_secrets_installations: >-
+  {%- set _declared_names = openbao_github_org_secrets_installations_declared
+       | map(attribute='name') | list -%}
+  {%- set _orgs = openbao_github_org_secrets_installations_declared | list -%}
+  {%- for owner in openbao_github_org_secrets_extra_owner_names
+       | select('match', openbao_github_org_name_pattern) | reject('in', _declared_names) -%}
+  {%- set _ = _orgs.append({'name': owner,
+      'installation_id': openbao_platform_env['OPENBAO_GITHUB_ADMIN_'
+        ~ (owner | upper | replace('-', '_')) ~ '_INSTALLATION_ID'] | default('', true)}) -%}
+  {%- endfor -%}
+  {{ _orgs }}
 # Additional organization-scoped runner sets are opt-in through the platform
 # env document. Resolve each requested owner against the shared installation
 # catalog so this list cannot introduce a separate installation-ID source.

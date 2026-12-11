@@ -368,6 +368,34 @@ openbao_github_app_mounts: >-
      + openbao_github_enterprise_app_mounts
      + openbao_github_runner_app_mounts }}
 
+# Every GitHub mount name the role declares, before the name-shape check.
+openbao_github_app_mount_names_candidates: >-
+  {{ [openbao_github_mount,
+      openbao_github_everyday_mount,
+      openbao_github_agents_mount,
+      openbao_github_hermes_mount,
+      openbao_github_work_mount,
+      openbao_github_personal_mount,
+      openbao_github_openhands_mount,
+      openbao_github_claude_mount,
+      openbao_github_pepper_mount,
+      openbao_github_enterprise_read_mount,
+      openbao_github_enterprise_mount,
+      openbao_github_runner_mount] }}
+
+# Mount names must match this shape to reach the admin policy.
+openbao_github_app_mount_name_pattern: '^github(-[a-z0-9]+)*$'
+
+# The admin policy covers every declared mount, so an unconfigured engine can
+# still be configured through the admin window. Only names of the GitHub mount
+# shape pass; the preflight refuses a converge while any name is rejected.
+openbao_github_app_mount_names_declared: >-
+  {{ openbao_github_app_mount_names_candidates
+     | select('match', openbao_github_app_mount_name_pattern) | unique | sort }}
+openbao_github_app_mount_names_rejected: >-
+  {{ openbao_github_app_mount_names_candidates
+     | reject('match', openbao_github_app_mount_name_pattern) | list }}
+
 # Accounts any App may be installed on: a comma-separated list in the env
 # document (openbao_platform_env). The exposure check fails closed while it is
 # empty.

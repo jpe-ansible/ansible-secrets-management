@@ -16,6 +16,37 @@
   )
 }}
 {% endif %}
+{# Keep legacy path grants while allowing sectioned grants to share the
+   homelab collection's validated path builder. `scope` selects the admin
+   mount; `zone` names the admin target zone for those entries. #}
+{% set _grants = [] %}
+{% set _section_keys = ['zone', 'service', 'instance', 'access', 'scope', 'config', 'setting'] %}
+{% for grant in arrangement.grants | default([]) %}
+{% set _grant_sections = grant | dict2items
+   | selectattr('key', 'in', _section_keys) | items2dict %}
+{% if (grant.path is defined and _grant_sections)
+   or (grant.path is not defined and not _grant_sections) %}
+{{
+  undef(hint='arrangement-policy: a grant must use exactly one of path or named sections')
+  | mandatory('arrangement-policy: a grant must use exactly one of path or named sections')
+}}
+{% endif %}
+{% if grant.path is defined %}
+{% set _grant_path = grant.path %}
+{% else %}
+{% set _wildcard_sections = _grant_sections.values()
+   | map('string') | select('search', '[+*]') | list %}
+{% if _wildcard_sections %}
+{{
+  undef(hint='arrangement-policy: section values must name exact leaves; + and * are not allowed')
+  | mandatory('arrangement-policy: section values must name exact leaves; + and * are not allowed')
+}}
+{% endif %}
+{% set _grant_path = _grant_sections | dryvist.homelab.secret_path(
+   'logical', arrangement.services | default([])) %}
+{% endif %}
+{% set _ = _grants.append(grant | combine({'path': _grant_path})) %}
+{% endfor %}
 {% set zone_names = arrangement.zones | map(attribute='name') | list %}
 {% set restricted_zone_names = [] %}
 {% for zone in arrangement.zones %}
@@ -25,7 +56,7 @@
 {% endfor %}
 {% set restricted_classes = ['everyday', 'service', 'sandbox'] %}
 
-{% for grant in arrangement.grants %}
+{% for grant in _grants %}
 {% set grant_identity = identities.get(grant.identity) %}
 {% if grant_identity is none %}
 {{
@@ -106,7 +137,7 @@
 {% endfor %}
 
 {% set stanzas = [] %}
-{% for grant in arrangement.grants %}
+{% for grant in _grants %}
 {% if grant.identity == identity_name %}
 {% set grant_segments = grant.path.split('/') %}
 {% set mount = grant_segments[0] %}

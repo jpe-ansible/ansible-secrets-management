@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.179.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.178.0...v0.179.0) (2026-12-11)
+
+
+### Features
+
+* **openbao:** add the raw_event_archive_s3 secrets domain ([#1086](https://github.com/jpe-ansible/ansible-secrets-management/issues/1086)) ([734efeb](https://github.com/jpe-ansible/ansible-secrets-management/commit/734efebd3ad8952db35e87ff73a10a7e6375e77b))
+* **openbao:** declare the hermes-zammad-ops router key ([#1095](https://github.com/jpe-ansible/ansible-secrets-management/issues/1095)) ([3e3424c](https://github.com/jpe-ansible/ansible-secrets-management/commit/3e3424cb94c4f78d89590df70f0c513c8d0a4895))
+* **openbao:** extend sandbox job tokens to cover 90-minute jobs ([#1098](https://github.com/jpe-ansible/ansible-secrets-management/issues/1098)) ([aad92a8](https://github.com/jpe-ansible/ansible-secrets-management/commit/aad92a8787a55e457cb09592cd25ab9593ca742f))
+* **openbao:** generate the SearXNG secret key ([#1100](https://github.com/jpe-ansible/ansible-secrets-management/issues/1100)) ([c01ebae](https://github.com/jpe-ansible/ansible-secrets-management/commit/c01ebaeeba3b8208bb8b88956dd86e2d4789d29d))
+* **openbao:** grant arrangement access by named path sections ([#1097](https://github.com/jpe-ansible/ansible-secrets-management/issues/1097)) ([6795c69](https://github.com/jpe-ansible/ansible-secrets-management/commit/6795c69b63206488f327f8f9320dc5eb3bed4619))
+* **openbao:** grant converge read on freellmapi paths ([#1096](https://github.com/jpe-ansible/ansible-secrets-management/issues/1096)) ([6262999](https://github.com/jpe-ansible/ansible-secrets-management/commit/62629993ee5018a8c237d658192668f557f446d3))
+* **openbao:** grant slack-apps workspace read on the Slack config token ([#1094](https://github.com/jpe-ansible/ansible-secrets-management/issues/1094)) ([625d550](https://github.com/jpe-ansible/ansible-secrets-management/commit/625d55051e6252afb85acc904896dcb882b4e1d4))
+* **openbao:** read extra org-secrets organizations from deployment data ([#1090](https://github.com/jpe-ansible/ansible-secrets-management/issues/1090)) ([a8ab002](https://github.com/jpe-ansible/ansible-secrets-management/commit/a8ab0027327c9415d5d7661039f56bd782bbaf4c))
+* **openbao:** take the ingress credentials out of the root namespace ([#1091](https://github.com/jpe-ansible/ansible-secrets-management/issues/1091)) ([71ba891](https://github.com/jpe-ansible/ansible-secrets-management/commit/71ba891a66906340596b21a96d31a56cf036bfd4))
+
+
+### Bug Fixes
+
+* **openbao:** cover every declared GitHub mount in the admin policy ([#1088](https://github.com/jpe-ansible/ansible-secrets-management/issues/1088)) ([2208cc6](https://github.com/jpe-ansible/ansible-secrets-management/commit/2208cc655a66ff803723809708f1e9a82d67e041))
+* **openbao:** drop the pepper policy read on its YouTrack secret ([#1092](https://github.com/jpe-ansible/ansible-secrets-management/issues/1092)) ([0c10f55](https://github.com/jpe-ansible/ansible-secrets-management/commit/0c10f5525048986dd2d9b063b7409072d18bcf73))
+* **openbao:** read the freellmapi keys from the ext-ai zone ([#1099](https://github.com/jpe-ansible/ansible-secrets-management/issues/1099)) ([3b15c04](https://github.com/jpe-ansible/ansible-secrets-management/commit/3b15c04ee9bd711d96565c060d9ef2c15528f856))
+
 ## [0.178.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.177.0...v0.178.0) (2026-12-07)
 
 

@@ -109,6 +109,12 @@ openbao_terrakube_workspaces:
     #     read-only — siting it there turns a routine mint into a request to
     #     widen the access model.
     kv_read: [apps/semaphore]
+  - name: slack-apps
+    # Manages Slack app manifests as code. Reads the Slack app-configuration
+    # token (the scheduled slack-admin rotator owns rotation) and the per-app
+    # values map it plans from.
+    kv_read_external: [slack/workspace/config]
+    kv_read_config: [slack/apps]
 openbao_ansible_converge_policy_name: ansible-converge
 openbao_ansible_converge_approle_name: ansible-converge
 # Seed plays use the same policy through a short-lived batch-token identity.
@@ -375,11 +381,12 @@ openbao_approle_audit_approle_name: approle-audit
 openbao_config_write_policy_name: config-write
 # Terrakube workspaces whose JWT role also carries config-write. The webhook
 # producer and consumer use path-scoped config grants instead; the org-secrets
-# workspace has no config access.
+# workspace has no config access. slack-apps has read-only grants.
 openbao_config_write_terrakube_workspaces: >-
   {{ openbao_terrakube_workspaces
      | rejectattr('name', 'equalto', openbao_terrakube_org_secrets_workspace_name)
      | rejectattr('name', 'equalto', 'tofu-github')
+     | rejectattr('name', 'equalto', 'slack-apps')
      | rejectattr('name', 'equalto', openbao_terrakube_aws_workspace | default('', true))
      | map(attribute='name') | list }}
 # ai-public: the fabric-brain runtime domain (secret/ai/public/*, field

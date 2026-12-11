@@ -22,6 +22,7 @@ from _agent_app_logins import AGENT_APP_LOGINS, agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main"
+HIERARCHY_DEFAULTS = DEFAULTS / "01a-kv-hierarchy.yml"
 NAMES_FILE = DEFAULTS / "05c-terrakube-and-remaining-domain-names.yml"
 GENERATED_FILE = DEFAULTS / "01c-app-secrets-generated.yml"
 GENERATED_PATHS_FILE = DEFAULTS / "01d-app-secret-paths.yml"
@@ -92,6 +93,26 @@ def _unreadable(paths: list[str], read_apps: set[str], template_text: str) -> li
     return missing
 
 
+def test_ingress_credential_mount_preserves_existing_root_reader():
+    domains = _yaml(DOMAINS_FILE)["openbao_secrets_domains"]
+    hierarchy = _yaml(HIERARCHY_DEFAULTS)
+    ingress_mount = hierarchy["openbao_ingress_critical_mount"]
+
+    readers = [
+        domain
+        for domain in domains
+        if any(
+            isinstance(path, dict) and path.get("mount") == ingress_mount
+            for path in domain["paths"]
+        )
+    ]
+    assert len(readers) == 1
+    assert sum(
+        isinstance(path, dict) and path.get("mount") == ingress_mount
+        for path in readers[0]["paths"]
+    ) == 1
+
+
 def _render_apps_policy(read_apps: set[str]) -> str:
     environment = jinja2.Environment()
     environment.filters["comment"] = str
@@ -133,6 +154,7 @@ def test_every_apps_domain_path_is_granted_to_the_apps_reader():
     ("langflow", ["langflow_llm_router_key"]),
     ("grafana-llm", ["grafana_llm_router_key"]),
     ("crawl4ai", ["crawl4ai_api_token"]),
+    ("searxng", ["searxng_secret_key"]),
     ("next-ai-drawio", ["next_ai_drawio_llm_router_key"]),
     ("agent-quota", ["agent_quota_reader_token", "agent_quota_write_token"]),
     ("metrics-reader", ["metrics_reader_token"]),

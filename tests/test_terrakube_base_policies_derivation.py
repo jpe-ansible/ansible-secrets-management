@@ -20,7 +20,9 @@ from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
 
 from openbao_reconcile_bounds_helpers import (
+    TEMPLATES,
     _capabilities,
+    _render,
     _render_value,
     _stanzas,
     rendered_defaults,
@@ -96,6 +98,31 @@ def test_network_workspace_reads_the_unifi_terrakube_leaf(rendered_defaults):
         for path, body in _stanzas(render_policy_pairs([entry])[0]["value"])
     }
     assert stanzas["secret/data/unifi/main/terrakube"] == ["read"]
+
+
+def test_slack_apps_is_not_in_config_write_workspaces(rendered_defaults):
+    values, _, _ = rendered_defaults
+    config_write_workspaces = _render_value(
+        values, values["openbao_config_write_terrakube_workspaces"]
+    )
+    assert "slack-apps" not in config_write_workspaces
+
+
+def test_slack_apps_policy_has_only_read_grants_and_token_self_access(rendered_defaults):
+    values, _, policies = rendered_defaults
+    policy = next(policy for policy in policies if policy["name"] == "terrakube-slack-apps")
+    rendered_policy = _render(TEMPLATES / policy["template"], dict(values, item=policy))
+    stanzas = {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered_policy)
+    }
+    assert stanzas == {
+        "auth/token/lookup-self": ["read"],
+        "auth/token/renew-self": ["update"],
+        "auth/token/revoke-self": ["update"],
+        "config/data/slack/apps": ["read"],
+        "secrets-external/data/slack/workspace/config": ["read"],
+    }
 
 
 if __name__ == "__main__":

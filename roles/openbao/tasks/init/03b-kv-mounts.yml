@@ -1,4 +1,11 @@
 ---
+- name: Assert the existing isolated root mount remains declared
+  ansible.builtin.assert:
+    that:
+      - openbao_ingress_critical_mount in openbao_kv_isolated_mounts
+    fail_msg: The existing root mount must remain declared as isolated.
+    quiet: true
+
 - name: Select declared KV mount objects
   ansible.builtin.import_tasks: select-objects.yml
   vars:
