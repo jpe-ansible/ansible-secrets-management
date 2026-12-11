@@ -250,7 +250,8 @@ path "{{ openbao_transit_mount }}/keys/{{ openbao_github_org_secrets_state_trans
    | reject('in', openbao_app_agent_tier_generated_app_secret_paths | default({})) %}
 {% set seed_path = openbao_generated_app_secret_paths | default({}) %}
 {% set seed_path = seed_path.get(app, 'apps/' ~ app) %}
-{% set _ = kv_data_grants.update({openbao_kv_mount ~ '/data/' ~ seed_path: ['create', 'read', 'update']}) %}
+{% set seed_mount = (openbao_generated_app_secret_mounts | default({})).get(app, openbao_kv_mount) %}
+{% set _ = kv_data_grants.update({seed_mount ~ '/data/' ~ seed_path: ['create', 'read', 'update']}) %}
 {% endfor %}
 {% for app in (openbao_roster_agent_generated_app_secrets | default({})).keys() %}
 {% set _ = kv_data_grants.update({openbao_kv_mount ~ '/data/apps/' ~ app: ['create', 'read', 'update']}) %}
