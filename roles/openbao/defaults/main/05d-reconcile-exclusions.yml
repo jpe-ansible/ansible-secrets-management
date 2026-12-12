@@ -24,6 +24,8 @@ openbao_reconcile_excluded_policies:
   - "{{ openbao_ai_admin_policy_name }}"
   # Keep the admin deny overlay outside routine policy reconciliation.
   - "{{ openbao_ai_admin_guard_policy_name }}"
+  # Only a privileged provisioning run may replace this isolated-mount grant.
+  - terrakube-tf-cloudflare-ingress
   # This finite grant belongs only to ai-admin-session; routine reconcile
   # cannot replace the policy that authorizes its protected-path selection.
   - "{{ openbao_ai_admin_window_policy_name }}"
