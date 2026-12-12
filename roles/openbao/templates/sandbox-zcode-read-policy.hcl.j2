@@ -15,3 +15,11 @@ path "config/data/zai/main" {
 path "{{ openbao_github_agents_mount }}/token/public-read" {
   capabilities = ["create", "update"]
 }
+
+{% for permission_set in openbao_github_agents_owner_permission_sets %}
+{% if permission_set.name.startswith('public-read-') %}
+path "{{ openbao_github_agents_mount }}/token/{{ permission_set.name }}" {
+  capabilities = ["create", "update"]
+}
+{% endif %}
+{% endfor %}
