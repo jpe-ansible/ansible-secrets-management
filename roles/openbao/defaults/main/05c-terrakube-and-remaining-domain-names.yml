@@ -90,6 +90,12 @@ openbao_terrakube_workspaces:
   # object-store credentials and nothing else.
   - name: tf-proxmox-logging
     kv_read: [infrastructure/proxmox, platform/object-storage]
+  - name: tf-proxmox-media
+    kv_read: [infrastructure/proxmox, platform/object-storage]
+  - name: tf-proxmox-ai
+    kv_read: [infrastructure/proxmox, platform/object-storage]
+  - name: tf-proxmox-infrastructure
+    kv_read: [infrastructure/proxmox, platform/object-storage]
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox]
   - name: tofu-proxmox-servarr-config

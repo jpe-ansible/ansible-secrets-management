@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.183.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.182.0...v0.183.0) (2026-12-12)
+
+
+### Features
+
+* **openbao:** add the media, ai and infrastructure tier workspace roles ([#1113](https://github.com/jpe-ansible/ansible-secrets-management/issues/1113)) ([0a5dd36](https://github.com/jpe-ansible/ansible-secrets-management/commit/0a5dd36e4d8821c453a4aebca5af9b5e2de57159))
+
 ## [0.182.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.181.0...v0.182.0) (2026-12-12)
 
 
