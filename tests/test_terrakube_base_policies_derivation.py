@@ -12,6 +12,7 @@ Renders the REAL derivation expression from the real defaults file against the
 REAL openbao_terrakube_workspaces list, never a reimplementation of either.
 """
 
+import json
 from pathlib import Path
 import unittest
 
@@ -106,6 +107,26 @@ def test_slack_apps_is_not_in_config_write_workspaces(rendered_defaults):
         values, values["openbao_config_write_terrakube_workspaces"]
     )
     assert "slack-apps" not in config_write_workspaces
+
+
+def test_tf_cloudflare_is_not_in_config_write_workspaces(rendered_defaults):
+    values, _, _ = rendered_defaults
+    assert "tf-cloudflare" not in _render_value(
+        values, values["openbao_config_write_terrakube_workspaces"]
+    )
+
+
+def test_tf_cloudflare_jwt_role_has_exactly_its_two_policies(rendered_defaults):
+    values, _, policies = rendered_defaults
+    workspace = next(p["workspace"] for p in policies
+                     if p["name"] == "terrakube-tf-cloudflare")
+    role = json.loads(_render(
+        TEMPLATES / "terrakube-workspace-jwt-role.json.j2",
+        dict(values, terrakube_workspace=workspace),
+    ))
+    assert role["policies"] == [
+        "terrakube-tf-cloudflare", "terrakube-tf-cloudflare-ingress"
+    ]
 
 
 def test_slack_apps_policy_has_only_read_grants_and_token_self_access(rendered_defaults):
