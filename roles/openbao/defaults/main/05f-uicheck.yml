@@ -9,11 +9,16 @@ openbao_totp_mount: totp
 # uicheck authenticates via GitHub Actions OIDC (see
 # init/09c-github-oidc.yml), not an AppRole: _ui-live.yml runs on the
 # uicheck self-hosted runner group, so the job's own GitHub-minted token
-# is the credential — nothing is stored on the runner. Bound to the reusable
-# workflow itself (stable across every repo that calls it), not to a caller
-# repository, plus the org that may call it.
-openbao_uicheck_job_workflow_ref: >-
-  dryvist/ai-workflows-testing/.github/workflows/_ui-live.yml@refs/heads/main
-openbao_uicheck_repository_owner: dryvist
+# is the credential — nothing is stored on the runner. The role is bound to
+# this reusable workflow and the owner that may invoke it. Both current and
+# new owner claims remain valid through the repository transfer.
+openbao_uicheck_job_workflow_ref:
+  - dryvist/ai-workflows-testing/.github/workflows/_ui-live.yml@refs/heads/main
+  - JacobPEvans-ai/ai-workflows-testing/.github/workflows/_ui-live.yml@refs/heads/main
+openbao_uicheck_repository_owner:
+  - dryvist
+  - JacobPEvans-ai
+openbao_uicheck_extra_audiences:
+  - https://github.com/JacobPEvans-ai
 openbao_uicheck_token_ttl: 10m
 openbao_uicheck_token_max_ttl: 15m
