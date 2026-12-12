@@ -23,6 +23,9 @@
       - tofu-proxmox-aws-infra
       - tofu-proxmox-servarr-config
       - tf-proxmox-logging
+      - tf-proxmox-media
+      - tf-proxmox-ai
+      - tf-proxmox-infrastructure
 
   tasks:
     - name: Verify the binary, user, data dir, config, env file, and systemd unit
