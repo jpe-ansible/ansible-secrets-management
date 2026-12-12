@@ -150,6 +150,33 @@ def test_every_apps_domain_path_is_granted_to_the_apps_reader():
     )
 
 
+def test_hermes_youtrack_clerk_reads_only_its_exact_int_leaf():
+    app = "hermes-youtrack-clerk"
+    leaf = "llm-router/youtrack-clerk/rw"
+    app_paths = [
+        path
+        for path in _domain("apps")["paths"]
+        if isinstance(path, dict) and path.get("path") == leaf
+    ]
+
+    assert app_paths == [{"mount": "int", "path": leaf, "optional": True}]
+    assert _yaml(GENERATED_PATHS_FILE)["openbao_generated_app_secret_paths"][app] == leaf
+    assert app not in _read_apps(_yaml(NAMES_FILE))
+
+    grants = _policy_grants(_render_apps_policy(_read_apps(_yaml(NAMES_FILE))))
+    assert {
+        (f"int/data/{leaf}", ("read",)),
+        (f"int/metadata/{leaf}", ("read",)),
+    } <= grants
+    assert not any(
+        path in {
+            f"secret/data/apps/{app}",
+            f"secret/metadata/apps/{app}",
+        }
+        for path, _ in grants
+    )
+
+
 @pytest.mark.parametrize("app,fields", [
     ("langflow", ["langflow_llm_router_key"]),
     ("grafana-llm", ["grafana_llm_router_key"]),
