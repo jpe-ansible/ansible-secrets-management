@@ -125,5 +125,32 @@ def test_slack_apps_policy_has_only_read_grants_and_token_self_access(rendered_d
     }
 
 
+def test_tf_cloudflare_workspace_attaches_exact_ingress_policy(rendered_defaults):
+    values, _, policies = rendered_defaults
+    workspace = next(
+        policy["workspace"] for policy in policies
+        if policy["name"] == "terrakube-tf-cloudflare"
+    )
+    assert workspace["additional_policies"] == ["terrakube-tf-cloudflare-ingress"]
+
+    ingress_policy = next(
+        policy for policy in policies
+        if policy["name"] == "terrakube-tf-cloudflare-ingress"
+    )
+    rendered_policy = _render(
+        TEMPLATES / ingress_policy["template"], dict(values, item=ingress_policy)
+    )
+    stanzas = {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered_policy)
+    }
+    assert stanzas == {
+        "ext-critical-ingress/data/cloudflare/public-ingress/rw": ["read"],
+        "ext-critical-ingress/data/cloudflare/tunnel-connector/*": [
+            "create", "update"
+        ],
+    }
+
+
 if __name__ == "__main__":
     unittest.main()

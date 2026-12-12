@@ -85,6 +85,8 @@ openbao_terrakube_workspaces:
     # ssh-client-ca/config/ca: read-only (api_read) access to the SSH-CA
     # public key.
     api_read: [ssh-client-ca/config/ca]
+  - name: tf-cloudflare
+    additional_policies: [terrakube-tf-cloudflare-ingress]
   # One state unit per guest tier: the guests of that tier only, no shared
   # resources and no public ingress, so it reads the hypervisor and
   # object-store credentials and nothing else.
