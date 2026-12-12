@@ -186,6 +186,7 @@ openbao_github_agent_flow_base_roles:
       - https://github.com/JacobPEvans-ai
     repository:
       - dryvist/ansible-proxmox-ai
+      - jpe-ansible/ansible-homelab-ai
       - jpe-ansible/ansible-secrets-management
       - jpe-ansible/homelab-contracts
       - JacobPEvans/.github
@@ -200,7 +201,11 @@ openbao_github_agent_flow_base_roles:
     token_max_ttl: 15m
   - name: github-agent-pr-review
     policy: github-agent-pr-review
-    repository: dryvist/ansible-proxmox-ai
+    extra_audiences:
+      - https://github.com/jpe-ansible
+    repository:
+      - dryvist/ansible-proxmox-ai
+      - jpe-ansible/ansible-homelab-ai
     job_workflow_ref: JacobPEvans/.github-ai/.github/workflows/cc-pr-review-responder.yml@refs/tags/v1
     event_names: [pull_request_review, pull_request_review_comment]
     token_ttl: 10m
