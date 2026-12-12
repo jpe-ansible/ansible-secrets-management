@@ -216,6 +216,42 @@ def test_pepper_router_key_is_in_the_reconcile_seed_set():
     ) == "apps/pepper"
 
 
+def test_youtrack_clerk_seed_uses_int_leaf_without_moving_other_hermes_apps():
+    zone_mounts = PATH_DEFAULTS_DATA["openbao_generated_app_secret_zone_mounts"]
+    mounts = _render(
+        PATH_DEFAULTS_DATA["openbao_generated_app_secret_mounts"],
+        {
+            "openbao_app_agent_tier_readers": [],
+            "openbao_agent_tier_mount": "agent-tier",
+            "openbao_generated_app_secret_zone_mounts": zone_mounts,
+        },
+    )
+
+    def target(app):
+        variables = {
+            "openbao_generated_app_secret_paths": PATH_DEFAULTS_DATA[
+                "openbao_generated_app_secret_paths"
+            ],
+            "openbao_generated_app_secret_mounts": mounts,
+            "openbao_seed_app": app,
+            "openbao_kv_mount": "secret",
+        }
+        return (
+            _render(PATH_DEFAULTS_DATA["openbao_seed_app_mount"], variables),
+            _render(PATH_DEFAULTS_DATA["openbao_seed_app_path"], variables),
+        )
+
+    assert zone_mounts == {"hermes-youtrack-clerk": "int"}
+    assert target("hermes-youtrack-clerk") == (
+        "int",
+        "llm-router/youtrack-clerk/rw",
+    )
+    assert target("hermes-vikunja-pm") == (
+        "secret",
+        "apps/hermes-vikunja-pm",
+    )
+
+
 def test_langflow_router_key_is_generated_and_readable_by_the_apps_reader():
     generated = DEFAULTS_DATA["openbao_generated_app_secrets"]
     assert generated["langflow"] == ["langflow_llm_router_key"]
