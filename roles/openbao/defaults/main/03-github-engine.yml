@@ -442,8 +442,12 @@ openbao_github_git_mirror_permission_sets: >-
        'installation_id': openbao_github_jpe_openbao_plugin_secrets_installation_id,
        'permissions': openbao_github_git_mirror_permissions}]
      | selectattr('installation_id') | list }}
-# The Hatchet eval worker can post commit statuses to one repository only.
+# The Hatchet eval worker posts commit statuses to one exact repository per installation.
 openbao_github_role_eval_status_set_name: role-eval-status
+openbao_github_role_eval_status_jpe_ansible_set_name: role-eval-status-jpe-ansible
+openbao_github_role_eval_status_set_names:
+  - "{{ openbao_github_role_eval_status_set_name }}"
+  - "{{ openbao_github_role_eval_status_jpe_ansible_set_name }}"
 openbao_github_role_eval_status_permissions:
   statuses: write
   metadata: read
@@ -452,6 +456,11 @@ openbao_github_role_eval_status_permission_sets:
     tier: agents
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
     repositories: [ansible-proxmox-ai]
+    permissions: "{{ openbao_github_role_eval_status_permissions }}"
+  - name: "{{ openbao_github_role_eval_status_jpe_ansible_set_name }}"
+    tier: agents
+    installation_id: "{{ openbao_github_jpe_ansible_installation_id }}"
+    repositories: [ansible-homelab-ai]
     permissions: "{{ openbao_github_role_eval_status_permissions }}"
 # PR-automation workflow files: contents, pull requests and workflows write,
 # nothing else, one set per Enterprise installation in

@@ -9,8 +9,9 @@
     _fixture_dir: "{{ render_tmp }}"
     _template_dir: "../../../roles/openbao/templates"
     ansible_managed: "test fixture"
-    _eval_status_path: >-
-      {{ openbao_github_mount }}/token/{{ openbao_github_role_eval_status_set_name }}
+    _eval_status_paths: >-
+      {{ openbao_github_role_eval_status_set_names
+         | map('regex_replace', '^', openbao_github_mount ~ '/token/') | list }}
     _other_policies:
       - docs-router-snapshot-policy.hcl
       - github-docs-publisher-policy.hcl
@@ -37,7 +38,7 @@
         openbao_platform_env:
           OPENBAO_GITHUB_ADMIN_DRYVIST_INSTALLATION_ID: "4242"
           OPENBAO_GITHUB_ADMIN_JACOBPEVANS_INSTALLATION_ID: ""
-          OPENBAO_GITHUB_ADMIN_JPE_ANSIBLE_INSTALLATION_ID: ""
+          OPENBAO_GITHUB_ADMIN_JPE_ANSIBLE_INSTALLATION_ID: "4242"
           OPENBAO_GITHUB_ADMIN_JPE_CRIBL_INSTALLATION_ID: ""
           OPENBAO_GITHUB_ADMIN_JPE_NIX_INSTALLATION_ID: ""
           OPENBAO_GITHUB_ADMIN_JPE_OPENBAO_PLUGIN_SECRETS_INSTALLATION_ID: ""
@@ -102,24 +103,50 @@
              | map(attribute='content') | map('b64decode')
              | map('regex_findall', '(?m)^path "([^"]+)"') | list }}
 
-    - name: Resolve the status set from the shared GitHub registry
+    - name: Resolve the status sets from the shared GitHub registry
       ansible.builtin.set_fact:
         _eval_status_sets: >-
           {{ openbao_github_permission_sets
-             | selectattr('name', 'equalto', openbao_github_role_eval_status_set_name)
+             | selectattr('name', 'in', openbao_github_role_eval_status_set_names)
              | list }}
 
-    - name: Assert the set and policy are exact and isolated
+    - name: Assert both sets and the policy are exact and isolated
       ansible.builtin.assert:
         that:
-          - _eval_status_sets | length == 1
-          - _eval_status_sets[0].tier == 'agents'
-          - _eval_status_sets[0].repositories == openbao_github_role_eval_status_permission_sets[0].repositories
-          - _eval_status_sets[0].permissions == openbao_github_role_eval_status_permissions
-          - _eval_status_sets[0].installation_id == '4242'
-          - _eval_status_sets[0].mount == openbao_github_mount
-          - _status_paths == [_eval_status_path]
-          - _eval_status_path not in _other_paths
+          - _eval_status_sets | length == 2
+          - _eval_status_sets | map(attribute='name') | sort == openbao_github_role_eval_status_set_names | sort
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_set_name)
+            | map(attribute='repositories') | first == ['ansible-proxmox-ai']
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_jpe_ansible_set_name)
+            | map(attribute='repositories') | first == ['ansible-homelab-ai']
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_set_name)
+            | map(attribute='installation_id') | first == '4242'
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_jpe_ansible_set_name)
+            | map(attribute='installation_id') | first == '4242'
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_set_name)
+            | map(attribute='tier') | first == 'agents'
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_jpe_ansible_set_name)
+            | map(attribute='tier') | first == 'agents'
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_set_name)
+            | map(attribute='permissions') | first == openbao_github_role_eval_status_permissions
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_jpe_ansible_set_name)
+            | map(attribute='permissions') | first == openbao_github_role_eval_status_permissions
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_set_name)
+            | map(attribute='mount') | first == openbao_github_mount
+          - >-
+            _eval_status_sets | selectattr('name', 'equalto', openbao_github_role_eval_status_jpe_ansible_set_name)
+            | map(attribute='mount') | first == openbao_github_mount
+          - _status_paths | sort == _eval_status_paths | sort
+          - _eval_status_paths | intersect(_other_paths) | length == 0
         fail_msg: >-
-          The Hatchet eval status policy must mint only the one repository-scoped
-          status set, and no other policy may mention its token path.
+          The Hatchet eval status policy grants exactly the repository-scoped
+          status sets, and no other policy names either token path.
