@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.183.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.183.0...v0.183.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **openbao:** let the org-secrets workspace read its internal-zone secret ([#1119](https://github.com/jpe-ansible/ansible-secrets-management/issues/1119)) ([d6ec314](https://github.com/jpe-ansible/ansible-secrets-management/commit/d6ec314c2d12873ab222a65ee8fb5145a14ff5b4))
+
 ## [0.183.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.182.0...v0.183.0) (2026-12-12)
 
 
