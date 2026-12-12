@@ -1,5 +1,6 @@
 """The Hatchet eval identity can mint only its exact repository status set."""
 
+import re
 from pathlib import Path
 
 import yaml
@@ -9,6 +10,7 @@ from ansible.template import Templar, trust_as_template
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles/openbao/defaults/main"
+TEMPLATE = ROOT / "roles/openbao/templates/hatchet-eval-status-policy.hcl.j2"
 
 
 def _defaults(name):
@@ -31,31 +33,72 @@ def _render(expression, variables):
     return templar.template(_trust(expression))
 
 
-def test_permission_set_is_exactly_one_repository_status_writer():
+def test_permission_sets_keep_both_exact_repository_status_writers():
     github = _defaults("03-github-engine.yml")
     set_name = github["openbao_github_role_eval_status_set_name"]
+    jpe_ansible_set_name = github["openbao_github_role_eval_status_jpe_ansible_set_name"]
     permissions = github["openbao_github_role_eval_status_permissions"]
-    declaration = github["openbao_github_role_eval_status_permission_sets"][0]
-    permission_sets = _render(
-        github["openbao_github_role_eval_status_permission_sets"],
+    declarations = github["openbao_github_role_eval_status_permission_sets"]
+    set_names = _render(
+        github["openbao_github_role_eval_status_set_names"],
         {
             "openbao_github_role_eval_status_set_name": set_name,
+            "openbao_github_role_eval_status_jpe_ansible_set_name": jpe_ansible_set_name,
+        },
+    )
+    permission_sets = _render(
+        declarations,
+        {
+            "openbao_github_role_eval_status_set_name": set_name,
+            "openbao_github_role_eval_status_jpe_ansible_set_name": jpe_ansible_set_name,
             "openbao_github_role_eval_status_permissions": permissions,
             "openbao_github_dryvist_installation_id": "4242",
+            "openbao_github_jpe_ansible_installation_id": "4242",
         },
     )
 
-    assert declaration["tier"] == "agents"
-    assert declaration["repositories"] == ["ansible-proxmox-ai"]
+    assert set_names == [set_name, jpe_ansible_set_name]
+    assert [item["name"] for item in permission_sets] == set_names
+    assert declarations[0]["tier"] == declarations[1]["tier"] == "agents"
+    assert declarations[0]["installation_id"] == "{{ openbao_github_dryvist_installation_id }}"
+    assert declarations[1]["installation_id"] == "{{ openbao_github_jpe_ansible_installation_id }}"
+    assert declarations[0]["repositories"] == ["ansible-proxmox-ai"]
+    assert declarations[1]["repositories"] == ["ansible-homelab-ai"]
+    assert all(not any(char in repo for char in "*?[")
+               for declaration in declarations for repo in declaration["repositories"])
     assert permissions == {"statuses": "write", "metadata": "read"}
     assert permission_sets == [
         {
             "name": set_name,
             "tier": "agents",
             "installation_id": "4242",
-            "repositories": declaration["repositories"],
+            "repositories": ["ansible-proxmox-ai"],
+            "permissions": permissions,
+        },
+        {
+            "name": jpe_ansible_set_name,
+            "tier": "agents",
+            "installation_id": "4242",
+            "repositories": ["ansible-homelab-ai"],
             "permissions": permissions,
         }
+    ]
+    rendered_policy = _render(
+        TEMPLATE.read_text(encoding="utf-8"),
+        {
+            "ansible_managed": "test fixture",
+            "openbao_github_permission_sets": [
+                {**permission_set, "mount": "github"} for permission_set in permission_sets
+            ],
+            "openbao_github_role_eval_status_set_names": set_names,
+        },
+    )
+    assert re.findall(
+        r'(?m)^path "([^"]+)" \{\n  capabilities = \[([^\]]+)\]\n\}',
+        rendered_policy,
+    ) == [
+        ("github/token/role-eval-status", '"create", "read", "update"'),
+        ("github/token/role-eval-status-jpe-ansible", '"create", "read", "update"'),
     ]
     assert "openbao_github_role_eval_status_permission_sets" in github[
         "openbao_github_admin_permission_sets"
