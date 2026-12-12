@@ -54,11 +54,12 @@ openbao_terrakube_workspaces:
       - "{{ openbao_github_org_secrets_read_policy_name }}"
       - "{{ openbao_arrangement_policy_prefix }}{{ openbao_terrakube_org_secrets_workspace_name }}"
     api_read: >-
-      {{ (openbao_github_org_secrets_permission_sets
-          + openbao_github_org_variables_permission_sets)
-         | map(attribute='name')
-         | map('regex_replace', '^', openbao_github_mount ~ '/token/')
-         | list }}
+      {{ ((openbao_github_org_secrets_permission_sets
+           + openbao_github_org_variables_permission_sets)
+          | map(attribute='name')
+          | map('regex_replace', '^', openbao_github_mount ~ '/token/')
+          | list)
+         + ['int/data/llm-router/openhands/ro'] }}
     state_transit_key: "{{ openbao_github_org_secrets_state_transit_key }}"
     token_self_access: false
   - name: "{{ openbao_terrakube_network_workspace }}"
