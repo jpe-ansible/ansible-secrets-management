@@ -403,6 +403,11 @@ openbao_github_git_mirror_set_names:
   - git-mirror-dryvist
   - git-mirror-JacobPEvans
   - git-mirror-JacobPEvans-personal
+  - git-mirror-jpe-ansible
+  - git-mirror-JacobPEvans-ai
+  - git-mirror-jpe-private
+  - git-mirror-jpe-siem-observability
+  - git-mirror-jpe-openbao-plugin-secrets
 openbao_github_git_mirror_permission_sets: >-
   {{ [{'name': 'git-mirror-dryvist',
        'tier': 'agents',
@@ -415,6 +420,26 @@ openbao_github_git_mirror_permission_sets: >-
       {'name': 'git-mirror-JacobPEvans-personal',
        'tier': 'agents',
        'installation_id': openbao_github_admin_personal_installation_id,
+       'permissions': openbao_github_git_mirror_permissions},
+      {'name': 'git-mirror-jpe-ansible',
+       'tier': 'agents',
+       'installation_id': openbao_github_jpe_ansible_installation_id,
+       'permissions': openbao_github_git_mirror_permissions},
+      {'name': 'git-mirror-JacobPEvans-ai',
+       'tier': 'agents',
+       'installation_id': openbao_github_jacobpevans_ai_installation_id,
+       'permissions': openbao_github_git_mirror_permissions},
+      {'name': 'git-mirror-jpe-private',
+       'tier': 'agents',
+       'installation_id': openbao_github_jpe_private_installation_id,
+       'permissions': openbao_github_git_mirror_permissions},
+      {'name': 'git-mirror-jpe-siem-observability',
+       'tier': 'agents',
+       'installation_id': openbao_github_jpe_siem_observability_installation_id,
+       'permissions': openbao_github_git_mirror_permissions},
+      {'name': 'git-mirror-jpe-openbao-plugin-secrets',
+       'tier': 'agents',
+       'installation_id': openbao_github_jpe_openbao_plugin_secrets_installation_id,
        'permissions': openbao_github_git_mirror_permissions}]
      | selectattr('installation_id') | list }}
 # The Hatchet eval worker can post commit statuses to one repository only.
