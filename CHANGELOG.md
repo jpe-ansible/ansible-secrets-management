@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.185.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.184.0...v0.185.0) (2026-12-12)
+
+
+### Features
+
+* **openbao:** add tf-cloudflare workspace access ([#1120](https://github.com/jpe-ansible/ansible-secrets-management/issues/1120)) ([39df2e2](https://github.com/jpe-ansible/ansible-secrets-management/commit/39df2e2992a541841f05ba73765e8a985255fee1))
+* **openbao:** serve the sandbox GitHub token mount for several owners ([#1117](https://github.com/jpe-ansible/ansible-secrets-management/issues/1117)) ([4341a8b](https://github.com/jpe-ansible/ansible-secrets-management/commit/4341a8b828236c7bed0a8ba5fa4b079344655d48))
+
 ## [0.184.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.183.1...v0.184.0) (2026-12-12)
 
 
