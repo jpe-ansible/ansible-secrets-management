@@ -26,6 +26,7 @@ CI_FIX_V1 = "JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@refs/tags/v1
 CI_FIX_V2 = "JacobPEvans/.github-ai/.github/workflows/cc-ci-fix-oidc.yml@refs/tags/v2"
 REPOSITORIES = [
     "dryvist/ansible-proxmox-ai",
+    "jpe-ansible/ansible-homelab-ai",
     "jpe-ansible/ansible-secrets-management",
     "jpe-ansible/homelab-contracts",
     "JacobPEvans/.github",
@@ -144,6 +145,15 @@ def test_ci_fix_keeps_the_original_repository_and_v1_workflow():
     })
 
 
+def test_ci_fix_accepts_the_moved_repository_with_the_v1_workflow():
+    bound_claims = _payload(_role("github-agent-ci-fix"))["bound_claims"]
+    assert _accepts(bound_claims, {
+        "repository": "jpe-ansible/ansible-homelab-ai",
+        "job_workflow_ref": CI_FIX_V1,
+        "event_name": "workflow_run",
+    })
+
+
 def test_ci_fix_accepts_each_configured_owner_audience():
     bound_audiences = _payload(_role("github-agent-ci-fix"))["bound_audiences"]
     assert bound_audiences == [AUDIENCE, *EXTRA_AUDIENCES]
@@ -178,13 +188,16 @@ def test_ci_fix_claim_lists_are_exact_and_keep_existing_values_first():
     assert role["token_max_ttl"] == "15m"
 
 
-def test_other_flow_roles_keep_scalar_repository_and_workflow_claims():
+def test_other_flow_roles_keep_expected_repository_and_workflow_claims():
     pr_review = _payload(_role("github-agent-pr-review"))["bound_claims"]
-    assert pr_review["repository"] == "dryvist/ansible-proxmox-ai"
+    assert pr_review["repository"] == [
+        "dryvist/ansible-proxmox-ai",
+        "jpe-ansible/ansible-homelab-ai",
+    ]
     assert pr_review["job_workflow_ref"] == (
         "JacobPEvans/.github-ai/.github/workflows/cc-pr-review-responder.yml@refs/tags/v1"
     )
-    assert isinstance(pr_review["repository"], str)
+    assert isinstance(pr_review["repository"], list)
     assert isinstance(pr_review["job_workflow_ref"], str)
 
     snapshot = _payload(_role("docs-router-snapshot"))["bound_claims"]
@@ -196,9 +209,26 @@ def test_other_flow_roles_keep_scalar_repository_and_workflow_claims():
     assert isinstance(snapshot["job_workflow_ref"], str)
 
 
-def test_other_flow_roles_keep_the_single_base_audience():
-    for name in ("github-agent-pr-review", "docs-router-snapshot"):
-        assert _payload(_role(name))["bound_audiences"] == [AUDIENCE]
+def test_other_flow_roles_keep_their_configured_audiences():
+    assert _payload(_role("github-agent-pr-review"))["bound_audiences"] == [
+        AUDIENCE,
+        "https://github.com/jpe-ansible",
+    ]
+    assert _payload(_role("docs-router-snapshot"))["bound_audiences"] == [AUDIENCE]
+
+
+def test_pr_review_accepts_both_repository_owners():
+    bound_claims = _payload(_role("github-agent-pr-review"))["bound_claims"]
+    workflow = "JacobPEvans/.github-ai/.github/workflows/cc-pr-review-responder.yml@refs/tags/v1"
+    for repository in (
+        "dryvist/ansible-proxmox-ai",
+        "jpe-ansible/ansible-homelab-ai",
+    ):
+        assert _accepts(bound_claims, {
+            "repository": repository,
+            "job_workflow_ref": workflow,
+            "event_name": "pull_request_review",
+        })
 
 
 def test_live_claim_comparison_is_idempotent_for_scalar_and_list_roles():

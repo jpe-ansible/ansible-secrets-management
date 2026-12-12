@@ -200,9 +200,11 @@
 - name: Reconcile the uicheck OIDC role
   vars:
     ansible_become: "{{ openbao_cli_become }}"
-    _uicheck_role_claims:
-      job_workflow_ref: "{{ openbao_uicheck_job_workflow_ref }}"
-      repository_owner: "{{ openbao_uicheck_repository_owner }}"
+    _uicheck_role_claims: >-
+      {{ {'job_workflow_ref': openbao_uicheck_job_workflow_ref,
+          'repository_owner': openbao_uicheck_repository_owner} }}
+    _uicheck_role_audiences: >-
+      {{ [openbao_github_oidc_audience] + openbao_uicheck_extra_audiences }}
     _uicheck_role_live: >-
       {{ (openbao_github_oidc_uicheck_role_current.stdout | default('{}') | from_json).data
          | default({}, true) }}
@@ -216,7 +218,7 @@
     stdin: >-
       {{ {'role_type': 'jwt',
             'user_claim': 'job_workflow_ref',
-            'bound_audiences': [openbao_github_oidc_audience],
+            'bound_audiences': _uicheck_role_audiences,
             'bound_claims': _uicheck_role_claims,
             'bound_claims_type': 'string',
             'token_policies': openbao_uicheck_policy_name,
@@ -235,7 +237,7 @@
     - >-
       (openbao_github_oidc_uicheck_role_current.rc | default(1)) != 0
       or (_uicheck_role_live.bound_audiences | default([]))
-         != [openbao_github_oidc_audience]
+         != _uicheck_role_audiences
       or (_uicheck_role_live.bound_claims | default({}, true))
          != _uicheck_role_claims
       or (_uicheck_role_live.bound_claims_type | default(''))
