@@ -122,7 +122,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
     })
     assert api_reads == [f"github-configured/token/{name}" for name in expected_names] + [
         f"github-configured/token/{item['name']}" for item in variable_sets
-    ]
+    ] + ["int/data/llm-router/openhands/ro"]
     for name in (
         "jacobpevans-org-secrets", "jacobpevans-ai-org-secrets", "jpe-nix-org-secrets",
         "jacobpevans-ai-org-variables",
