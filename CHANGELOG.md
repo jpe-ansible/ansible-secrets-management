@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.181.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.180.0...v0.181.0) (2026-12-12)
+
+
+### Features
+
+* **openbao:** accept the new owners of moved repositories ([#1106](https://github.com/jpe-ansible/ansible-secrets-management/issues/1106)) ([03ff9fd](https://github.com/jpe-ansible/ansible-secrets-management/commit/03ff9fd7f51979e6d62e9b31d4a03f30bbe6758b))
+
 ## [0.180.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.179.0...v0.180.0) (2026-12-12)
 
 
