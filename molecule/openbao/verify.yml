@@ -22,6 +22,7 @@
       - tofu-proxmox
       - tofu-proxmox-aws-infra
       - tofu-proxmox-servarr-config
+      - tf-proxmox-logging
 
   tasks:
     - name: Verify the binary, user, data dir, config, env file, and systemd unit
