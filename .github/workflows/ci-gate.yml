@@ -182,13 +182,13 @@ jobs:
   # The full pytest suite runs in its own job so each job stays inside the
   # pull-request timeout policy.
   pytest:
-    name: Role pytest suite (${{ matrix.shard }}/2)
+    name: Role pytest suite (${{ matrix.shard }}/3)
     needs: changes
     if: ${{ needs.changes.outputs.tiny != 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 5 || 10 }}
     permissions:
@@ -237,21 +237,21 @@ jobs:
           ANSIBLE_GALAXY_SERVER_TIMEOUT: "60"
 
       - name: Install Nix
-        uses: DeterminateSystems/determinate-nix-action@d807decd753207f0fad037e6bef17ded35c92b04 # v3
+        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
 
       - name: Run the pytest shard
         env:
           PYTEST_SHARD: ${{ matrix.shard }}
         run: |
-          # Every other test module by sorted path; the count check proves both shards together cover tests/ exactly.
+          # Every third test module by sorted path; the count check proves the shards cover tests/ exactly.
           mapfile -t files < <(find tests -type f \( -name 'test_*.py' -o -name '*_test.py' \) | LC_ALL=C sort)
           mine=(); other=()
           for i in "${!files[@]}"; do
-            if (( i % 2 == PYTEST_SHARD - 1 )); then mine+=("${files[i]}"); else other+=("${files[i]}"); fi
+            if (( i % 3 == PYTEST_SHARD - 1 )); then mine+=("${files[i]}"); else other+=("${files[i]}"); fi
           done
           count() { python3 -m pytest --collect-only -q "$@" | grep -c '::'; }
           all=$(count tests/); a=$(count "${mine[@]}"); b=$(count "${other[@]}")
-          echo "shard ${PYTEST_SHARD}/2: ${a} tests, other shard ${b}, unsharded ${all}"
+          echo "shard ${PYTEST_SHARD}/3: ${a} tests, other shards ${b}, unsharded ${all}"
           test $((a + b)) -eq "${all}"
           nix shell --inputs-from . nixpkgs#openbao --command python3 -m pytest -q -n auto "${mine[@]}"
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.182.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.181.0...v0.182.0) (2026-12-12)
+
+
+### Features
+
+* **openbao:** add the tf-proxmox-logging Terrakube workspace role ([#1110](https://github.com/jpe-ansible/ansible-secrets-management/issues/1110)) ([5f99469](https://github.com/jpe-ansible/ansible-secrets-management/commit/5f994692a56926cf3e48ff5d6ffb03e76014277e))
+
 ## [0.181.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.180.0...v0.181.0) (2026-12-12)
 
 

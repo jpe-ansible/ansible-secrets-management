@@ -85,6 +85,11 @@ openbao_terrakube_workspaces:
     # ssh-client-ca/config/ca: read-only (api_read) access to the SSH-CA
     # public key.
     api_read: [ssh-client-ca/config/ca]
+  # One state unit per guest tier: the guests of that tier only, no shared
+  # resources and no public ingress, so it reads the hypervisor and
+  # object-store credentials and nothing else.
+  - name: tf-proxmox-logging
+    kv_read: [infrastructure/proxmox, platform/object-storage]
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox]
   - name: tofu-proxmox-servarr-config
@@ -381,12 +386,14 @@ openbao_approle_audit_approle_name: approle-audit
 openbao_config_write_policy_name: config-write
 # Terrakube workspaces whose JWT role also carries config-write. The webhook
 # producer and consumer use path-scoped config grants instead; the org-secrets
-# workspace has no config access. slack-apps has read-only grants.
+# workspace has no config access. slack-apps has read-only grants. The
+# per-tier Proxmox state units (tf-proxmox-*) write nothing to OpenBao.
 openbao_config_write_terrakube_workspaces: >-
   {{ openbao_terrakube_workspaces
      | rejectattr('name', 'equalto', openbao_terrakube_org_secrets_workspace_name)
      | rejectattr('name', 'equalto', 'tofu-github')
      | rejectattr('name', 'equalto', 'slack-apps')
+     | rejectattr('name', 'match', '^tf-proxmox-')
      | rejectattr('name', 'equalto', openbao_terrakube_aws_workspace | default('', true))
      | map(attribute='name') | list }}
 # ai-public: the fabric-brain runtime domain (secret/ai/public/*, field
