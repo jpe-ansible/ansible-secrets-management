@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.180.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.179.0...v0.180.0) (2026-12-12)
+
+
+### Features
+
+* **openbao:** seed the Hermes YouTrack clerk keys on the int mount ([#1103](https://github.com/jpe-ansible/ansible-secrets-management/issues/1103)) ([a0d5f82](https://github.com/jpe-ansible/ansible-secrets-management/commit/a0d5f822c113afe66fd525e2bc0d926592209f8c))
+
 ## [0.179.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.178.0...v0.179.0) (2026-12-11)
 
 
