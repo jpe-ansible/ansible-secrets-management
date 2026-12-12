@@ -56,11 +56,16 @@ def test_uicheck_accepts_the_workflow_under_either_owner():
         assert _accepts(bound_claims, {"job_workflow_ref": ref, "repository_owner": owner})
 
 
-def test_uicheck_refuses_an_unlisted_owner():
+def test_uicheck_refuses_an_unlisted_owner_calling_an_allowed_workflow():
+    bound_claims = _payload()["bound_claims"]
+    assert not _accepts(bound_claims, {"job_workflow_ref": NEW_REF, "repository_owner": "someone-else"})
+
+
+def test_uicheck_refuses_an_unlisted_workflow_from_an_allowed_owner():
     bound_claims = _payload()["bound_claims"]
     assert not _accepts(bound_claims, {
         "job_workflow_ref": f"someone-else/ai-workflows-testing/{WORKFLOW}",
-        "repository_owner": "someone-else",
+        "repository_owner": "JacobPEvans-ai",
     })
 
 
