@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.184.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.183.1...v0.184.0) (2026-12-12)
+
+
+### Features
+
+* **openbao:** accept the renamed AI consumer for the eval status token set ([#1118](https://github.com/jpe-ansible/ansible-secrets-management/issues/1118)) ([b6b166b](https://github.com/jpe-ansible/ansible-secrets-management/commit/b6b166b5fd75c84a62e3df54245b72d75b6673c8))
+
 ## [0.183.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.183.0...v0.183.1) (2026-12-12)
 
 
