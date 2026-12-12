@@ -134,6 +134,7 @@ def test_rendered_policy_writes_exclude_issuer_and_plane_policies(rendered_defau
         path for path, _body in _stanzas(reconcile)
         if path.startswith("sys/policies/acl/")
     ]
+    assert "sys/policies/acl/terrakube-tf-cloudflare-ingress" not in policy_paths
     assert all("*" not in path and "+" not in path for path in policy_paths)
 
     # Mutation check: putting flow-lock back in the writable policy set must

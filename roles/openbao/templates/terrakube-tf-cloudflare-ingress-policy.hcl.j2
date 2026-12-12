@@ -1,0 +1,8 @@
+{{ ansible_managed | comment }}
+path "{{ openbao_ingress_critical_mount }}/data/{{ openbao_ingress_public_ingress_rw_path }}" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_ingress_critical_mount }}/data/cloudflare/tunnel-connector/*" {
+  capabilities = ["create", "update"]
+}
