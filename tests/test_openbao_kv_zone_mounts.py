@@ -201,11 +201,16 @@ def test_existing_root_mount_is_declared_and_excluded_from_broad_policies(
 
     assert INGRESS in _render_value(values, values["openbao_kv_isolated_mounts"])
 
-    # No policy template other than the guard refers to the ingress mount, by
-    # variable or by name.
+    # Only the guard and scoped ingress policies refer to the isolated mount.
     for template in sorted(TEMPLATES.glob("*.hcl.j2")):
-        if template.name == "ai-admin-guard-policy.hcl.j2" or template.name.startswith("ingress-ns-"):
-            # These policy templates render only inside the ingress namespace.
+        if (
+            template.name in {
+                "ai-admin-guard-policy.hcl.j2",
+                "terrakube-tf-cloudflare-ingress-policy.hcl.j2",
+            }
+            or template.name.startswith("ingress-ns-")
+        ):
+            # These templates own the permitted grants on the isolated mount.
             continue
         source = template.read_text(encoding="utf-8")
         assert "openbao_ingress_critical_mount" not in source, template.name
