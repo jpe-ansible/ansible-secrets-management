@@ -9,7 +9,7 @@ from _agent_app_logins import agent_tier_values
 from test_openbao_hermes_agent_roster import PEPPER_MOUNT_INPUTS
 
 GOLDEN = ROOT / "tests" / "fixtures" / "agent-read-policies"
-AGENTS = ("pepper", "donna")
+AGENTS = ("pepper", "donna", "jarvis")
 
 
 @pytest.fixture
@@ -25,7 +25,10 @@ def agent_policy_defaults(monkeypatch):
     values.update(agent_tier_values())
     values.update(
         ansible_managed="test fixture",
-        openbao_platform_env={"OPENBAO_PEPPER_SECRET_ID_CIDR": "pepper-fixture-cidr"},
+        openbao_platform_env={
+            "OPENBAO_PEPPER_SECRET_ID_CIDR": "pepper-fixture-cidr",
+            "OPENBAO_JARVIS_SECRET_ID_CIDR": "jarvis-fixture-cidr",
+        },
         llm_router_key_catalog_facts={"openbao_router_key_catalog": {}},
     )
     return values

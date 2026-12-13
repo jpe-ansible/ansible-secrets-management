@@ -35,6 +35,7 @@ SCENARIO_CIDRS = {
     "both_cidrs_platform": {
         "OPENBAO_PEPPER_SECRET_ID_CIDR": "pepper-fixture-cidr",
         "OPENBAO_HERMES_PRIVATE_AGENT_SECRET_ID_CIDR": "private-fixture-cidr",
+        "OPENBAO_JARVIS_SECRET_ID_CIDR": "jarvis-fixture-cidr",
     },
     "no_cidrs": {},
 }
@@ -48,6 +49,7 @@ ROSTER_IDENTITY_VARS = {
     ),
     "pepper": ("openbao_pepper_policy_name", "openbao_pepper_approle_name", "pepper"),
     "donna": ("openbao_ai_donna_policy_name", "openbao_ai_donna_approle_name", "ai-donna"),
+    "jarvis": ("openbao_jarvis_policy_name", "openbao_jarvis_approle_name", "jarvis"),
 }
 
 PEPPER_MOUNT_INPUTS = (
@@ -67,6 +69,7 @@ def pin_roster_env(monkeypatch):
     for name in (
         "OPENBAO_HERMES_PRIVATE_AGENT_SECRET_ID_CIDR",
         "OPENBAO_PEPPER_SECRET_ID_CIDR",
+        "OPENBAO_JARVIS_SECRET_ID_CIDR",
         "OPENBAO_DIFY_AGENT_CIDR",
         "OPENBAO_SANDBOX_AGENT_CIDRS",
         "OPENBAO_AI_RUNNER_SECRET_ID_CIDR",
@@ -127,7 +130,9 @@ def test_roster_agents_render_the_develop_golden(scenario):
         entries = [policy for policy in policies if policy["name"] == policy_name]
         assert entries == facts["policy_entry"]
         assert entries, facts
-        assert _render(TEMPLATES / entries[0]["template"], values) == facts["policy_body"]
+        assert _render(TEMPLATES / entries[0]["template"], dict(values, item=entries[0])) == (
+            facts["policy_body"]
+        )
 
         assert [role for role in approles if role["name"] == approle_name] == facts["approle_entry"]
         assert cli_parameters.get(approle_name) == facts["cli_parameters"]
@@ -138,12 +143,14 @@ def test_roster_agents_render_the_develop_golden(scenario):
         guest_var = {
             "hermes-private-agent": "openbao_hermes_private_agent_approles",
             "pepper": "openbao_pepper_approles",
+            "jarvis": "openbao_jarvis_approles",
         }.get(golden_key)
         if guest_var is not None:
             assert _render_value(values, "{{ %s }}" % guest_var) == facts["approles_list"]
         cidr_var = {
             "hermes-private-agent": "openbao_hermes_private_agent_secret_id_cidr",
             "pepper": "openbao_pepper_secret_id_cidr",
+            "jarvis": "openbao_jarvis_secret_id_cidr",
         }.get(golden_key)
         if cidr_var is not None:
             assert _render_value(values, "{{ %s }}" % cidr_var) == facts["cidr_value"]
@@ -168,7 +175,9 @@ def test_every_roster_entry_declares_a_complete_identity():
         assert _render_value(values, "{{ %s }}" % approle_var) == entry["approle_name"]
 
         policy = next(policy for policy in policies if policy["name"] == entry["policy_name"])
-        stanzas = dict(_stanzas(_render(TEMPLATES / policy["template"], values)))
+        stanzas = dict(
+            _stanzas(_render(TEMPLATES / policy["template"], dict(values, item=policy)))
+        )
         for kv_path in entry["kv_read_paths"]:
             assert kv_mount + "/data/" + kv_path in stanzas, key
 
@@ -193,7 +202,7 @@ def test_a_new_roster_entry_drives_the_derived_identity_facts():
     values["openbao_hermes_agent_roster"]["jarvis"] = {
         "policy_name": "jarvis",
         "approle_name": "jarvis",
-        "policy_template": "pepper-policy.hcl.j2",
+        "policy_template": "agent-read-policy.hcl.j2",
         "trust_class": "trusted-agent-read",
         "secret_id_ttl": "{{ openbao_rotated_domain_secret_id_ttl }}",
         "secret_id_cidr_env_key": "OPENBAO_JARVIS_SECRET_ID_CIDR",
