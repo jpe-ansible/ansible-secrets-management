@@ -15,6 +15,8 @@ row of the `agent_callers_app_logins` list that `agent_callers` publishes, so a 
 change here. The `authelia` role seeds its service secrets through the shared
 `dryvist.homelab.openbao_secrets` role from the same collection.
 
+Internal CA trust anchors live on the isolated `int-cert` KV v2 mount, with one exact-leaf reader policy per consumer.
+
 ```sh
 ansible-galaxy install -r requirements.yml --force
 ```

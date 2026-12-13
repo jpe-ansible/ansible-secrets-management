@@ -66,7 +66,7 @@ def _no_global_read_mounts():
     return {
         mount["path"] for mount in _mount_entries()
         if mount.get("global_read", True) is False
-    } | {_defaults()["openbao_ingress_critical_mount"]}
+    } | {_defaults()["openbao_ingress_critical_mount"], _defaults()["openbao_int_cert_mount"]}
 
 
 def _task_dicts(value):
@@ -215,10 +215,11 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
     )
     assert _no_global_read_mounts() == {
         "ext-slack", "ext-media", "ext-ai", "ext-critical", "ext-dns", "admin",
-        "ext-critical-ingress",
+        "ext-critical-ingress", "int-cert",
     }
     assert {"int", "ext-saas", "ext-notify", "state"} <= covered
     assert "ext-media" not in covered
+    assert "int-cert" not in covered
 
 
 def test_actuating_credential_leaves_are_denied_only_for_ai_global_read():
