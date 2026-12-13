@@ -49,6 +49,11 @@ def _templar(values):
 
 @pytest.fixture
 def rendered_defaults(monkeypatch, request):
+    return render_defaults(monkeypatch, getattr(request, "param", {"agents": {}}))
+
+
+def render_defaults(monkeypatch, tofu_data):
+    """Render the role defaults once; fixtures choose how often to call it."""
     for key, value in {
         "OPENBAO_TERRAKUBE_NETWORK_WORKSPACE": "fixture-network",
         "OPENBAO_TERRAKUBE_AWS_WORKSPACE": "fixture-aws",
@@ -63,7 +68,7 @@ def rendered_defaults(monkeypatch, request):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
     values.update(agent_tier_values())
     values.update(
-        tofu_data=getattr(request, "param", {"agents": {}}),
+        tofu_data=tofu_data,
         ansible_managed="Ansible managed",
         llm_router_key_catalog_facts={"openbao_router_key_catalog": {}},
         openbao_management_cidrs="192.0.2.0/24",
