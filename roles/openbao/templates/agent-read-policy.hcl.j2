@@ -1,3 +1,6 @@
+{% if _agent_read_policy is not defined %}
+{% set _agent_read_policy = openbao_agent_read_policies[item.name] %}
+{% endif %}
 {{ ansible_managed | comment }}
 {% for _comment in _agent_read_policy.header_comments | default([]) %}
 # {{ _comment }}

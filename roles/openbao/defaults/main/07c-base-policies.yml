@@ -205,6 +205,8 @@ openbao_base_policies_static:
     template: "{{ openbao_hermes_agent_roster['hermes-private-agent'].policy_template }}"
   - name: "{{ openbao_pepper_policy_name }}"
     template: "{{ openbao_hermes_agent_roster.pepper.policy_template }}"
+  - name: "{{ openbao_jarvis_policy_name }}"
+    template: "{{ openbao_hermes_agent_roster.jarvis.policy_template }}"
   - name: "{{ openbao_llm_router_write_policy_name }}"
     template: llm-router-write-policy.hcl.j2
   - name: "{{ openbao_ai_donna_policy_name }}"

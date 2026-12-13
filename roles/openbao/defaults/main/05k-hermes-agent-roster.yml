@@ -1,7 +1,7 @@
 ---
 # The Hermes agent roster: one entry per Hermes agent identity (the private
-# Hermes guest, Pepper, Donna). Every roster-derived identity fact below is
-# projected from this map, so the per-agent literals in 05c/07g/08a/08b/08d
+# Hermes guest, Pepper, Donna, and Jarvis). Roster-derived identity facts are
+# projected from this map, so per-agent literals in 05c/07g/08a/08b/08d
 # read from here instead of restating the value.
 #
 # What a roster entry declares (all values copied from the per-agent
@@ -55,6 +55,15 @@ openbao_hermes_agent_roster:
     secret_id_num_uses: 0
     kv_read_paths:
       - ai/donna
+  jarvis:
+    policy_name: jarvis
+    approle_name: jarvis
+    policy_template: agent-read-policy.hcl.j2
+    trust_class: trusted-agent-read
+    secret_id_ttl: "{{ openbao_rotated_domain_secret_id_ttl }}"
+    secret_id_cidr_env_key: OPENBAO_JARVIS_SECRET_ID_CIDR
+    kv_read_paths:
+      - apps/jarvis
 
 # The guest source-address bind keys, in roster order. 08b concatenates these
 # ahead of the non-agent platform binds.

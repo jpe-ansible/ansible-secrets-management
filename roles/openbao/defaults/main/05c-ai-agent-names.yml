@@ -10,6 +10,8 @@ openbao_hermes_private_agent_approle_name: >-
   {{ openbao_hermes_agent_roster['hermes-private-agent'].approle_name }}
 openbao_pepper_policy_name: "{{ openbao_hermes_agent_roster.pepper.policy_name }}"
 openbao_pepper_approle_name: "{{ openbao_hermes_agent_roster.pepper.approle_name }}"
+openbao_jarvis_policy_name: "{{ openbao_hermes_agent_roster.jarvis.policy_name }}"
+openbao_jarvis_approle_name: "{{ openbao_hermes_agent_roster.jarvis.approle_name }}"
 # The auth role name is distinct from the private Hermes domain's env prefix;
 # consumers read the donna domain's pair (OPENBAO_APPROLE_DONNA_*).
 openbao_approle_env_prefix_overrides:
