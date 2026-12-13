@@ -6,25 +6,15 @@ from ansible.errors import AnsibleError
 
 from openbao_reconcile_bounds_helpers import DEFAULTS, ROOT, TEMPLATES, _render
 from _agent_app_logins import agent_tier_values
-
+from test_openbao_hermes_agent_roster import PEPPER_MOUNT_INPUTS
 
 GOLDEN = ROOT / "tests" / "fixtures" / "agent-read-policies"
 AGENTS = ("pepper", "donna")
-PEPPER_ENV_INPUTS = (
-    "OPENBAO_GITHUB_PEPPER_APP_ID",
-    "OPENBAO_GITHUB_PEPPER_APP_PRIVATE_KEY",
-    "OPENBAO_GITHUB_PEPPER_REPOSITORY",
-    "OPENBAO_GITHUB_PEPPER_REPOSITORIES",
-    "OPENBAO_GITHUB_OPENHANDS_APP_ID",
-    "OPENBAO_GITHUB_OPENHANDS_APP_PRIVATE_KEY",
-    "OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS",
-    "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS",
-)
 
 
 @pytest.fixture
 def agent_policy_defaults(monkeypatch):
-    for name in PEPPER_ENV_INPUTS:
+    for name in PEPPER_MOUNT_INPUTS:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("OPENBAO_TERRAKUBE_NETWORK_WORKSPACE", "fixture-network")
     monkeypatch.setenv("OPENBAO_TERRAKUBE_AWS_WORKSPACE", "fixture-aws")
