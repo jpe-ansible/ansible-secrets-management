@@ -1,0 +1,9 @@
+{{ ansible_managed | comment }}
+# A reader can inspect exactly one internal CA leaf and its KV-v2 metadata.
+path "{{ openbao_int_cert_mount }}/data/{{ item.path }}" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_int_cert_mount }}/metadata/{{ item.path }}" {
+  capabilities = ["read"]
+}

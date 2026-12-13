@@ -1,0 +1,7 @@
+---
+# Dedicated KV v2 store for internal service trust anchors.
+openbao_int_cert_mount: int-cert
+# The Proxmox cluster CA leaf stores its certificate in field ca_pem.
+openbao_int_cert_proxmox_cluster_ca_path: proxmox/cluster/ro
+# Each entry names one consumer policy and exactly one int-cert leaf path (`name`, `path`).
+openbao_int_cert_readers: []
