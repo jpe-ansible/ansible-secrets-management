@@ -1,13 +1,22 @@
 """The int-cert mount and reader policies stay isolated to exact CA leaves."""
 
+import pytest
+
 from openbao_reconcile_bounds_helpers import (
     TEMPLATES,
     _capabilities,
     _render,
     _render_value,
     _stanzas,
-    rendered_defaults,
+    render_defaults,
 )
+
+
+@pytest.fixture(scope="module")
+def rendered_defaults():
+    """One render of the role defaults shared by every test in this module."""
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        yield render_defaults(monkeypatch, {"agents": {}})
 
 def test_int_cert_mount_is_isolated_from_shared_kv_mounts(rendered_defaults):
     values, _approles, _policies = rendered_defaults
