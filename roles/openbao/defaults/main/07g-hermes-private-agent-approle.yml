@@ -4,15 +4,26 @@ openbao_hermes_guest_agent_approle_defaults:
   token_ttl: "{{ openbao_approle_token_ttl }}"
   token_max_ttl: "{{ openbao_approle_token_max_ttl }}"
   manage_secret_id: false
+# One guest-bound AppRole per roster entry that declares a source-address
+# bind key (05k-hermes-agent-roster.yml), dormant while that bind is unset —
+# the same add-if-bound shape each agent declared on its own before the roster.
+openbao_hermes_agent_guest_approles: >-
+  {%- set _entries = [] -%}
+  {%- for _agent in openbao_hermes_agent_roster | dict2items
+      if _agent.value.secret_id_cidr_env_key is defined -%}
+  {%- set _cidr = openbao_platform_bind_cidrs[_agent.value.secret_id_cidr_env_key] -%}
+  {%- if _cidr | length > 0 -%}
+  {%- set _ = _entries.append(openbao_hermes_guest_agent_approle_defaults | combine({
+        'name': _agent.value.approle_name,
+        'policy': _agent.value.policy_name,
+        'secret_id_bound_cidrs': _cidr})) -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {{ _entries }}
+# Each agent's splice point keeps its pre-roster position in openbao_base_approles.
 openbao_hermes_private_agent_approles: >-
-  {{ ([openbao_hermes_guest_agent_approle_defaults | combine({
-        'name': openbao_hermes_private_agent_approle_name,
-        'policy': openbao_hermes_private_agent_policy_name,
-        'secret_id_bound_cidrs': openbao_hermes_private_agent_secret_id_cidr})]
-     if openbao_hermes_private_agent_secret_id_cidr | length > 0 else []) }}
+  {{ openbao_hermes_agent_guest_approles
+     | selectattr('name', 'equalto', openbao_hermes_private_agent_approle_name) | list }}
 openbao_pepper_approles: >-
-  {{ ([openbao_hermes_guest_agent_approle_defaults | combine({
-        'name': openbao_pepper_approle_name,
-        'policy': openbao_pepper_policy_name,
-        'secret_id_bound_cidrs': openbao_pepper_secret_id_cidr})]
-     if openbao_pepper_secret_id_cidr | length > 0 else []) }}
+  {{ openbao_hermes_agent_guest_approles
+     | selectattr('name', 'equalto', openbao_pepper_approle_name) | list }}

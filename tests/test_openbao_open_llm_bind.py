@@ -62,14 +62,26 @@ DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main" / "05c-terrakube-and
 
 BIND_DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main" / "08b-cidr-and-unlock.yml"
 
+ROSTER_DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main" / "05k-hermes-agent-roster.yml"
+
 
 def openhands_bind(platform_env):
     raw = yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))["openbao_openhands_secret_id_cidr"]
     binds = yaml.safe_load(BIND_DEFAULTS.read_text(encoding="utf-8"))
+    roster = yaml.safe_load(ROSTER_DEFAULTS.read_text(encoding="utf-8"))
     templar = Templar(loader=DataLoader())
+    # The bind keys lead with the roster's guest binds (08b), so resolve the
+    # derived list before the bind map renders against it.
+    templar.available_variables = {
+        "openbao_hermes_agent_cidr_env_keys": trust_as_template(
+            roster["openbao_hermes_agent_cidr_env_keys"]
+        ),
+        "openbao_hermes_agent_roster": roster["openbao_hermes_agent_roster"],
+    }
+    bind_keys = templar.template(trust_as_template(binds["openbao_platform_bind_keys"]))
     templar.available_variables = {
         "openbao_platform_env": platform_env,
-        "openbao_platform_bind_keys": binds["openbao_platform_bind_keys"],
+        "openbao_platform_bind_keys": bind_keys,
         "openbao_platform_bind_cidrs": trust_as_template(binds["openbao_platform_bind_cidrs"]),
     }
     return templar.template(trust_as_template(raw)).strip()

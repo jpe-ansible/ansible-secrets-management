@@ -121,9 +121,6 @@ openbao_approle_secret_id_ttl_overrides_base:
   claude-code-router-key: "{{ openbao_rotated_domain_secret_id_ttl }}"
   bao-elevate-client: "{{ openbao_rotated_domain_secret_id_ttl }}"
   hermes: "{{ openbao_rotated_domain_secret_id_ttl }}"
-  hermes-private-agent: "{{ openbao_rotated_domain_secret_id_ttl }}"
-  pepper: "{{ openbao_rotated_domain_secret_id_ttl }}"
-  ai-donna: "{{ openbao_rotated_domain_secret_id_ttl }}"
   open-llm: "{{ openbao_rotated_domain_secret_id_ttl }}"
   ci-resolver: "{{ openbao_rotated_domain_secret_id_ttl }}"
   git-mirror: "{{ openbao_rotated_domain_secret_id_ttl }}"
@@ -149,6 +146,7 @@ openbao_approle_secret_id_ttl_overrides_base:
   ai-sessions-backup: "0s"
 openbao_approle_secret_id_ttl_overrides: >-
   {{ openbao_approle_secret_id_ttl_overrides_base
+     | combine(openbao_hermes_agent_secret_id_ttl_overrides)
      | combine({openbao_agentgateway_openhands_mint_approle_name:
                openbao_rotated_domain_secret_id_ttl}
               if openbao_agentgateway_openhands_mint_secret_id_cidr | length > 0 else {})
