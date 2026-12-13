@@ -42,6 +42,7 @@
       bao_elevate_trusted: x
       youtrack: x
       vikunja: x
+      nautobot: x
       leantime: x
     # The YouTrack redirect URI names the Hub auth module id read from the store.
     bao_apps_secrets:
@@ -260,6 +261,23 @@
           {{ (_authelia_raw.content | b64decode | from_yaml)
              ['identity_providers']['oidc']['clients']
              | selectattr('client_id', 'eq', 'litellm') | first }}
+
+    - name: Assert the Nautobot confidential client includes group scope
+      ansible.builtin.assert:
+        that:
+          - _nautobot_client.client_name == 'Nautobot'
+          - _nautobot_client.public == false
+          - _nautobot_client.redirect_uris == [authelia_oidc_nautobot_redirect_uri]
+          - "'groups' in _nautobot_client.scopes"
+          - _nautobot_client.token_endpoint_auth_method == 'client_secret_basic'
+        fail_msg: >-
+          the Nautobot OIDC client is missing or malformed in the rendered
+          configuration (got {{ _nautobot_client | default('ABSENT') }})
+      vars:
+        _nautobot_client: >-
+          {{ (_authelia_raw.content | b64decode | from_yaml)
+             ['identity_providers']['oidc']['clients']
+             | selectattr('client_id', 'eq', 'nautobot') | first }}
 
     - name: Authelia access-control verification PASSED
       ansible.builtin.debug:

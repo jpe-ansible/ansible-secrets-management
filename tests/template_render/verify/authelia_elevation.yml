@@ -33,6 +33,7 @@
       bao_elevate_policy_sync: x
       youtrack: x
       vikunja: x
+      nautobot: x
       leantime: x
     # The YouTrack redirect URI names the Hub auth module id read from the store.
     bao_apps_secrets:
