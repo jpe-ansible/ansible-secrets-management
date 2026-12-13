@@ -1,0 +1,31 @@
+---
+# Shared policy inputs for Hermes agents that read their own secret paths.
+openbao_agent_read_policies:
+  pepper:
+    agent_name: pepper
+    read_paths:
+      - path: "secrets-external/data/slack/pepper/rw"
+        capabilities: [read]
+      - path: "secrets-external/metadata/slack/pepper/rw"
+        capabilities: [read]
+      - path: "{{ openbao_kv_mount }}/data/apps/pepper"
+        capabilities: [read]
+    extra_stanzas:
+      - path: "{{ openbao_github_pepper_mount }}/token/{{ openbao_github_pepper_read_set_name }}"
+        capabilities: [create, update]
+  donna:
+    agent_name: donna
+    header_comments:
+      - "OpenBao policy for the ai-donna AppRole — the Donna AI agent's dedicated,"
+      - "least-privilege reader. Read-only on EXACTLY its own secret; nothing else"
+      - "in the ai subtree or any other domain. Mirrors the hermes AppRole's"
+      - "isolation (see hermes-policy.hcl.j2) so the two agents share no credential."
+    read_paths:
+      - path: "{{ openbao_kv_mount }}/data/ai/donna"
+        capabilities: [read]
+      - path: "{{ openbao_kv_mount }}/metadata/ai/donna"
+        capabilities: [read, list]
+      - path: "secrets-external/data/slack/donna/rw"
+        capabilities: [read]
+      - path: "secrets-external/metadata/slack/donna/rw"
+        capabilities: [read]

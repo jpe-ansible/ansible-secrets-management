@@ -1,0 +1,32 @@
+{{ ansible_managed | comment }}
+{% for _comment in _agent_read_policy.header_comments | default([]) %}
+# {{ _comment }}
+{% endfor %}
+{% for _stanza in _agent_read_policy.extra_stanzas | default([]) %}
+path "{{ _stanza.path }}" {
+  capabilities = {{ _stanza.capabilities | to_json }}
+}
+{% endfor %}
+{% if _agent_read_policy.extra_stanzas | default([]) %}
+
+{% endif %}
+{% for _stanza in _agent_read_policy.read_paths %}
+path "{{ _stanza.path }}" {
+  capabilities = {{ _stanza.capabilities | to_json }}
+}
+{% endfor %}
+{% set _slack_app = (
+  openbao_oauthapp_slack_apps
+  | selectattr('name', 'equalto', _agent_read_policy.agent_name)
+  | first
+  | mandatory('agent-read-policy: no matching OAuthapp Slack app is declared')
+) %}
+{% if _slack_app %}
+
+# {{ _agent_read_policy.agent_name }} Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
+{% for _kind in _slack_app.tokens %}
+path "{{ openbao_oauthapp_mount }}/creds/slack-{{ _agent_read_policy.agent_name }}-{{ _kind }}" {
+  capabilities = ["read"]
+}
+{% endfor %}
+{% endif %}
