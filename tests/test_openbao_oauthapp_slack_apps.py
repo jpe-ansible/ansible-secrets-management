@@ -18,19 +18,18 @@ DEFAULTS = ROOT / "roles/openbao/defaults/main/04-oauth-engine.yml"
 TASKS = ROOT / "roles/openbao/tasks/init/06-oauth-engine.yml"
 TEMPLATES = ROOT / "roles/openbao/templates"
 
-# Policy templates that still grant a stored Slack runtime token in KV. Each
+# Policy sources that still grant a stored Slack runtime token in KV. Each
 # entry leaves this set when its consumers read OAuthapp and its KV leaf is
 # deleted. Nothing may be added.
 TRANSITIONAL_KV_TOKEN_GRANTS = {
-    "ai-donna-policy.hcl.j2",
+    "05k-agent-read-policies.yml",
     "apps-policy.hcl.j2",
     "herdr-hail-policy.hcl.j2",
-    "pepper-policy.hcl.j2",
     "slack-approvals-policy.hcl.j2",
     "slack-ops-policy.hcl.j2",
 }
 KV_TOKEN_GRANT = re.compile(
-    r'path "secrets-external/(?:data|metadata)/'
+    r'path\s*:?\s*"secrets-external/(?:data|metadata)/'
     r'(?:slack/[a-z0-9-]+/(?:rw|ro)|platform/(?:slack-ops|slack-approvals|herdr-hail))"'
 )
 CONSUMERS = {
@@ -110,9 +109,10 @@ def test_each_consumer_policy_reads_its_app_credentials_from_oauthapp():
 
 
 def test_no_new_policy_grants_a_stored_slack_token():
+    sources = [*TEMPLATES.glob("*.hcl.j2"), *POLICY_DEFAULTS.glob("*.yml")]
     granting = {
         path.name
-        for path in TEMPLATES.glob("*.hcl.j2")
+        for path in sources
         if KV_TOKEN_GRANT.search(path.read_text(encoding="utf-8"))
     }
     assert granting <= TRANSITIONAL_KV_TOKEN_GRANTS, sorted(granting - TRANSITIONAL_KV_TOKEN_GRANTS)
