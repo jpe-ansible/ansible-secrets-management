@@ -3,15 +3,19 @@
 # narrow single-purpose writers they share a shape with.
 openbao_hermes_policy_name: hermes
 openbao_hermes_approle_name: hermes
-openbao_hermes_private_agent_policy_name: hermes-private-agent
-openbao_hermes_private_agent_approle_name: hermes-private-agent
-openbao_pepper_policy_name: pepper
-openbao_pepper_approle_name: "{{ openbao_pepper_policy_name }}"
-# The auth role name is distinct from the private Hermes domain's env prefix.
+# The Hermes agent names project from the roster (05k-hermes-agent-roster.yml).
+openbao_hermes_private_agent_policy_name: >-
+  {{ openbao_hermes_agent_roster['hermes-private-agent'].policy_name }}
+openbao_hermes_private_agent_approle_name: >-
+  {{ openbao_hermes_agent_roster['hermes-private-agent'].approle_name }}
+openbao_pepper_policy_name: "{{ openbao_hermes_agent_roster.pepper.policy_name }}"
+openbao_pepper_approle_name: "{{ openbao_hermes_agent_roster.pepper.approle_name }}"
+# The auth role name is distinct from the private Hermes domain's env prefix;
+# consumers read the donna domain's pair (OPENBAO_APPROLE_DONNA_*).
 openbao_approle_env_prefix_overrides:
-  hermes-private-agent: hermes-private
-  # Consumers read the donna domain's pair (OPENBAO_APPROLE_DONNA_*).
-  ai-donna: donna
+  hermes-private-agent: >-
+    {{ openbao_hermes_agent_roster['hermes-private-agent'].env_prefix }}
+  ai-donna: "{{ openbao_hermes_agent_roster.donna.env_prefix }}"
 # Router virtual keys for the Hermes operating profiles. Shared reader for
 # now (one AppRole, seven leaves); a per-profile split is a later follow-up.
 # One secret/apps/<name> leaf each, read only — see
@@ -33,5 +37,5 @@ openbao_llm_router_write_policy_name: llm-router-write
 openbao_llm_router_write_approle_name: llm-router-write
 # ai-donna: a second Hermes agent's dedicated, least-privilege reader — its own
 # isolated credential domain (secret/ai/donna), sharing nothing with hermes.
-openbao_ai_donna_policy_name: ai-donna
-openbao_ai_donna_approle_name: ai-donna
+openbao_ai_donna_policy_name: "{{ openbao_hermes_agent_roster.donna.policy_name }}"
+openbao_ai_donna_approle_name: "{{ openbao_hermes_agent_roster.donna.approle_name }}"

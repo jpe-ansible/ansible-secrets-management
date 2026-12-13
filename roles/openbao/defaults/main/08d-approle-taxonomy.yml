@@ -17,7 +17,6 @@ openbao_approle_class_map: >-
     'ai-elevated': 'trusted-agent-read',
     'ai-runner': 'service-runtime',
     'ai-sessions-backup': 'service-runtime',
-    'ai-donna': 'trusted-agent-read',
     'agent-ssh-sign': 'trusted-agent-write',
     'agent-workstation': 'trusted-agent-read',
     'ansible-converge': 'converge-automation',
@@ -61,8 +60,6 @@ openbao_approle_class_map: >-
     'claude-code-router-key': 'service-runtime',
     'claude-code-router-key-workstation': 'service-runtime',
     'hermes': 'trusted-agent-read',
-    'hermes-private-agent': 'trusted-agent-read',
-    'pepper': 'trusted-agent-read',
     'hermes-private': 'trusted-agent-write',
     'hermes-public': 'trusted-agent-write',
     'hermes-write': 'trusted-agent-write',
@@ -123,6 +120,9 @@ openbao_approle_class_map: >-
     'vikunja': 'service-runtime',
     'vikunja-mcp': 'service-runtime'
   } -%}
+  {%- for _agent in openbao_hermes_agent_roster | dict2items -%}
+  {%- set _ = _classes.update({_agent.value.approle_name: _agent.value.trust_class}) -%}
+  {%- endfor -%}
   {%- set _ = _classes.update({openbao_hatchet_killtest_approle_name: 'converge-automation'}) -%}
   {%- for role in openbao_ai_apply_approles + openbao_window_service_approles -%}
   {%- set _ = _classes.update({role.name: 'operator-admin'}) -%}
