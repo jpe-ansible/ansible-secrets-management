@@ -43,6 +43,8 @@ openbao_hermes_private_agent_secret_id_cidr: >-
   {{ openbao_platform_bind_cidrs[openbao_hermes_agent_roster['hermes-private-agent'].secret_id_cidr_env_key] }}
 openbao_pepper_secret_id_cidr: >-
   {{ openbao_platform_bind_cidrs[openbao_hermes_agent_roster.pepper.secret_id_cidr_env_key] }}
+openbao_jarvis_secret_id_cidr: >-
+  {{ openbao_platform_bind_cidrs[openbao_hermes_agent_roster.jarvis.secret_id_cidr_env_key] }}
 openbao_dify_agent_cidrs: >-
   {{ openbao_platform_bind_cidrs['OPENBAO_DIFY_AGENT_CIDR'] }}
 # Escape hatch for a first bootstrap, where no CIDR is known yet. Only a true

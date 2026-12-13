@@ -95,6 +95,8 @@ openbao_oauthapp_slack_apps:
     tokens: [bot, app]
   - name: pepper
     tokens: [bot, app]
+  - name: jarvis
+    tokens: [bot, app]
   - name: herdr-hail
     tokens: [bot, app]
 

@@ -29,3 +29,13 @@ openbao_agent_read_policies:
         capabilities: [read]
       - path: "secrets-external/metadata/slack/donna/rw"
         capabilities: [read]
+  jarvis:
+    agent_name: jarvis
+    read_paths:
+      # Homebox has no read-only role; only Homebox read tools are exposed to Jarvis.
+      - path: "{{ openbao_kv_mount }}/data/apps/jarvis"
+        capabilities: [read]
+      - path: "secrets-external/data/slack/jarvis/rw"
+        capabilities: [read]
+      - path: "secrets-external/metadata/slack/jarvis/rw"
+        capabilities: [read]

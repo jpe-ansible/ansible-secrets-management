@@ -37,6 +37,7 @@ CONSUMERS = {
     "slack-approvals-policy.hcl.j2": "openbao-approvals",
     "ai-donna-policy.hcl.j2": "donna",
     "pepper-policy.hcl.j2": "pepper",
+    "agent-read-policy.hcl.j2": "jarvis",
     "herdr-hail-policy.hcl.j2": "herdr-hail",
     "agent-workstation-policy.hcl.j2": "claude-reader",
 }
@@ -102,7 +103,10 @@ def test_each_consumer_policy_reads_its_app_credentials_from_oauthapp():
     policy_defaults = _policy_defaults()
     for template, app in CONSUMERS.items():
         assert app in declared
-        rendered = _render(POLICY_TEMPLATES / template, policy_defaults)
+        context = dict(policy_defaults)
+        if template == "agent-read-policy.hcl.j2":
+            context["item"] = {"name": app}
+        rendered = _render(POLICY_TEMPLATES / template, context)
         for kind in declared[app]["tokens"]:
             credential_path = f'{oauth["openbao_oauthapp_mount"]}/creds/slack-{app}-{kind}'
             assert f'path "{credential_path}"' in rendered, template

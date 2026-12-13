@@ -216,6 +216,24 @@ def test_pepper_router_key_is_in_the_reconcile_seed_set():
     ) == "apps/pepper"
 
 
+def test_jarvis_router_and_api_server_keys_are_declared_in_its_bucket():
+    assert DEFAULTS_DATA["openbao_generated_app_secrets"]["jarvis"] == [
+        "jarvis_llm_router_key",
+        "jarvis_api_server_key",
+    ]
+    assert "jarvis" in _read_apps({})
+    assert 'path "secret/data/apps/jarvis"' in _render_apps_policy({})
+    assert _render(
+        PATH_DEFAULTS_DATA["openbao_seed_app_path"],
+        {
+            "openbao_generated_app_secret_paths": PATH_DEFAULTS_DATA[
+                "openbao_generated_app_secret_paths"
+            ],
+            "openbao_seed_app": "jarvis",
+        },
+    ) == "apps/jarvis"
+
+
 def test_youtrack_clerk_seed_uses_int_leaf_without_moving_other_hermes_apps():
     zone_mounts = PATH_DEFAULTS_DATA["openbao_generated_app_secret_zone_mounts"]
     mounts = _render(
