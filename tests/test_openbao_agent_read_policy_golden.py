@@ -2,6 +2,7 @@
 
 import pytest
 import yaml
+from ansible.errors import AnsibleError
 
 from openbao_reconcile_bounds_helpers import DEFAULTS, ROOT, TEMPLATES, _render
 from _agent_app_logins import agent_tier_values
@@ -49,3 +50,23 @@ def test_agent_read_policy_matches_golden(agent, agent_policy_defaults):
     )
 
     assert rendered.encode("utf-8") == (GOLDEN / f"{agent}.hcl").read_bytes()
+
+
+def test_agent_read_policy_requires_a_matching_slack_app(agent_policy_defaults):
+    agent = "pepper"
+    policy = agent_policy_defaults["openbao_agent_read_policies"][agent]
+    values = dict(agent_policy_defaults)
+    values["openbao_oauthapp_slack_apps"] = [
+        app
+        for app in values["openbao_oauthapp_slack_apps"]
+        if app["name"] != agent
+    ]
+
+    with pytest.raises(
+        AnsibleError,
+        match="agent-read-policy: no matching OAuthapp Slack app is declared",
+    ):
+        _render(
+            TEMPLATES / "agent-read-policy.hcl.j2",
+            dict(values, _agent_read_policy=policy),
+        )
