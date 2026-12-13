@@ -1,3 +1,2 @@
-{# The shared template uses selectattr('name', 'equalto', 'pepper') and /creds/slack-pepper-{{ _kind }}. #}
 {%- set _agent_read_policy = openbao_agent_read_policies['pepper'] -%}
 {%- include 'agent-read-policy.hcl.j2' -%}

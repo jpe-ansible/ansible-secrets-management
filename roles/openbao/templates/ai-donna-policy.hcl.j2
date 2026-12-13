@@ -1,3 +1,2 @@
-{# The shared template uses selectattr('name', 'equalto', 'donna') and /creds/slack-donna-{{ _kind }}. #}
 {%- set _agent_read_policy = openbao_agent_read_policies['donna'] -%}
 {%- include 'agent-read-policy.hcl.j2' -%}

@@ -5,6 +5,13 @@ import re
 
 import yaml
 
+from _agent_app_logins import agent_tier_values
+from openbao_reconcile_bounds_helpers import (
+    DEFAULTS as POLICY_DEFAULTS,
+    TEMPLATES as POLICY_TEMPLATES,
+    _render,
+)
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles/openbao/defaults/main/04-oauth-engine.yml"
@@ -38,6 +45,19 @@ CONSUMERS = {
 
 def _defaults():
     return yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))
+
+
+def _policy_defaults():
+    values = {}
+    for path in sorted(POLICY_DEFAULTS.glob("*.yml")):
+        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values.update(agent_tier_values())
+    values.update(
+        ansible_managed="test fixture",
+        openbao_platform_env={"OPENBAO_PEPPER_SECRET_ID_CIDR": "pepper-fixture-cidr"},
+        llm_router_key_catalog_facts={"openbao_router_key_catalog": {}},
+    )
+    return values
 
 
 def test_one_hour_refresh_is_the_standard():
@@ -78,12 +98,15 @@ def test_converge_checks_each_credential_against_the_standard():
 
 
 def test_each_consumer_policy_reads_its_app_credentials_from_oauthapp():
-    declared = {app["name"] for app in _defaults()["openbao_oauthapp_slack_apps"]}
+    oauth = _defaults()
+    declared = {app["name"]: app for app in oauth["openbao_oauthapp_slack_apps"]}
+    policy_defaults = _policy_defaults()
     for template, app in CONSUMERS.items():
         assert app in declared
-        text = (TEMPLATES / template).read_text(encoding="utf-8")
-        assert f"selectattr('name', 'equalto', '{app}')" in text, template
-        assert f"/creds/slack-{app}-{{{{ _kind }}}}" in text, template
+        rendered = _render(POLICY_TEMPLATES / template, policy_defaults)
+        for kind in declared[app]["tokens"]:
+            credential_path = f'{oauth["openbao_oauthapp_mount"]}/creds/slack-{app}-{kind}'
+            assert f'path "{credential_path}"' in rendered, template
 
 
 def test_no_new_policy_grants_a_stored_slack_token():
