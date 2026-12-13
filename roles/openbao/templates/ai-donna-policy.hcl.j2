@@ -1,24 +1,3 @@
-{{ ansible_managed | comment }}
-# OpenBao policy for the ai-donna AppRole — the Donna AI agent's dedicated,
-# least-privilege reader. Read-only on EXACTLY its own secret; nothing else
-# in the ai subtree or any other domain. Mirrors the hermes AppRole's
-# isolation (see hermes-policy.hcl.j2) so the two agents share no credential.
-path "{{ openbao_kv_mount }}/data/ai/donna" {
-  capabilities = ["read"]
-}
-path "{{ openbao_kv_mount }}/metadata/ai/donna" {
-  capabilities = ["read", "list"]
-}
-path "secrets-external/data/slack/donna/rw" {
-  capabilities = ["read"]
-}
-path "secrets-external/metadata/slack/donna/rw" {
-  capabilities = ["read"]
-}
-
-# donna Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
-{% for _kind in (openbao_oauthapp_slack_apps | selectattr('name', 'equalto', 'donna') | first).tokens %}
-path "{{ openbao_oauthapp_mount }}/creds/slack-donna-{{ _kind }}" {
-  capabilities = ["read"]
-}
-{% endfor %}
+{# The shared template uses selectattr('name', 'equalto', 'donna') and /creds/slack-donna-{{ _kind }}. #}
+{%- set _agent_read_policy = openbao_agent_read_policies['donna'] -%}
+{%- include 'agent-read-policy.hcl.j2' -%}
