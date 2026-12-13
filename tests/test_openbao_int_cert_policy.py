@@ -19,7 +19,7 @@ def test_int_cert_mount_is_isolated_from_shared_kv_mounts(rendered_defaults):
     assert mount not in {item["path"] for item in shared_mounts}
 
 
-def test_empty_reader_list_renders_no_int_cert_policy_text(rendered_defaults):
+def test_empty_readers_add_no_int_cert_reader_policy(rendered_defaults):
     values, _approles, _policies = rendered_defaults
     assert values["openbao_int_cert_readers"] == []
 
@@ -38,10 +38,23 @@ def test_empty_reader_list_renders_no_int_cert_policy_text(rendered_defaults):
         policy["template"] != "int-cert-reader-policy.hcl.j2"
         for policy in base_policies
     )
+    policy_template_sources = {
+        template.relative_to(TEMPLATES).as_posix(): template.read_text(encoding="utf-8")
+        for template in TEMPLATES.rglob("*.j2")
+    }
+    mount_referencing_templates = {
+        name
+        for name, source in policy_template_sources.items()
+        if "openbao_int_cert_mount" in source or "int-cert/" in source
+    }
+    assert mount_referencing_templates == {
+        "ai-admin-guard-policy.hcl.j2",
+        "ai-admin-policy.hcl.j2",
+        "int-cert-reader-policy.hcl.j2",
+    }
 
     broad_templates = (
         "global-read-all-policy-block.j2",
-        "ai-admin-policy.hcl.j2",
         "openbao-reconcile-policy.hcl.j2",
         "secret-age-audit-policy.hcl.j2",
     )
@@ -73,3 +86,30 @@ def test_reader_policy_grants_exactly_the_declared_data_and_metadata_leaf(render
     }
     assert "*" not in rendered
     assert "+" not in rendered
+
+
+def test_admin_policy_grants_only_the_declared_int_cert_writer_leaf(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    mount = values["openbao_int_cert_mount"]
+    leaf = values["openbao_int_cert_proxmox_cluster_ca_path"]
+    rendered = _render(TEMPLATES / "ai-admin-policy.hcl.j2", values)
+
+    assert {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered)
+        if path.startswith(f"{mount}/")
+    } == {
+        f"{mount}/data/{leaf}": ["create", "read", "update", "patch"],
+        f"{mount}/metadata/{leaf}": ["read"],
+    }
+
+
+def test_admin_guard_denies_int_cert_mount_configuration_only(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    mount = values["openbao_int_cert_mount"]
+    rendered = _render(TEMPLATES / "ai-admin-guard-policy.hcl.j2", values)
+    stanzas = dict(_stanzas(rendered))
+
+    assert _capabilities(stanzas[f"sys/mounts/{mount}"]) == ["deny"]
+    assert _capabilities(stanzas[f"sys/mounts/{mount}/*"]) == ["deny"]
+    assert not any(path.startswith(f"{mount}/") for path in stanzas)
