@@ -14,6 +14,10 @@ path "{{ openbao_kv_mount }}/data/ai/mcp/zammad" {
 path "{{ openbao_kv_mount }}/data/ai/mcp/vikunja" {
   capabilities = ["read"]
 }
+# Splunk MCP token and URL for workstation sessions.
+path "{{ openbao_kv_mount }}/data/ai/mcp/splunk" {
+  capabilities = ["read"]
+}
 # YouTrack service API token for agent use.
 path "{{ openbao_kv_mount }}/data/ai/youtrack" {
   capabilities = ["read"]
