@@ -214,11 +214,12 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
         for mount in excluded
     )
     assert _no_global_read_mounts() == {
-        "ext-slack", "ext-media", "ext-ai", "ext-critical", "ext-dns", "admin",
-        "ext-critical-ingress", "int-cert",
+        "ext-slack", "ext-media", "ext-smarthome", "ext-ai", "ext-critical",
+        "ext-dns", "admin", "ext-critical-ingress", "int-cert",
     }
     assert {"int", "ext-saas", "ext-notify", "state"} <= covered
     assert "ext-media" not in covered
+    assert "ext-smarthome" not in covered
     assert "int-cert" not in covered
 
 
