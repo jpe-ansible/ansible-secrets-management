@@ -65,6 +65,7 @@
     - aws
     - azure
     - oauth
+    - splunk
     - github
     - openbao_github_mounts
     - openbao_ssh_ca
@@ -167,6 +168,16 @@
     - oauth
   when:
     - not (openbao_bounded_rbac_mode | default(false) | bool)
+    - openbao_select | default({}) | length == 0
+
+- name: Register and configure the Splunk secrets engine
+  ansible.builtin.import_tasks: init/06b-splunk-engine.yml
+  tags:
+    - openbao_engines
+    - splunk
+  when:
+    - not (openbao_bounded_rbac_mode | default(false) | bool)
+    - openbao_splunk_engine_enabled | bool
     - openbao_select | default({}) | length == 0
 
 - name: Configure the SSH CA and its signing roles

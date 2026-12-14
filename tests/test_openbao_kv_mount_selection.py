@@ -243,6 +243,7 @@ def test_other_mount_listing_readers_remain_skipped_for_kv_mount_selection():
         "init/05-github-engine.yml",
         "init/05b-github-app-mount.yml",
         "init/06-oauth-engine.yml",
+        "init/06b-splunk-engine.yml",
         "init/07b-etcd-pki-engine.yml",
     }
     for target in reader_imports:
