@@ -21,6 +21,12 @@ openbao_terrakube_network_workspace: >-
 openbao_terrakube_aws_workspace: >-
   {{ lookup('env', 'OPENBAO_TERRAKUBE_AWS_WORKSPACE')
      | default(undef('OPENBAO_TERRAKUBE_AWS_WORKSPACE is empty'), true) }}
+# Orgs that opt in with config/orgs/<org>/private-overrides.yml in tofu-github
+# and read their own private-overrides-<org> document.
+openbao_tofu_github_private_override_orgs:
+  - jpe-ai-agents
+  - jpe-private
+  - jpe-splunk
 openbao_terrakube_workspaces:
   - name: iac-platform
     # apps/authelia: the deploy script needs the plaintext semaphore /
@@ -38,13 +44,11 @@ openbao_terrakube_workspaces:
     # App's installed permissions as its ceiling.
     github_mint: [dryvist-full-automation]
     github_admin_raw: true
-    # An org that opts in with config/orgs/<org>/private-overrides.yml reads
-    # its own private-overrides-<org> document; list each opted-in org here.
-    kv_read:
-      - infrastructure/tofu-github/private-overrides
-      - infrastructure/tofu-github/private-overrides-jpe-ai-agents
-      - infrastructure/tofu-github/private-overrides-jpe-private
-      - infrastructure/tofu-github/private-overrides-jpe-splunk
+    # The shared document plus each opted-in org's own document.
+    kv_read: >-
+      {{ ['infrastructure/tofu-github/private-overrides']
+         + (openbao_tofu_github_private_override_orgs
+            | map('regex_replace', '^', 'infrastructure/tofu-github/private-overrides-') | list) }}
     kv_read_external: ["{{ openbao_hermes_webhook_kv_path }}"]
     kv_read_config: ["{{ openbao_hermes_webhook_kv_path }}"]
   - name: "{{ openbao_terrakube_org_secrets_workspace_name }}"
