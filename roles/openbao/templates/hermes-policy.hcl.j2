@@ -60,6 +60,14 @@ path "{{ openbao_kv_mount }}/metadata/apps/{{ app }}" {
 }
 {% endfor %}
 
+# Exact internal YouTrack API-token data leaf for the clerk profile. Metadata
+# listing is not needed.
+{% set _youtrack_clerk_secret_path = openbao_hermes_youtrack_clerk_credential.path
+   | dryvist.homelab.secret_path(form='data') %}
+path "{{ _youtrack_clerk_secret_path }}" {
+  capabilities = ["read"]
+}
+
 # Exact external Slack bot-token leaves for Hermes-owned integrations.
 {% for leaf in openbao_hermes_ext_slack_leaves | default([]) %}
 path "ext-slack/data/{{ leaf }}" {
