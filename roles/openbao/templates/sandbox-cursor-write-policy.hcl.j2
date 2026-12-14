@@ -11,3 +11,11 @@ path "ext-ai/data/cursor/main/rw" {
 path "{{ openbao_github_agents_mount }}/token/public-write" {
   capabilities = ["create", "update"]
 }
+
+{% for permission_set in openbao_github_agents_owner_permission_sets %}
+{% if permission_set.name.startswith('public-write-') %}
+path "{{ openbao_github_agents_mount }}/token/{{ permission_set.name }}" {
+  capabilities = ["create", "update"]
+}
+{% endif %}
+{% endfor %}

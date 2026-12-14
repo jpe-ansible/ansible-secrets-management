@@ -3,14 +3,14 @@
 # The dispatcher reads its internal bucket, the exact external Z.ai leaf, and
 # the role IDs for the sandbox roles; mints raw tokens with caller-selected
 # org and repository selectors and one of two exact permission maps, and mints
-# from the named public-write set; and issues wrapped SecretIDs for the roles.
+# from the public-write sets; and issues wrapped SecretIDs for the roles.
 #
 #   * read secret/apps/open-llm and secrets-external/ai/saas/zai;
 #   * read the role IDs for the sandbox roles;
 #   * mint from the raw endpoint with optional org_name and required
 #     repositories, restricted to the two exact permission maps the dispatcher sends;
 #     installation_id and repository_ids are denied;
-#   * mint using the named public-write permission set;
+#   * mint using the unsuffixed and configured owner-specific public-write sets;
 #   * issue wrapped SecretIDs for the sandbox roles.
 #
 # No KV write, no other secret path, and no other GitHub mount.
@@ -60,6 +60,14 @@ path "{{ openbao_github_agents_mount }}/token/public-write" {
   capabilities = ["create", "update"]
 }
 {% endif %}
+
+{% for permission_set in openbao_github_agents_owner_permission_sets %}
+{% if permission_set.name.startswith('public-write-') %}
+path "{{ openbao_github_agents_mount }}/token/{{ permission_set.name }}" {
+  capabilities = ["create", "update"]
+}
+{% endif %}
+{% endfor %}
 
 path "auth/approle/role/{{ openbao_sandbox_agent_read_approle_name }}/role-id" {
   capabilities = ["read"]

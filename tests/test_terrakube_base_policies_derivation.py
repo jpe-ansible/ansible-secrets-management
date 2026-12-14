@@ -12,6 +12,7 @@ Renders the REAL derivation expression from the real defaults file against the
 REAL openbao_terrakube_workspaces list, never a reimplementation of either.
 """
 
+import json
 from pathlib import Path
 import unittest
 
@@ -108,6 +109,26 @@ def test_slack_apps_is_not_in_config_write_workspaces(rendered_defaults):
     assert "slack-apps" not in config_write_workspaces
 
 
+def test_tf_cloudflare_is_not_in_config_write_workspaces(rendered_defaults):
+    values, _, _ = rendered_defaults
+    assert "tf-cloudflare" not in _render_value(
+        values, values["openbao_config_write_terrakube_workspaces"]
+    )
+
+
+def test_tf_cloudflare_jwt_role_has_exactly_its_two_policies(rendered_defaults):
+    values, _, policies = rendered_defaults
+    workspace = next(p["workspace"] for p in policies
+                     if p["name"] == "terrakube-tf-cloudflare")
+    role = json.loads(_render(
+        TEMPLATES / "terrakube-workspace-jwt-role.json.j2",
+        dict(values, terrakube_workspace=workspace),
+    ))
+    assert role["policies"] == [
+        "terrakube-tf-cloudflare", "terrakube-tf-cloudflare-ingress"
+    ]
+
+
 def test_slack_apps_policy_has_only_read_grants_and_token_self_access(rendered_defaults):
     values, _, policies = rendered_defaults
     policy = next(policy for policy in policies if policy["name"] == "terrakube-slack-apps")
@@ -122,6 +143,33 @@ def test_slack_apps_policy_has_only_read_grants_and_token_self_access(rendered_d
         "auth/token/revoke-self": ["update"],
         "config/data/slack/apps": ["read"],
         "secrets-external/data/slack/workspace/config": ["read"],
+    }
+
+
+def test_tf_cloudflare_workspace_attaches_exact_ingress_policy(rendered_defaults):
+    values, _, policies = rendered_defaults
+    workspace = next(
+        policy["workspace"] for policy in policies
+        if policy["name"] == "terrakube-tf-cloudflare"
+    )
+    assert workspace["additional_policies"] == ["terrakube-tf-cloudflare-ingress"]
+
+    ingress_policy = next(
+        policy for policy in policies
+        if policy["name"] == "terrakube-tf-cloudflare-ingress"
+    )
+    rendered_policy = _render(
+        TEMPLATES / ingress_policy["template"], dict(values, item=ingress_policy)
+    )
+    stanzas = {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered_policy)
+    }
+    assert stanzas == {
+        "ext-critical-ingress/data/cloudflare/public-ingress/rw": ["read"],
+        "ext-critical-ingress/data/cloudflare/tunnel-connector/*": [
+            "create", "update"
+        ],
     }
 
 

@@ -1,4 +1,4 @@
-"""Agents mount policies do not allow installation IDs or owner-specific token sets."""
+"""Agents mount policies do not allow installation pins or unapproved token sets."""
 
 from pathlib import Path
 import re
@@ -12,7 +12,13 @@ GITHUB_MOUNT_DEFAULTS = ROOT / "roles/openbao/defaults/main/03b-github-app-mount
 IDENTITY_DEFAULTS = ROOT / "roles/openbao/defaults/main/05l-dify-agent-identities.yml"
 AGENTS_MOUNT = "github-agents"
 IDENTITIES = yaml.safe_load(IDENTITY_DEFAULTS.read_text(encoding="utf-8"))
-ALLOWED_NAMED_SETS = {"public-read", "public-write"} | {
+AGENT_DEFAULTS = yaml.safe_load(GITHUB_MOUNT_DEFAULTS.read_text(encoding="utf-8"))
+OWNER_SET_NAMES = {
+    f"public-{tier}-{owner.lower()}"
+    for owner in AGENT_DEFAULTS["openbao_github_agents_owner_names"]
+    for tier in ("read", "write")
+}
+ALLOWED_NAMED_SETS = {"public-read", "public-write"} | OWNER_SET_NAMES | {
     value
     for name, value in IDENTITIES.items()
     if name.startswith("openbao_dify_agent_")
@@ -43,7 +49,10 @@ def _render_policy(path):
         ansible_managed="",
         openbao_kv_mount="secret",
         openbao_github_agents_mount=AGENTS_MOUNT,
-        openbao_github_agents_installation_id="4242",
+        openbao_github_agents_installation_id="",
+        openbao_github_agents_owner_permission_sets=[
+            {"name": name} for name in sorted(OWNER_SET_NAMES)
+        ],
         openbao_github_agents_raw_mint_permissions=RAW_MINT_PERMISSIONS,
         openbao_sandbox_agent_read_approle_name="sandbox-agent-read",
         openbao_sandbox_agent_write_approle_name="sandbox-agent-write",
@@ -57,7 +66,7 @@ def _render_policy(path):
     )
 
 
-def test_agents_mount_policies_have_no_installation_pin_or_owner_token_sets():
+def test_agents_mount_policies_have_no_installation_pin_or_unapproved_token_sets():
     templates = _agents_policy_templates()
     assert templates, "no policy templates reference openbao_github_agents_mount"
     failures = []

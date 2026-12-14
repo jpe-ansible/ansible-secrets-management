@@ -44,11 +44,35 @@
     label: "{{ item.name }}"
   when: gm.mount == openbao_github_hermes_mount
 
+- name: "Report GitHub agents owners without installation IDs on mount {{ gm.mount }}"
+  ansible.builtin.debug:
+    msg: >-
+      Skipping github-agents sets for {{ item.key }} because platform env key
+      OPENBAO_GITHUB_AGENTS_{{ item.key | upper | replace('-', '_') }}_INSTALLATION_ID
+      is absent or empty.
+  loop: "{{ openbao_github_agents_owner_installation_ids | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when:
+    - gm.mount == openbao_github_agents_mount
+    - item.value | string | trim | length == 0
+  no_log: false
+
 - name: "Assert the sandbox sets are public-only and narrowly permissioned on mount {{ gm.mount }}"
   ansible.builtin.assert:
     that:
       - item.permissions == openbao_github_agents_set_permissions[item.name]
-      - item.public_repos_of == 'dryvist'
+      - item.public_repos_of is defined
+      - item.public_repos_of in openbao_github_agents_owner_installation_ids
+      - >-
+        item.public_repos_of == 'dryvist'
+        or item.name in [
+          'public-read-' ~ (item.public_repos_of | lower),
+          'public-write-' ~ (item.public_repos_of | lower)
+        ]
+      - >-
+        item.installation_id | string
+        == openbao_github_agents_owner_installation_ids[item.public_repos_of] | string
       - item.private_repos_of is not defined
       - (item.repositories | default([]) | length) == 0
     fail_msg: >-
