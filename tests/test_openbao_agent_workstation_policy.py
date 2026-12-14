@@ -26,6 +26,7 @@ READS = (
     "secret/data/ai/mcp",
     "secret/data/ai/mcp/zammad",
     "secret/data/ai/mcp/vikunja",
+    "secret/data/ai/mcp/splunk",
     "secret/data/ai/youtrack",
     "secret/data/ai/dify/agent-apps/test-app",
 )
@@ -106,6 +107,7 @@ def test_rendered_agent_workstation_policy_contains_only_its_exact_reads():
         ("secret/data/ai/mcp", '["read"]'),
         ("secret/data/ai/mcp/zammad", '["read"]'),
         ("secret/data/ai/mcp/vikunja", '["read"]'),
+        ("secret/data/ai/mcp/splunk", '["read"]'),
         ("secret/data/ai/youtrack", '["read"]'),
         ("secret/data/ai/dify/agent-mcp/vikunja-clerk", '["read"]'),
         ("secret/data/ai/dify/agent-apps/*", '["read"]'),
