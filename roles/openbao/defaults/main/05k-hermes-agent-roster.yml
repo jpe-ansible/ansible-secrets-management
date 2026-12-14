@@ -22,8 +22,10 @@
 #                          agent's own policy reads (the policy templates)
 #   zone_read_paths        the exact leaves under the KV zone mounts the
 #                          agent's own policy reads (agent-read-policy.hcl.j2);
-#                          each entry names the zone mount and the leaf's
-#                          <service>/<instance>/<access> path under it
+#                          each entry declares mount (a non-admin zone),
+#                          service, instance (default main), and access
+#                          (ro|rw|self); service and instance match
+#                          ^[a-z0-9][a-z0-9-]*$, and the path is derived
 #
 # The 07b splice position, the 07c policy row, the generated router-key leaf
 # (01c) and the Slack app row (04) remain per-agent declarations: the base
@@ -69,9 +71,9 @@ openbao_hermes_agent_roster:
     kv_read_paths:
       - apps/jarvis
     zone_read_paths:
-      - {mount: int, path: nautobot/main/ro}
-      - {mount: int, path: homebox/main/ro}
-      - {mount: ext-smarthome, path: bambu/main/rw}
+      - {mount: int, service: nautobot, access: ro}
+      - {mount: int, service: homebox, access: ro}
+      - {mount: ext-smarthome, service: bambu, access: rw}
 
 # The guest source-address bind keys, in roster order. 08b concatenates these
 # ahead of the non-agent platform binds.
