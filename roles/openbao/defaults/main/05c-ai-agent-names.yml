@@ -30,6 +30,9 @@ openbao_hermes_router_key_apps:
   - hermes-tracker-reporter
   - hermes-vikunja-pm
   - hermes-zammad-ops
+# Exact external Slack KV-v2 leaves read by the Hermes agent.
+openbao_hermes_ext_slack_leaves:
+  - youtrack-clerk/main/rw
 openbao_hermes_write_policy_name: hermes-write
 openbao_hermes_write_approle_name: hermes-write
 # llm-router-write: single-purpose writer for the llm-router Redis credential
