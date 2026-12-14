@@ -65,6 +65,10 @@ openbao_kv_zone_mounts:
   # read-all policies; consumers read their exact leaves.
   - path: ext-media
     global_read: false
+  # Smart-home vendor account credentials. Kept out of the read-all
+  # policies; consumers read their exact leaves.
+  - path: ext-smarthome
+    global_read: false
   - path: ext-ai
     global_read: false
   - path: ext-critical
