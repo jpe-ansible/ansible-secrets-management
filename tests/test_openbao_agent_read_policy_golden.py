@@ -63,3 +63,39 @@ def test_agent_read_policy_requires_a_matching_slack_app(agent_policy_defaults):
             TEMPLATES / "agent-read-policy.hcl.j2",
             dict(values, _agent_read_policy=policy),
         )
+
+
+@pytest.mark.parametrize(
+    ("zone_leaf", "match"),
+    [
+        (
+            {"mount": "undeclared", "path": "nautobot/main/ro"},
+            "must be a declared non-admin zone mount",
+        ),
+        (
+            {"mount": "admin", "path": "nautobot/main/ro"},
+            "must be a declared non-admin zone mount",
+        ),
+        (
+            {"mount": "int", "path": "nautobot/ro"},
+            "path must be <service>/<instance>/<access>",
+        ),
+    ],
+)
+def test_agent_read_policy_rejects_invalid_zone_read_paths(
+    agent_policy_defaults, zone_leaf, match
+):
+    agent = "jarvis"
+    policy = agent_policy_defaults["openbao_agent_read_policies"][agent]
+    values = dict(agent_policy_defaults)
+    values["openbao_hermes_agent_roster"] = dict(values["openbao_hermes_agent_roster"])
+    values["openbao_hermes_agent_roster"][agent] = dict(
+        values["openbao_hermes_agent_roster"][agent],
+        zone_read_paths=[zone_leaf],
+    )
+
+    with pytest.raises(AnsibleError, match=match):
+        _render(
+            TEMPLATES / "agent-read-policy.hcl.j2",
+            dict(values, _agent_read_policy=policy),
+        )

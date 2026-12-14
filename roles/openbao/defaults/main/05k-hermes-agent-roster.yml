@@ -20,6 +20,10 @@
 #                          openbao_approle_secret_id_num_uses default (07b row)
 #   kv_read_paths          the exact leaves under the shared KV mount the
 #                          agent's own policy reads (the policy templates)
+#   zone_read_paths        the exact leaves under the KV zone mounts the
+#                          agent's own policy reads (agent-read-policy.hcl.j2);
+#                          each entry names the zone mount and the leaf's
+#                          <service>/<instance>/<access> path under it
 #
 # The 07b splice position, the 07c policy row, the generated router-key leaf
 # (01c) and the Slack app row (04) remain per-agent declarations: the base
@@ -64,6 +68,9 @@ openbao_hermes_agent_roster:
     secret_id_cidr_env_key: OPENBAO_JARVIS_SECRET_ID_CIDR
     kv_read_paths:
       - apps/jarvis
+    zone_read_paths:
+      - {mount: int, path: nautobot/main/ro}
+      - {mount: int, path: homebox/main/ro}
 
 # The guest source-address bind keys, in roster order. 08b concatenates these
 # ahead of the non-agent platform binds.

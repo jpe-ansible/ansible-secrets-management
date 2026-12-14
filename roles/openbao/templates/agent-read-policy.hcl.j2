@@ -18,6 +18,52 @@ path "{{ _stanza.path }}" {
   capabilities = {{ _stanza.capabilities | to_json }}
 }
 {% endfor %}
+{# Exact leaves under the KV zone mounts, from the agent's roster entry
+   (05k-hermes-agent-roster.yml). Validated at render time: the mount must be
+   a declared zone mount and never admin, and the leaf must be an exact
+   <service>/<instance>/<access> path under it — no wildcards. #}
+{% set _roster_agent = openbao_hermes_agent_roster.get(_agent_read_policy.agent_name, {}) %}
+{% set _zone_read_paths = _roster_agent.zone_read_paths | default([]) %}
+{% set _zone_mount_paths = openbao_kv_zone_mounts | map(attribute='path') | list %}
+{% for _zone_leaf in _zone_read_paths %}
+{% if _zone_leaf.mount is not string or _zone_leaf.mount not in _zone_mount_paths or _zone_leaf.mount == 'admin' %}
+{{
+  undef(
+    hint='agent-read-policy: ' ~ _agent_read_policy.agent_name
+         ~ ' zone_read_paths mount must be a declared non-admin zone mount, got '
+         ~ (_zone_leaf.mount | string)
+  ) | mandatory(
+    'agent-read-policy: ' ~ _agent_read_policy.agent_name
+    ~ ' zone_read_paths mount must be a declared non-admin zone mount, got '
+    ~ (_zone_leaf.mount | string)
+  )
+}}
+{% endif %}
+{% set _leaf_segments = _zone_leaf.path.split('/') if _zone_leaf.path is string else [] %}
+{% if _leaf_segments | length != 3
+      or '*' in _zone_leaf.path
+      or '+' in _zone_leaf.path
+      or '' in _leaf_segments
+      or _leaf_segments[2] not in ['ro', 'rw', 'self'] %}
+{{
+  undef(
+    hint='agent-read-policy: ' ~ _agent_read_policy.agent_name
+         ~ ' zone_read_paths path must be <service>/<instance>/<access> with access ro|rw|self, got '
+         ~ (_zone_leaf.path | string)
+  ) | mandatory(
+    'agent-read-policy: ' ~ _agent_read_policy.agent_name
+    ~ ' zone_read_paths path must be <service>/<instance>/<access> with access ro|rw|self, got '
+    ~ (_zone_leaf.path | string)
+  )
+}}
+{% endif %}
+path "{{ _zone_leaf.mount ~ '/data/' ~ _zone_leaf.path }}" {
+  capabilities = ["read"]
+}
+path "{{ _zone_leaf.mount ~ '/metadata/' ~ _zone_leaf.path }}" {
+  capabilities = ["read"]
+}
+{% endfor %}
 {% set _slack_app = (
   openbao_oauthapp_slack_apps
   | selectattr('name', 'equalto', _agent_read_policy.agent_name)
