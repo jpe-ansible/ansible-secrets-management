@@ -28,6 +28,20 @@ tags, selective runs, restart order, and first-run behavior.
 
 Org-secrets and org-variables sets find installations by org name; adding an org to these sets requires one catalog entry.
 
+## Secret layout and key names
+
+Zone secrets use `<mount>/<service>/<instance>/<access>`, with access one of
+`ro`, `rw`, or `management`. The `management` access level is admin-only and
+is never granted to agents. Agent roster grants declare `mount`, `service`,
+`instance` (default `main`), and `access` (`ro`, `rw`, or `self`); the policy
+derives the path. Service and instance names match `^[a-z0-9][a-z0-9-]*$`.
+
+Keys use UPPER_SNAKE names in the form `{SERVICE}_{FIELD}`. `SERVICE` is the
+service segment upper-cased with dashes replaced by underscores. `FIELD` is
+one of `API_KEY`, `TOKEN`, `USERNAME`, `PASSWORD`, `URL`, `HOST`, `PORT`,
+`SERIAL`, `ACCESS_KEY`, `CLIENT_ID`, `CLIENT_SECRET`, or `WEBHOOK_URL`.
+For example, service `bambu` uses `BAMBU_ACCESS_KEY`.
+
 ## GitHub agents sandbox token sets
 
 The `github-agents` mount keeps the existing `public-read` and `public-write`

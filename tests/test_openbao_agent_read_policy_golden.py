@@ -75,35 +75,35 @@ def test_agent_read_policy_requires_a_matching_slack_app(agent_policy_defaults):
     ("zone_leaf", "match"),
     [
         (
-            {"mount": "undeclared", "path": "nautobot/main/ro"},
+            {"mount": "undeclared", "service": "nautobot", "access": "ro"},
             "must be a declared non-admin zone mount",
         ),
         (
-            {"mount": "admin", "path": "nautobot/main/ro"},
+            {"mount": "admin", "service": "nautobot", "access": "ro"},
             "must be a declared non-admin zone mount",
         ),
         (
-            {"mount": "int", "path": "nautobot/ro"},
+            {"mount": "int", "service": "nautobot", "instance": "ro"},
             "path must be <service>/<instance>/<access>",
         ),
         (
-            {"mount": "int", "path": "nautobot/*/ro"},
+            {"mount": "int", "service": "nautobot", "instance": "*", "access": "ro"},
             "path must be <service>/<instance>/<access>",
         ),
         (
-            {"mount": "int", "path": "nautobot/+/ro"},
+            {"mount": "int", "service": "nautobot", "instance": "+", "access": "ro"},
             "path must be <service>/<instance>/<access>",
         ),
         (
-            {"mount": "int", "path": "nautobot/main/write"},
+            {"mount": "int", "service": "nautobot", "access": "write"},
             "path must be <service>/<instance>/<access>",
         ),
         (
-            {"mount": "int", "path": "nautobot//ro"},
+            {"mount": "int", "service": "nautobot", "instance": "", "access": "ro"},
             "path must be <service>/<instance>/<access>",
         ),
         (
-            {"mount": "int", "path": "/nautobot/main/ro"},
+            {"mount": "int", "service": "/nautobot", "access": "ro"},
             "path must be <service>/<instance>/<access>",
         ),
         (
@@ -111,8 +111,18 @@ def test_agent_read_policy_requires_a_matching_slack_app(agent_policy_defaults):
             "path must be <service>/<instance>/<access>",
         ),
         (
-            {"path": "nautobot/main/ro"},
+            {"service": "nautobot", "access": "ro"},
             "must be a declared non-admin zone mount",
+        ),
+        pytest.param(
+            {"mount": "int", "path": "nautobot/main/ro"},
+            "zone_read_paths no longer accepts path",
+            id="legacy-path",
+        ),
+        pytest.param(
+            {"mount": "int", "service": "Bambu", "access": "rw"},
+            "service and instance matching",
+            id="bad-service",
         ),
     ],
 )
