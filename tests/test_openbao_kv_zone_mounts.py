@@ -118,12 +118,22 @@ def test_broad_grants_skip_flagged_and_restricted_mounts(
     paths = [mount["path"] for mount in _mounts(values)]
 
     for template in ("ai-global-read-policy.hcl.j2", "operator-human-policy.hcl.j2"):
-        read_all = dict(_stanzas(_render(TEMPLATES / template, values)))
-        read_mounts = {path for path in paths if f"{path}/data/*" in read_all}
+        read_all = {
+            path: _capabilities(body)
+            for path, body in _stanzas(_render(TEMPLATES / template, values))
+        }
+        # Only an exactly-read data grant marks a read-all mount: operator-human
+        # also manages the flagged zones, with broader capabilities on data/*.
+        read_mounts = {
+            path for path in paths if read_all.get(f"{path}/data/*") == ["read"]
+        }
         assert read_mounts == set(paths) - {
             "ext-slack", "ext-media", "ext-smarthome", "ext-ai", "ext-critical",
             "ext-dns", "admin", RESTRICTED,
         }, template
+        assert not any(
+            path.startswith(f"{RESTRICTED}/") for path in read_all
+        ), template
 
     age_policy = dict(_stanzas(_render(TEMPLATES / "secret-age-audit-policy.hcl.j2", values)))
     age_mounts = {path for path in paths if f"{path}/metadata/*" in age_policy}

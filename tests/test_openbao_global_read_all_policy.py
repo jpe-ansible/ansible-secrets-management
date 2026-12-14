@@ -133,6 +133,7 @@ def _render(template):
     values = _defaults()
     environment = _environment()
     values["openbao_kv_mounts"] = _mount_entries()
+    values["openbao_kv_zone_mounts"] = values["openbao_kv_mounts"]
     values["openbao_actuating_credential_leaves"] = [
         environment.from_string(str(leaf)).render(**values)
         for leaf in values["openbao_actuating_credential_leaves"]
