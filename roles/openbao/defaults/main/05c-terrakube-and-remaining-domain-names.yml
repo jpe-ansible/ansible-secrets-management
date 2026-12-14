@@ -108,6 +108,10 @@ openbao_terrakube_workspaces:
     api_update: [aws/sts/tf-proxmox]
   - name: tofu-proxmox-servarr-config
     kv_read: [apps/media, sonarr/main/rw, radarr/main/rw]
+  # Smart-home firewall and guests: the UniFi provider credential and the
+  # object-store credential that reads its private desired-state document.
+  - name: tf-smarthome
+    kv_read: [infrastructure/unifi, platform/object-storage]
   - name: iac-platform-semaphore
     # Declares Semaphore's own project, repositories, inventories, templates
     # and schedules. Reads exactly one path, for exactly one field: the
