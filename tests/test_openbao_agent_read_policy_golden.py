@@ -4,7 +4,13 @@ import pytest
 import yaml
 from ansible.errors import AnsibleError
 
-from openbao_reconcile_bounds_helpers import DEFAULTS, ROOT, TEMPLATES, _render
+from openbao_reconcile_bounds_helpers import (
+    DEFAULTS,
+    ROOT,
+    TEMPLATES,
+    _render,
+    _stanzas,
+)
 from _agent_app_logins import agent_tier_values
 from test_openbao_hermes_agent_roster import PEPPER_MOUNT_INPUTS
 
@@ -80,6 +86,34 @@ def test_agent_read_policy_requires_a_matching_slack_app(agent_policy_defaults):
             {"mount": "int", "path": "nautobot/ro"},
             "path must be <service>/<instance>/<access>",
         ),
+        (
+            {"mount": "int", "path": "nautobot/*/ro"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"mount": "int", "path": "nautobot/+/ro"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"mount": "int", "path": "nautobot/main/write"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"mount": "int", "path": "nautobot//ro"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"mount": "int", "path": "/nautobot/main/ro"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"mount": "int"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"path": "nautobot/main/ro"},
+            "must be a declared non-admin zone mount",
+        ),
     ],
 )
 def test_agent_read_policy_rejects_invalid_zone_read_paths(
@@ -99,3 +133,23 @@ def test_agent_read_policy_rejects_invalid_zone_read_paths(
             TEMPLATES / "agent-read-policy.hcl.j2",
             dict(values, _agent_read_policy=policy),
         )
+
+
+def test_agent_read_policy_renders_no_zone_leaves_when_roster_paths_null(
+    agent_policy_defaults,
+):
+    agent = "jarvis"
+    policy = agent_policy_defaults["openbao_agent_read_policies"][agent]
+    values = dict(agent_policy_defaults)
+    values["openbao_hermes_agent_roster"] = dict(values["openbao_hermes_agent_roster"])
+    values["openbao_hermes_agent_roster"][agent] = dict(
+        values["openbao_hermes_agent_roster"][agent],
+        zone_read_paths=None,
+    )
+
+    rendered = _render(
+        TEMPLATES / "agent-read-policy.hcl.j2",
+        dict(values, _agent_read_policy=policy),
+    )
+
+    assert not [path for path, _body in _stanzas(rendered) if path.startswith("int/")]
