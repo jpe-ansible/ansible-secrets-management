@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.186.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.186.0...v0.186.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **openbao:** grant reconcile access to clerk token leaf ([#1155](https://github.com/jpe-ansible/ansible-secrets-management/issues/1155)) ([bcdc6e9](https://github.com/jpe-ansible/ansible-secrets-management/commit/bcdc6e919f860d8da98dce68db69c880e57acc91))
+
 ## [0.186.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.185.0...v0.186.0) (2026-12-14)
 
 

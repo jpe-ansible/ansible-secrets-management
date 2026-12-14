@@ -42,6 +42,8 @@ def test_reconcile_metadata_grants_match_real_defaults(rendered_defaults):
                 f"{agent_tier_mount}/metadata/{reader['login_path']}"
             ] = {"read"}
 
+    expected_metadata["int/metadata/youtrack/youtrack-clerk/rw"] = {"read"}
+
     reconcile_stanzas = dict(_stanzas(_render(RECONCILE, values)))
     actual_metadata_paths = {
         path for path in reconcile_stanzas if "/metadata/" in path
