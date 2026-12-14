@@ -27,8 +27,9 @@ openbao_mcp_credential_custodians:
   cribl: [ai-admin, ai-rotate]
 
 # Workstation and AI-session identities that keep owned MCP credential access.
+# agent-workstation holds Splunk read for agent MCP sessions.
 openbao_mcp_credential_session_holders:
-  splunk: [operator-workstation, ai-readonly, ai-elevated, ai-apply-ai, ai-apply-all]
+  splunk: [operator-workstation, ai-readonly, ai-elevated, ai-apply-ai, ai-apply-all, agent-workstation]
   cribl: [operator-workstation, ai-readonly, ai-elevated, ai-apply-ai, ai-apply-all]
 
 # Non-custodian policies that still grant the slug once it is owned.
