@@ -180,6 +180,9 @@ def test_every_roster_entry_declares_a_complete_identity():
         )
         for kv_path in entry["kv_read_paths"]:
             assert kv_mount + "/data/" + kv_path in stanzas, key
+        for zone_leaf in entry.get("zone_read_paths", []):
+            assert zone_leaf["mount"] + "/data/" + zone_leaf["path"] in stanzas, key
+            assert zone_leaf["mount"] + "/metadata/" + zone_leaf["path"] in stanzas, key
 
         role = next(role for role in approles if role["name"] == entry["approle_name"])
         assert classes[entry["approle_name"]] == entry["trust_class"]

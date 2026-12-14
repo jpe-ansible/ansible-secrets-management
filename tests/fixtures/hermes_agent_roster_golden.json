@@ -127,7 +127,7 @@
           "token_ttl": "1h",
           "token_type": "default"
         },
-        "policy_body": "#\n# test fixture\n#\npath \"secret/data/apps/jarvis\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/data/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/metadata/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\n\n# jarvis Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).\npath \"oauthapp/creds/slack-jarvis-bot\" {\n  capabilities = [\"read\"]\n}\npath \"oauthapp/creds/slack-jarvis-app\" {\n  capabilities = [\"read\"]\n}\n",
+        "policy_body": "#\n# test fixture\n#\npath \"secret/data/apps/jarvis\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/data/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/metadata/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"int/data/nautobot/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/metadata/nautobot/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/data/homebox/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/metadata/homebox/main/ro\" {\n  capabilities = [\"read\"]\n}\n\n# jarvis Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).\npath \"oauthapp/creds/slack-jarvis-bot\" {\n  capabilities = [\"read\"]\n}\npath \"oauthapp/creds/slack-jarvis-app\" {\n  capabilities = [\"read\"]\n}\n",
         "policy_entry": [
           {
             "name": "jarvis",
@@ -869,7 +869,7 @@
         "cidr_value": "",
         "class": "trusted-agent-read",
         "cli_parameters": null,
-        "policy_body": "#\n# test fixture\n#\npath \"secret/data/apps/jarvis\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/data/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/metadata/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\n\n# jarvis Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).\npath \"oauthapp/creds/slack-jarvis-bot\" {\n  capabilities = [\"read\"]\n}\npath \"oauthapp/creds/slack-jarvis-app\" {\n  capabilities = [\"read\"]\n}\n",
+        "policy_body": "#\n# test fixture\n#\npath \"secret/data/apps/jarvis\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/data/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/metadata/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"int/data/nautobot/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/metadata/nautobot/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/data/homebox/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/metadata/homebox/main/ro\" {\n  capabilities = [\"read\"]\n}\n\n# jarvis Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).\npath \"oauthapp/creds/slack-jarvis-bot\" {\n  capabilities = [\"read\"]\n}\npath \"oauthapp/creds/slack-jarvis-app\" {\n  capabilities = [\"read\"]\n}\n",
         "policy_entry": [
           {
             "name": "jarvis",
@@ -1573,7 +1573,7 @@
         "cidr_value": "",
         "class": "trusted-agent-read",
         "cli_parameters": null,
-        "policy_body": "#\n# test fixture\n#\npath \"secret/data/apps/jarvis\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/data/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/metadata/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\n\n# jarvis Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).\npath \"oauthapp/creds/slack-jarvis-bot\" {\n  capabilities = [\"read\"]\n}\npath \"oauthapp/creds/slack-jarvis-app\" {\n  capabilities = [\"read\"]\n}\n",
+        "policy_body": "#\n# test fixture\n#\npath \"secret/data/apps/jarvis\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/data/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"secrets-external/metadata/slack/jarvis/rw\" {\n  capabilities = [\"read\"]\n}\npath \"int/data/nautobot/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/metadata/nautobot/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/data/homebox/main/ro\" {\n  capabilities = [\"read\"]\n}\npath \"int/metadata/homebox/main/ro\" {\n  capabilities = [\"read\"]\n}\n\n# jarvis Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).\npath \"oauthapp/creds/slack-jarvis-bot\" {\n  capabilities = [\"read\"]\n}\npath \"oauthapp/creds/slack-jarvis-app\" {\n  capabilities = [\"read\"]\n}\n",
         "policy_entry": [
           {
             "name": "jarvis",

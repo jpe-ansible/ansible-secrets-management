@@ -459,6 +459,10 @@ def test_jarvis_policy_reads_only_its_bucket_and_slack_credentials(pepper_defaul
         "secret/data/apps/jarvis",
         "secrets-external/data/slack/jarvis/rw",
         "secrets-external/metadata/slack/jarvis/rw",
+        "int/data/nautobot/main/ro",
+        "int/metadata/nautobot/main/ro",
+        "int/data/homebox/main/ro",
+        "int/metadata/homebox/main/ro",
         "oauthapp/creds/slack-jarvis-bot",
         "oauthapp/creds/slack-jarvis-app",
     ]
