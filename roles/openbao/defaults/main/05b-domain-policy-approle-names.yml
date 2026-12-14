@@ -251,6 +251,10 @@ openbao_reconcile_read_leaves:
   - "{{ openbao_kv_mount }}:apps/semaphore"
   - "{{ openbao_kv_mount }}:apps/grafana"
   - "{{ openbao_kv_mount }}:platform/splunk/main"
+# Exact KV v2 leaves the reconcile identity writes, as mount:path. These rows
+# drive both the policy grants and the policy-sync path guard.
+openbao_reconcile_write_leaves:
+  - "int:youtrack/youtrack-clerk/rw"
 openbao_tofu_state_admin_policy_name: tofu-state-admin
 openbao_github_mount_config_policy_name: github-mount-config
 openbao_reconcile_pinned_policy_names:
