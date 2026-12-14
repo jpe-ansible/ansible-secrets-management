@@ -1,0 +1,90 @@
+---
+# The Hermes agent roster: one entry per Hermes agent identity (the private
+# Hermes guest, Pepper, Donna, and Jarvis). Roster-derived identity facts are
+# projected from this map, so per-agent literals in 05c/07g/08a/08b/08d
+# read from here instead of restating the value.
+#
+# What a roster entry declares (all values copied from the per-agent
+# declarations this file replaces — none invented):
+#   policy_name            the ACL policy name (07c row)
+#   approle_name           the AppRole name (07b/07g)
+#   env_prefix             the OPENBAO_APPROLE_* env prefix when it is NOT the
+#                          AppRole name (05c openbao_approle_env_prefix_overrides)
+#   policy_template        the policy template this agent's 07c row renders
+#   trust_class            the 08d identity class
+#   secret_id_ttl          the declared secret_id_ttl (08a overrides map)
+#   secret_id_cidr_env_key the platform-env/process-env key of the guest
+#                          source-address bind (08b) — guest-bound agents
+#                          only; omit it for an identity with no CIDR bind
+#   secret_id_num_uses     the declared redemption cap when it is NOT the
+#                          openbao_approle_secret_id_num_uses default (07b row)
+#   kv_read_paths          the exact leaves under the shared KV mount the
+#                          agent's own policy reads (the policy templates)
+#   zone_read_paths        the exact leaves under the KV zone mounts the
+#                          agent's own policy reads (agent-read-policy.hcl.j2);
+#                          each entry declares mount (a non-admin zone),
+#                          service, instance (default main), and access
+#                          (ro|rw|self); service and instance match
+#                          ^[a-z0-9][a-z0-9-]*$, and the path is derived
+#
+# The 07b splice position, the 07c policy row, the generated router-key leaf
+# (01c) and the Slack app row (04) remain per-agent declarations: the base
+# AppRole/policy lists must keep their current order, so a follow-up change
+# collapses those last touchpoints after the order constraint is lifted.
+openbao_hermes_agent_roster:
+  hermes-private-agent:
+    policy_name: hermes-private-agent
+    approle_name: hermes-private-agent
+    env_prefix: hermes-private
+    policy_template: hermes-private-agent-policy.hcl.j2
+    trust_class: trusted-agent-read
+    secret_id_ttl: "{{ openbao_rotated_domain_secret_id_ttl }}"
+    secret_id_cidr_env_key: OPENBAO_HERMES_PRIVATE_AGENT_SECRET_ID_CIDR
+    kv_read_paths:
+      - ai/hermes-private
+  pepper:
+    policy_name: pepper
+    approle_name: pepper
+    policy_template: pepper-policy.hcl.j2
+    trust_class: trusted-agent-read
+    secret_id_ttl: "{{ openbao_rotated_domain_secret_id_ttl }}"
+    secret_id_cidr_env_key: OPENBAO_PEPPER_SECRET_ID_CIDR
+    kv_read_paths:
+      - apps/pepper
+  donna:
+    policy_name: ai-donna
+    approle_name: ai-donna
+    env_prefix: donna
+    policy_template: ai-donna-policy.hcl.j2
+    trust_class: trusted-agent-read
+    secret_id_ttl: "{{ openbao_rotated_domain_secret_id_ttl }}"
+    secret_id_num_uses: 0
+    kv_read_paths:
+      - ai/donna
+  jarvis:
+    policy_name: jarvis
+    approle_name: jarvis
+    policy_template: agent-read-policy.hcl.j2
+    trust_class: trusted-agent-read
+    secret_id_ttl: "{{ openbao_rotated_domain_secret_id_ttl }}"
+    secret_id_cidr_env_key: OPENBAO_JARVIS_SECRET_ID_CIDR
+    kv_read_paths:
+      - apps/jarvis
+    zone_read_paths:
+      - {mount: int, service: nautobot, access: ro}
+      - {mount: int, service: homebox, access: ro}
+      - {mount: ext-smarthome, service: bambu, access: rw}
+
+# The guest source-address bind keys, in roster order. 08b concatenates these
+# ahead of the non-agent platform binds.
+openbao_hermes_agent_cidr_env_keys: >-
+  {{ openbao_hermes_agent_roster | dict2items
+     | selectattr('value.secret_id_cidr_env_key', 'defined')
+     | map(attribute='value.secret_id_cidr_env_key') | list }}
+
+# The declared secret_id_ttl per AppRole name, for the 08a overrides combine.
+openbao_hermes_agent_secret_id_ttl_overrides: >-
+  {{ dict(openbao_hermes_agent_roster | dict2items
+          | map(attribute='value.approle_name') | list
+          | zip(openbao_hermes_agent_roster | dict2items
+                | map(attribute='value.secret_id_ttl') | list)) }}

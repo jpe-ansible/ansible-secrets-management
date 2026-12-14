@@ -42,7 +42,9 @@
       bao_elevate_trusted: x
       youtrack: x
       vikunja: x
+      nautobot: x
       leantime: x
+      immich: x
     # The YouTrack redirect URI names the Hub auth module id read from the store.
     bao_apps_secrets:
       authelia_oidc_youtrack_auth_module_id: test-auth-module
@@ -260,6 +262,43 @@
           {{ (_authelia_raw.content | b64decode | from_yaml)
              ['identity_providers']['oidc']['clients']
              | selectattr('client_id', 'eq', 'litellm') | first }}
+
+    - name: Assert the Nautobot confidential client includes group scope
+      ansible.builtin.assert:
+        that:
+          - _nautobot_client.client_name == 'Nautobot'
+          - _nautobot_client.public == false
+          - _nautobot_client.redirect_uris == [authelia_oidc_nautobot_redirect_uri]
+          - "'groups' in _nautobot_client.scopes"
+          - _nautobot_client.token_endpoint_auth_method == 'client_secret_basic'
+        fail_msg: >-
+          the Nautobot OIDC client is missing or malformed in the rendered
+          configuration (got {{ _nautobot_client | default('ABSENT') }})
+      vars:
+        _nautobot_client: >-
+          {{ (_authelia_raw.content | b64decode | from_yaml)
+             ['identity_providers']['oidc']['clients']
+             | selectattr('client_id', 'eq', 'nautobot') | first }}
+
+    - name: Assert the Immich confidential client serves web and mobile sign-in
+      ansible.builtin.assert:
+        that:
+          - _immich_client.client_name == 'Immich'
+          - _immich_client.public == false
+          - _immich_client.redirect_uris == authelia_oidc_immich_redirect_uris
+          - _immich_client.redirect_uris | length == 3
+          - _immich_client.redirect_uris | select('search', '/api/oauth/mobile-redirect$') | list | length == 1
+          - _immich_client.scopes == ['openid', 'profile', 'email']
+          - _immich_client.authorization_policy == 'two_factor'
+          - _immich_client.token_endpoint_auth_method == 'client_secret_post'
+        fail_msg: >-
+          the Immich OIDC client is missing or malformed in the rendered
+          configuration (got {{ _immich_client | default('ABSENT') }})
+      vars:
+        _immich_client: >-
+          {{ (_authelia_raw.content | b64decode | from_yaml)
+             ['identity_providers']['oidc']['clients']
+             | selectattr('client_id', 'eq', 'immich') | first }}
 
     - name: Authelia access-control verification PASSED
       ansible.builtin.debug:

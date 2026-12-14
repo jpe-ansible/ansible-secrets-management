@@ -300,6 +300,24 @@ identity_providers:
         authorization_policy: two_factor
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
+      - client_id: '{{ authelia_oidc_nautobot_client_id }}'
+        client_name: Nautobot
+        client_secret: '{{ authelia_oidc_client_secret_hashes.nautobot }}'
+        public: false
+        redirect_uris:
+          - '{{ authelia_oidc_nautobot_redirect_uri }}'
+        scopes:
+          - openid
+          - profile
+          - email
+          - groups
+        grant_types:
+          - authorization_code
+        response_types:
+          - code
+        authorization_policy: two_factor
+        require_pkce: false
+        token_endpoint_auth_method: client_secret_basic
       # Leantime only: client_secret_post and PKCE S256 per Authelia's Leantime guide, not client_secret_basic.
       - client_id: '{{ authelia_oidc_leantime_client_id }}'
         client_name: Leantime
@@ -323,6 +341,26 @@ identity_providers:
         claims_policy: leantime_claims_policy
         access_token_signed_response_alg: none
         userinfo_signed_response_alg: none
+      # Immich: client_secret_post per Authelia's Immich integration guide.
+      - client_id: '{{ authelia_oidc_immich_client_id }}'
+        client_name: Immich
+        client_secret: '{{ authelia_oidc_client_secret_hashes.immich }}'
+        public: false
+        redirect_uris:
+{% for uri in authelia_oidc_immich_redirect_uris %}
+          - '{{ uri }}'
+{% endfor %}
+        scopes:
+          - openid
+          - profile
+          - email
+        grant_types:
+          - authorization_code
+        response_types:
+          - code
+        authorization_policy: two_factor
+        require_pkce: false
+        token_endpoint_auth_method: client_secret_post
 {% if authelia_oidc_openbao_ui_enabled | bool %}
       # OpenBao UI and CLI use the same confidential authorization-code client.
       # Authelia includes the groups and preferred_username claims OpenBao binds.

@@ -116,6 +116,26 @@ authelia_oidc_vikunja_client_secret_plain: >-
      or undef(hint='authelia_oidc_vikunja_client_secret missing from OpenBao secret/apps/authelia') }}
 authelia_oidc_vikunja_client_secret_hash_file: "{{ authelia_secrets_dir }}/oidc_vikunja_client_secret_hash"
 
+# Nautobot uses the generic OIDC callback path.
+authelia_oidc_nautobot_client_id: nautobot
+authelia_oidc_nautobot_redirect_uri: "https://nautobot.{{ authelia_cookie_domain }}/complete/oidc/"
+authelia_oidc_nautobot_client_secret_plain: >-
+  {{ (bao_apps_secrets.authelia_oidc_nautobot_client_secret | default('', true))
+     or undef(hint='authelia_oidc_nautobot_client_secret missing from OpenBao secret/apps/authelia') }}
+authelia_oidc_nautobot_client_secret_hash_file: "{{ authelia_secrets_dir }}/oidc_nautobot_client_secret_hash"
+
+# Immich native OIDC: web login and account linking, plus the mobile app's
+# redirect that Immich forwards back to the app.
+authelia_oidc_immich_client_id: immich
+authelia_oidc_immich_redirect_uris:
+  - "https://immich.{{ authelia_cookie_domain }}/auth/login"
+  - "https://immich.{{ authelia_cookie_domain }}/user-settings"
+  - "https://immich.{{ authelia_cookie_domain }}/api/oauth/mobile-redirect"
+authelia_oidc_immich_client_secret_plain: >-
+  {{ (bao_apps_secrets.authelia_oidc_immich_client_secret | default('', true))
+     or undef(hint='authelia_oidc_immich_client_secret missing from OpenBao secret/apps/authelia') }}
+authelia_oidc_immich_client_secret_hash_file: "{{ authelia_secrets_dir }}/oidc_immich_client_secret_hash"
+
 # Leantime (native PHP, OIDC through LEAN_OIDC_* env) — confidential client. Its
 # callback is documented by Leantime's OIDC configuration page.
 authelia_oidc_leantime_client_id: leantime
@@ -217,9 +237,15 @@ authelia_oidc_confidential_clients_base:
   - name: vikunja
     secret_plain: "{{ authelia_oidc_vikunja_client_secret_plain }}"
     hash_file: "{{ authelia_oidc_vikunja_client_secret_hash_file }}"
+  - name: nautobot
+    secret_plain: "{{ authelia_oidc_nautobot_client_secret_plain }}"
+    hash_file: "{{ authelia_oidc_nautobot_client_secret_hash_file }}"
   - name: leantime
     secret_plain: "{{ authelia_oidc_leantime_client_secret_plain }}"
     hash_file: "{{ authelia_oidc_leantime_client_secret_hash_file }}"
+  - name: immich
+    secret_plain: "{{ authelia_oidc_immich_client_secret_plain }}"
+    hash_file: "{{ authelia_oidc_immich_client_secret_hash_file }}"
 authelia_oidc_confidential_clients: >-
   {{ authelia_oidc_confidential_clients_base
      + ([{'name': 'openbao_ui',

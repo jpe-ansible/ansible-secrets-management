@@ -122,6 +122,10 @@ def _matches_apps_reader_contract(policy: str, apps: set[str]) -> bool:
         ("secrets-external/metadata/slack/homelab-ops/rw", ("read",)),
         ("int/data/hatchet/work-loop/rw", ("read",)),
         ("int/metadata/hatchet/work-loop/rw", ("read",)),
+        ("int/data/llm-router/hatchet-work-loop/ro", ("read",)),
+        ("int/metadata/llm-router/hatchet-work-loop/ro", ("read",)),
+        ("int/data/hindsight/hatchet-work-loop/ro", ("read",)),
+        ("int/metadata/hindsight/hatchet-work-loop/ro", ("read",)),
         ("int/data/llm-router/youtrack-clerk/rw", ("read",)),
         ("int/metadata/llm-router/youtrack-clerk/rw", ("read",)),
     }
@@ -301,6 +305,7 @@ class CriblEdgeReaderContract(unittest.TestCase):
             openbao_hermes_private_agent_secret_id_cidr="",
             openbao_hermes_private_agent_approles=[],
             openbao_pepper_approles=[],
+            openbao_jarvis_approles=[],
             openbao_workstation_ssh_key_reader_approles=[],
         )
         rotated_roles = _render(rotation_names_expression, rotation_values)

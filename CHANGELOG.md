@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.186.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.185.0...v0.186.0) (2026-12-14)
+
+
+### Features
+
+* **agent:** zcode run j-166ac2ecf5ebe66a ([a4a9282](https://github.com/jpe-ansible/ansible-secrets-management/commit/a4a9282b6f2f983960bc5f99aad041369510dc48))
+* **agent:** zcode run j-4fa6b69eea442c9d ([b93a8c0](https://github.com/jpe-ansible/ansible-secrets-management/commit/b93a8c0a5a0a75a6c0055936be5ca22d9fb78a9f))
+* **agent:** zcode run j-9998e40810be039d ([2526fff](https://github.com/jpe-ansible/ansible-secrets-management/commit/2526fff6aa5d84a4e74dabdf3242a6736b1afc8c))
+* **agent:** zcode run j-99e71cd04856efd9 ([6642f45](https://github.com/jpe-ansible/ansible-secrets-management/commit/6642f45ba744d3ef38a3b00e3f94badb2bab4b68))
+* **agent:** zcode run j-be8ffa29ac316734 ([22ddcd1](https://github.com/jpe-ansible/ansible-secrets-management/commit/22ddcd128a2a6eeab985f2321b06e45313a07c12))
+* **authelia:** add the Immich OIDC client ([#1135](https://github.com/jpe-ansible/ansible-secrets-management/issues/1135)) ([a48db31](https://github.com/jpe-ansible/ansible-secrets-management/commit/a48db31ba94e6e7fba35bf4ea78bf93448e61e34))
+* **authelia:** register the Nautobot OIDC client ([#1132](https://github.com/jpe-ansible/ansible-secrets-management/issues/1132)) ([9960166](https://github.com/jpe-ansible/ansible-secrets-management/commit/996016629cdcc71b8ea21683330427fa90e9e27f))
+* derive agent zone grant paths ([0a1f4c1](https://github.com/jpe-ansible/ansible-secrets-management/commit/0a1f4c18b51a0460ad9f2eaff719b44c2960c004))
+* **openbao:** add the int-media kv zone mount ([#1143](https://github.com/jpe-ansible/ansible-secrets-management/issues/1143)) ([5c1e3e8](https://github.com/jpe-ansible/ansible-secrets-management/commit/5c1e3e890ac6249dec0d007315d16cc21c59f8cd))
+* **openbao:** add the isolated int-cert mount for internal CA certificates ([#1129](https://github.com/jpe-ansible/ansible-secrets-management/issues/1129)) ([0984d9c](https://github.com/jpe-ansible/ansible-secrets-management/commit/0984d9c9ee45162b4a7360dd388feb03cabcee66))
+* **openbao:** add the Jarvis agent identity and read policy ([#1131](https://github.com/jpe-ansible/ansible-secrets-management/issues/1131)) ([40e2317](https://github.com/jpe-ansible/ansible-secrets-management/commit/40e23171d985b7dc141d37745228c0ef4914eddd))
+* **openbao:** add the Splunk secrets engine plugin behind a disabled default ([#1137](https://github.com/jpe-ansible/ansible-secrets-management/issues/1137)) ([b93a8c0](https://github.com/jpe-ansible/ansible-secrets-management/commit/b93a8c0a5a0a75a6c0055936be5ca22d9fb78a9f))
+* **openbao:** add the tf-smarthome Terrakube workspace role ([#1149](https://github.com/jpe-ansible/ansible-secrets-management/issues/1149)) ([b764add](https://github.com/jpe-ansible/ansible-secrets-management/commit/b764add216f04de90bb152eb3a70df47ce59c7c7))
+* **openbao:** derive agent zone grant paths from parameters ([#1148](https://github.com/jpe-ansible/ansible-secrets-management/issues/1148)) ([0a1f4c1](https://github.com/jpe-ansible/ansible-secrets-management/commit/0a1f4c18b51a0460ad9f2eaff719b44c2960c004))
+* **openbao:** exact ext-slack bot-token read grants for the youtrack agents ([#1146](https://github.com/jpe-ansible/ansible-secrets-management/issues/1146)) ([26a1fda](https://github.com/jpe-ansible/ansible-secrets-management/commit/26a1fdae82916c6c94f479d7bdbfac787fa4353d))
+* **openbao:** flow-lock may read and write the deployment document ([#1152](https://github.com/jpe-ansible/ansible-secrets-management/issues/1152)) ([e70a8a1](https://github.com/jpe-ansible/ansible-secrets-management/commit/e70a8a15bbd775c07a2aa372214214a9c10e7b5f))
+* **openbao:** generate the Immich database and Valkey passwords ([#1138](https://github.com/jpe-ansible/ansible-secrets-management/issues/1138)) ([6236332](https://github.com/jpe-ansible/ansible-secrets-management/commit/6236332a80fc7ae0f4099443f804768fc410fa24))
+* **openbao:** grant agent-workstation read access to Splunk MCP ([#1144](https://github.com/jpe-ansible/ansible-secrets-management/issues/1144)) ([594b346](https://github.com/jpe-ansible/ansible-secrets-management/commit/594b34637d4517bc6fd3b4aa74d9dc979e4ddeb8))
+* **openbao:** grant roster agents exact zone-mount read leaves ([#1140](https://github.com/jpe-ansible/ansible-secrets-management/issues/1140)) ([30aae6f](https://github.com/jpe-ansible/ansible-secrets-management/commit/30aae6f6f7eb6a1904095a9ce54d041febb1dabf))
+* **openbao:** hermes reads the youtrack-clerk int leaf ([#1151](https://github.com/jpe-ansible/ansible-secrets-management/issues/1151)) ([8ef48ac](https://github.com/jpe-ansible/ansible-secrets-management/commit/8ef48ac56106914f9d3fc57dd8e3abe2d85fb85b))
+* **openbao:** let jarvis read the Bambu printer credential leaf ([#1145](https://github.com/jpe-ansible/ansible-secrets-management/issues/1145)) ([22ddcd1](https://github.com/jpe-ansible/ansible-secrets-management/commit/22ddcd128a2a6eeab985f2321b06e45313a07c12))
+* **openbao:** let the admin window write the declared int-cert leaves only ([#1130](https://github.com/jpe-ansible/ansible-secrets-management/issues/1130)) ([9875589](https://github.com/jpe-ansible/ansible-secrets-management/commit/9875589b4f82016f77c7f747dcd537238f5ddf2d))
+* **openbao:** let the converge read the Homebox MCP key ([#1142](https://github.com/jpe-ansible/ansible-secrets-management/issues/1142)) ([f7d234d](https://github.com/jpe-ansible/ansible-secrets-management/commit/f7d234da355205616c0bed34202d2fc1c0fe1e84))
+* **openbao:** let the operator manage the external, admin and config zones ([#1139](https://github.com/jpe-ansible/ansible-secrets-management/issues/1139)) ([2526fff](https://github.com/jpe-ansible/ansible-secrets-management/commit/2526fff6aa5d84a4e74dabdf3242a6736b1afc8c))
+* **openbao:** let tofu-github read jpe-private private overrides ([#1133](https://github.com/jpe-ansible/ansible-secrets-management/issues/1133)) ([ad34eec](https://github.com/jpe-ansible/ansible-secrets-management/commit/ad34eec4ca6979288a50ad8f44fcc47f5477bc9b))
+* **openbao:** let tofu-github read jpe-private's private overrides ([ad34eec](https://github.com/jpe-ansible/ansible-secrets-management/commit/ad34eec4ca6979288a50ad8f44fcc47f5477bc9b))
+* **openbao:** provision the ext-smarthome KV zone mount ([#1136](https://github.com/jpe-ansible/ansible-secrets-management/issues/1136)) ([a4a9282](https://github.com/jpe-ansible/ansible-secrets-management/commit/a4a9282b6f2f983960bc5f99aad041369510dc48))
+
+
+### Bug Fixes
+
+* **openbao:** read the Hatchet work-loop router and Hindsight keys in the apps domain ([#1141](https://github.com/jpe-ansible/ansible-secrets-management/issues/1141)) ([8d3f8fe](https://github.com/jpe-ansible/ansible-secrets-management/commit/8d3f8feb2658d3087994c6953e3c03e653c83264))
+
 ## [0.185.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.184.0...v0.185.0) (2026-12-12)
 
 

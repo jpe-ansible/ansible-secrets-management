@@ -56,8 +56,10 @@ def test_zone_mounts_declare_the_grammar_zones_and_their_flags():
         "ext-notify": {},
         "ext-slack": {"global_read": False},
         "int": {},
+        "int-media": {"global_read": False},
         "ext-saas": {},
         "ext-media": {"global_read": False},
+        "ext-smarthome": {"global_read": False},
         "ext-ai": {"global_read": False},
         "ext-critical": {"global_read": False},
         "ext-dns": {"global_read": False},
@@ -117,17 +119,28 @@ def test_broad_grants_skip_flagged_and_restricted_mounts(
     paths = [mount["path"] for mount in _mounts(values)]
 
     for template in ("ai-global-read-policy.hcl.j2", "operator-human-policy.hcl.j2"):
-        read_all = dict(_stanzas(_render(TEMPLATES / template, values)))
-        read_mounts = {path for path in paths if f"{path}/data/*" in read_all}
+        read_all = {
+            path: _capabilities(body)
+            for path, body in _stanzas(_render(TEMPLATES / template, values))
+        }
+        # Only an exactly-read data grant marks a read-all mount: operator-human
+        # also manages the flagged zones, with broader capabilities on data/*.
+        read_mounts = {
+            path for path in paths if read_all.get(f"{path}/data/*") == ["read"]
+        }
         assert read_mounts == set(paths) - {
-            "ext-slack", "ext-media", "ext-ai", "ext-critical", "ext-dns",
-            "admin", RESTRICTED,
+            "ext-slack", "int-media", "ext-media", "ext-smarthome", "ext-ai",
+            "ext-critical", "ext-dns", "admin", RESTRICTED,
         }, template
+        assert not any(
+            path.startswith(f"{RESTRICTED}/") for path in read_all
+        ), template
 
     age_policy = dict(_stanzas(_render(TEMPLATES / "secret-age-audit-policy.hcl.j2", values)))
     age_mounts = {path for path in paths if f"{path}/metadata/*" in age_policy}
     assert age_mounts == set(paths) - {"config", "admin", "state", RESTRICTED}
     assert "ext-media" in age_mounts
+    assert "ext-smarthome" in age_mounts
 
     script = (TEMPLATES / "openbao-secret-age.sh.j2").read_text(encoding="utf-8")
     expression = re.search(r'^KV_MOUNTS="(.*)"$', script, re.MULTILINE).group(1)

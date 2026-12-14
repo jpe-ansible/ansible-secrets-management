@@ -23,8 +23,8 @@ DOMAINS_FILE = ROOT / "playbooks/group_vars/all/openbao_secrets.yml"
 SELECTION = {KIND: ["ext-notify"]}
 EXPECTED_MOUNTS = [
     "secret", "secrets-external", "config", "ext-notify", "ext-slack",
-    "int", "ext-saas", "ext-media", "ext-ai", "ext-critical", "ext-dns",
-    "admin", "state",
+    "int", "int-media", "ext-saas", "ext-media", "ext-smarthome", "ext-ai",
+    "ext-critical", "ext-dns", "admin", "state",
 ]
 INIT = ROLE / "tasks/init.yml"
 INIT_TASKS = ROLE / "tasks/init"
@@ -243,6 +243,7 @@ def test_other_mount_listing_readers_remain_skipped_for_kv_mount_selection():
         "init/05-github-engine.yml",
         "init/05b-github-app-mount.yml",
         "init/06-oauth-engine.yml",
+        "init/06b-splunk-engine.yml",
         "init/07b-etcd-pki-engine.yml",
     }
     for target in reader_imports:
@@ -293,6 +294,7 @@ def test_secret_age_audit_grants_metadata_reads_for_every_age_audited_kv_mount(r
     ]
     assert not {"config", "admin", "state"} & set(mount_names)
     assert "ext-media" in mount_names
+    assert "ext-smarthome" in mount_names
     rendered = _render(SECRET_AGE_POLICY, values)
     stanzas = list(_stanzas(rendered))
     paths = [path for path, _body in stanzas]

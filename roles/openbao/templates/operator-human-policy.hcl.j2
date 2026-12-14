@@ -1,4 +1,23 @@
 {{ ansible_managed | comment }}
+# The operator manages the credential zones they fill by hand: every ext- zone, admin and the config mount, derived from the mount list.
+{% for mount in openbao_kv_zone_mounts | default([])
+   if mount.path.startswith('ext-') or mount.path == 'admin' or mount.path == openbao_config_mount %}
+path "{{ mount.path }}/data/*" {
+  capabilities = ["create", "read", "update", "patch", "delete", "list"]
+}
+path "{{ mount.path }}/metadata/*" {
+  capabilities = ["read", "list", "delete"]
+}
+path "{{ mount.path }}/metadata" {
+  capabilities = ["list"]
+}
+path "{{ mount.path }}/delete/*" {
+  capabilities = ["update"]
+}
+path "{{ mount.path }}/undelete/*" {
+  capabilities = ["update"]
+}
+{% endfor %}
 {% set global_read_full_mount_table = true %}
 {% include "templates/global-read-all-policy-block.j2" %}
 
@@ -6,15 +25,7 @@ path "secrets-external/data/ai/saas/opencode" {
   capabilities = ["create", "read", "update"]
 }
 
-path "ext-ai/data/opencode/main/rw" {
-  capabilities = ["create", "read", "update"]
-}
-
 path "secrets-external/data/ai/saas/zai" {
-  capabilities = ["create", "read", "update"]
-}
-
-path "ext-ai/data/zai/main/rw" {
   capabilities = ["create", "read", "update"]
 }
 

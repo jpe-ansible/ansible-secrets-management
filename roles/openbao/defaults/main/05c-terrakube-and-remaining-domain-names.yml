@@ -21,6 +21,12 @@ openbao_terrakube_network_workspace: >-
 openbao_terrakube_aws_workspace: >-
   {{ lookup('env', 'OPENBAO_TERRAKUBE_AWS_WORKSPACE')
      | default(undef('OPENBAO_TERRAKUBE_AWS_WORKSPACE is empty'), true) }}
+# Orgs that opt in with config/orgs/<org>/private-overrides.yml in tofu-github
+# and read their own private-overrides-<org> document.
+openbao_tofu_github_private_override_orgs:
+  - jpe-ai-agents
+  - jpe-private
+  - jpe-splunk
 openbao_terrakube_workspaces:
   - name: iac-platform
     # apps/authelia: the deploy script needs the plaintext semaphore /
@@ -38,12 +44,11 @@ openbao_terrakube_workspaces:
     # App's installed permissions as its ceiling.
     github_mint: [dryvist-full-automation]
     github_admin_raw: true
-    # An org that opts in with config/orgs/<org>/private-overrides.yml reads
-    # its own private-overrides-<org> document; list each opted-in org here.
-    kv_read:
-      - infrastructure/tofu-github/private-overrides
-      - infrastructure/tofu-github/private-overrides-jpe-ai-agents
-      - infrastructure/tofu-github/private-overrides-jpe-splunk
+    # The shared document plus each opted-in org's own document.
+    kv_read: >-
+      {{ ['infrastructure/tofu-github/private-overrides']
+         + (openbao_tofu_github_private_override_orgs
+            | map('regex_replace', '^', 'infrastructure/tofu-github/private-overrides-') | list) }}
     kv_read_external: ["{{ openbao_hermes_webhook_kv_path }}"]
     kv_read_config: ["{{ openbao_hermes_webhook_kv_path }}"]
   - name: "{{ openbao_terrakube_org_secrets_workspace_name }}"
@@ -103,6 +108,10 @@ openbao_terrakube_workspaces:
     api_update: [aws/sts/tf-proxmox]
   - name: tofu-proxmox-servarr-config
     kv_read: [apps/media, sonarr/main/rw, radarr/main/rw]
+  # Smart-home firewall and guests: the UniFi provider credential and the
+  # object-store credential that reads its private desired-state document.
+  - name: tf-smarthome
+    kv_read: [infrastructure/unifi, platform/object-storage]
   - name: iac-platform-semaphore
     # Declares Semaphore's own project, repositories, inventories, templates
     # and schedules. Reads exactly one path, for exactly one field: the
@@ -273,6 +282,9 @@ openbao_apps_read_apps: >-
       + openbao_apps_read_published_apps)
      | reject('in', openbao_apps_read_excluded_generated_apps)
      | unique | sort }}
+# Exact external Slack KV-v2 leaves read by services in the apps domain.
+openbao_apps_ext_slack_leaves:
+  - youtrack/main/rw
 openbao_local_llm_policy_name: local-llm
 openbao_local_llm_approle_name: local-llm
 openbao_local_llm_workstation_policy_name: local-llm-workstation
@@ -342,6 +354,7 @@ openbao_secrets_domain_approle_names: >-
      + ([openbao_dify_secret_id_issuer_approle_name]
         if openbao_dify_secret_id_issuer_targets | length > 0 else [])
      + (openbao_hermes_private_agent_approles + openbao_pepper_approles
+        + openbao_jarvis_approles
         + openbao_workstation_ssh_key_reader_approles)
        | map(attribute='name') | list }}
 # Roles using lookup proof despite the runner's source class allowing login.

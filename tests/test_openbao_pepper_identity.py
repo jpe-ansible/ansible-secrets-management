@@ -440,3 +440,37 @@ def test_guest_binds_read_the_platform_env_before_the_process_env(
     assert _render_value(pepper_defaults, "{{ %s }}" % variable) == "process-fixture-cidr"
     monkeypatch.delenv(key)
     assert _render_value(pepper_defaults, "{{ %s }}" % variable) == ""
+
+
+def test_jarvis_policy_reads_only_its_bucket_and_slack_credentials(pepper_defaults):
+    policies = _render_value(pepper_defaults, "{{ openbao_policies }}")
+    jarvis = [policy for policy in policies if policy["name"] == "jarvis"]
+    assert len(jarvis) == 1
+    stanzas = dict(
+        _stanzas(
+            _render(
+                TEMPLATES / jarvis[0]["template"],
+                dict(pepper_defaults, item=jarvis[0]),
+            )
+        )
+    )
+
+    assert list(stanzas) == [
+        "secret/data/apps/jarvis",
+        "secrets-external/data/slack/jarvis/rw",
+        "secrets-external/metadata/slack/jarvis/rw",
+        "int/data/nautobot/main/ro",
+        "int/metadata/nautobot/main/ro",
+        "int/data/homebox/main/ro",
+        "int/metadata/homebox/main/ro",
+        "ext-smarthome/data/bambu/main/rw",
+        "ext-smarthome/metadata/bambu/main/rw",
+        "oauthapp/creds/slack-jarvis-bot",
+        "oauthapp/creds/slack-jarvis-app",
+    ]
+    assert all(_capabilities(body) == ["read"] for body in stanzas.values())
+    assert all("*" not in path and "+" not in path for path in stanzas)
+    assert not any(
+        path.startswith(("secret/data/apps/pepper", "secret/data/ai/", "secret/data/admin/"))
+        for path in stanzas
+    )

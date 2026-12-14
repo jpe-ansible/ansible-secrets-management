@@ -49,6 +49,14 @@ openbao_app_agent_tier_reader_policies: >-
   {%- endfor -%}
   {{ _entries }}
 
+openbao_int_cert_reader_policies: >-
+  {%- set _entries = [] -%}
+  {%- for reader in openbao_int_cert_readers -%}
+  {%- set _ = _entries.append({'name': reader.name,
+      'template': 'int-cert-reader-policy.hcl.j2', 'path': reader.path}) -%}
+  {%- endfor -%}
+  {{ _entries }}
+
 openbao_roster_agent_policies: >-
   {%- set _entries = [] -%}
   {%- for agent in openbao_roster_agent_valid_names -%}
@@ -92,6 +100,7 @@ openbao_base_policies: >-
      + openbao_roster_owned_mcp_deny_policies
      + openbao_workstation_ssh_key_reader_policies
      + openbao_app_agent_tier_reader_policies
+     + openbao_int_cert_reader_policies
      + openbao_dify_secret_id_issuer_policies
      + openbao_dify_agent_policies + openbao_window_service_policies
      + openbao_pr_reconcile_policies
@@ -190,14 +199,18 @@ openbao_base_policies_static:
     template: hermes-policy.hcl.j2
   - name: "{{ openbao_hermes_write_policy_name }}"
     template: hermes-write-policy.hcl.j2
+  # Hermes agent rows project from the roster (05k-hermes-agent-roster.yml);
+  # the row positions keep the declared policy order unchanged.
   - name: "{{ openbao_hermes_private_agent_policy_name }}"
-    template: hermes-private-agent-policy.hcl.j2
+    template: "{{ openbao_hermes_agent_roster['hermes-private-agent'].policy_template }}"
   - name: "{{ openbao_pepper_policy_name }}"
-    template: pepper-policy.hcl.j2
+    template: "{{ openbao_hermes_agent_roster.pepper.policy_template }}"
+  - name: "{{ openbao_jarvis_policy_name }}"
+    template: "{{ openbao_hermes_agent_roster.jarvis.policy_template }}"
   - name: "{{ openbao_llm_router_write_policy_name }}"
     template: llm-router-write-policy.hcl.j2
   - name: "{{ openbao_ai_donna_policy_name }}"
-    template: ai-donna-policy.hcl.j2
+    template: "{{ openbao_hermes_agent_roster.donna.policy_template }}"
   - name: "{{ openbao_config_read_policy_name }}"
     template: config-read-policy.hcl.j2
   - name: "{{ openbao_approle_audit_policy_name }}"

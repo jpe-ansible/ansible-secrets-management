@@ -119,6 +119,23 @@ path "int/metadata/hatchet/work-loop/rw" {
   capabilities = ["read"]
 }
 
+# Exact-path reads for the Hatchet work-loop worker's router and Hindsight keys.
+path "int/data/llm-router/hatchet-work-loop/ro" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/llm-router/hatchet-work-loop/ro" {
+  capabilities = ["read"]
+}
+
+path "int/data/hindsight/hatchet-work-loop/ro" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/hindsight/hatchet-work-loop/ro" {
+  capabilities = ["read"]
+}
+
 # Exact-path read for the Hermes YouTrack clerk's generated credentials.
 path "int/data/llm-router/youtrack-clerk/rw" {
   capabilities = ["read"]
@@ -127,3 +144,14 @@ path "int/data/llm-router/youtrack-clerk/rw" {
 path "int/metadata/llm-router/youtrack-clerk/rw" {
   capabilities = ["read"]
 }
+
+# Exact external Slack bot-token leaves used by services in the apps domain.
+{% for leaf in openbao_apps_ext_slack_leaves | default([]) %}
+path "ext-slack/data/{{ leaf }}" {
+  capabilities = ["read"]
+}
+
+path "ext-slack/metadata/{{ leaf }}" {
+  capabilities = ["read"]
+}
+{% endfor %}

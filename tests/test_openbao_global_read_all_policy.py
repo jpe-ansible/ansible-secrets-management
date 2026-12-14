@@ -66,7 +66,7 @@ def _no_global_read_mounts():
     return {
         mount["path"] for mount in _mount_entries()
         if mount.get("global_read", True) is False
-    } | {_defaults()["openbao_ingress_critical_mount"]}
+    } | {_defaults()["openbao_ingress_critical_mount"], _defaults()["openbao_int_cert_mount"]}
 
 
 def _task_dicts(value):
@@ -133,6 +133,7 @@ def _render(template):
     values = _defaults()
     environment = _environment()
     values["openbao_kv_mounts"] = _mount_entries()
+    values["openbao_kv_zone_mounts"] = values["openbao_kv_mounts"]
     values["openbao_actuating_credential_leaves"] = [
         environment.from_string(str(leaf)).render(**values)
         for leaf in values["openbao_actuating_credential_leaves"]
@@ -214,11 +215,13 @@ def test_both_global_read_policies_account_for_every_role_created_kv_mount():
         for mount in excluded
     )
     assert _no_global_read_mounts() == {
-        "ext-slack", "ext-media", "ext-ai", "ext-critical", "ext-dns", "admin",
-        "ext-critical-ingress",
+        "ext-slack", "int-media", "ext-media", "ext-smarthome", "ext-ai",
+        "ext-critical", "ext-dns", "admin", "ext-critical-ingress", "int-cert",
     }
     assert {"int", "ext-saas", "ext-notify", "state"} <= covered
     assert "ext-media" not in covered
+    assert "ext-smarthome" not in covered
+    assert "int-cert" not in covered
 
 
 def test_actuating_credential_leaves_are_denied_only_for_ai_global_read():

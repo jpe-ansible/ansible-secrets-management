@@ -55,20 +55,35 @@ def _render_role(group: str) -> dict:
     return json.loads(rendered)
 
 
-def _render_policy() -> str:
+def _environment() -> Environment:
     environment = Environment(
         loader=FileSystemLoader([str(OPENBAO / "templates"), str(OPENBAO)]),
         undefined=StrictUndefined,
     )
     environment.filters["comment"] = lambda value: "# " + str(value)
+    return environment
+
+
+def _policy_values() -> dict:
+    """The role's real defaults, with the zone mount paths rendered like Ansible."""
+    values = {}
+    for path in sorted((OPENBAO / "defaults/main").glob("*.yml")):
+        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    environment = _environment()
+    values["openbao_kv_zone_mounts"] = [
+        dict(mount, path=environment.from_string(str(mount["path"])).render(**values))
+        for mount in values["openbao_kv_zone_mounts"]
+    ]
+    # Restricted mounts join openbao_kv_mounts only from the run environment,
+    # which is unset here, so the zone list is the whole list.
+    values["openbao_kv_mounts"] = values["openbao_kv_zone_mounts"]
+    return values
+
+
+def _render_policy(**overrides) -> str:
+    environment = _environment()
     return environment.get_template(POLICY_TEMPLATE).render(
-        ansible_managed="managed",
-        openbao_kv_mounts=[
-            {"path": "secret"},
-            {"path": "secrets-external"},
-            {"path": "config"},
-        ],
-        openbao_agent_tier_mount=_agent_tier_mount(),
+        ansible_managed="managed", **dict(_policy_values(), **overrides)
     )
 
 
@@ -96,25 +111,51 @@ def test_operator_role_binds_only_the_configured_group_and_policy():
     assert role["token_max_ttl"] == "8h"
 
 
-def test_policy_write_capabilities_are_limited_to_two_provider_records():
-    policy = _render_policy()
-    grants = _grants(policy)
-    agent_tier_mount = _agent_tier_mount()
-    read_paths = {
-        "secret/data/*",
-        "secret/metadata/*",
-        "secrets-external/data/*",
-        "secrets-external/metadata/*",
-        "config/data/*",
-        "config/metadata/*",
-        f"{agent_tier_mount}/data/*",
-        f"{agent_tier_mount}/metadata/*",
+MANAGE_DATA = {"create", "read", "update", "patch", "delete", "list"}
+MANAGE_METADATA = {"read", "list", "delete"}
+WRITE_CAPABILITIES = {"create", "update", "patch", "delete"}
+ZONE_STANZAS = (
+    ("data/*", MANAGE_DATA),
+    ("metadata/*", MANAGE_METADATA),
+    ("metadata", {"list"}),
+    ("delete/*", {"update"}),
+    ("undelete/*", {"update"}),
+)
+
+
+def _managed_zone_mounts(values: dict) -> list[str]:
+    return [
+        mount["path"] for mount in values["openbao_kv_zone_mounts"]
+        if mount["path"].startswith("ext-")
+        or mount["path"] == "admin"
+        or mount["path"] == values["openbao_config_mount"]
+    ]
+
+
+def test_policy_manages_every_credential_zone_mount_with_exact_grants():
+    values = _policy_values()
+    grants = _grants(_render_policy())
+
+    assert set(_managed_zone_mounts(values)) == {
+        "config", "ext-notify", "ext-slack", "ext-saas", "ext-media",
+        "ext-smarthome", "ext-ai", "ext-critical", "ext-dns", "admin",
     }
-    data_read_paths = {
-        "secret/data/*",
-        "secrets-external/data/*",
-        "config/data/*",
-        f"{agent_tier_mount}/data/*",
+    for mount in _managed_zone_mounts(values):
+        for segment, capabilities in ZONE_STANZAS:
+            assert (f"{mount}/{segment}", capabilities) in grants
+
+
+def test_policy_write_reach_stays_in_the_zones_and_the_two_seed_leaves():
+    values = _policy_values()
+    grants = _grants(_render_policy())
+    agent_tier_mount = _agent_tier_mount()
+    managed = set(_managed_zone_mounts(values))
+    read_mounts = {
+        mount["path"] for mount in values["openbao_kv_zone_mounts"]
+        if mount.get("global_read", True)
+    } | {agent_tier_mount}
+    read_paths = {
+        f"{mount}/{kind}/*" for mount in read_mounts for kind in ("data", "metadata")
     }
     system_metadata_paths = {
         "sys/mounts",
@@ -124,11 +165,12 @@ def test_policy_write_capabilities_are_limited_to_two_provider_records():
         "sys/internal/ui/mounts",
         "sys/internal/ui/mounts/*",
     }
-    write_paths = {
+    zone_paths = {
+        f"{mount}/{segment}" for mount in managed for segment, _ in ZONE_STANZAS
+    }
+    seed_write_paths = {
         "secrets-external/data/ai/saas/opencode",
         "secrets-external/data/ai/saas/zai",
-        "ext-ai/data/opencode/main/rw",
-        "ext-ai/data/zai/main/rw",
     }
     # Self-token and UI bootstrap grants from OpenBao's default policy; the role
     # sets token_no_default_policy, so the UI cannot load after login without them.
@@ -139,33 +181,45 @@ def test_policy_write_capabilities_are_limited_to_two_provider_records():
         "sys/capabilities-self": {"update"},
         "sys/internal/ui/resultant-acl": {"read"},
     }
-    write_capabilities = {"create", "update", "delete", "patch", "sudo"}
 
     assert {path: capabilities for path, capabilities in grants if path in self_grants} == self_grants
     grants = [(path, capabilities) for path, capabilities in grants if path not in self_grants]
-    assert {path for path, _ in grants} == read_paths | system_metadata_paths | write_paths
-    assert {
-        path for path, capabilities in grants if capabilities == {"read"}
-    } == data_read_paths
+    assert {path for path, _ in grants} == (
+        read_paths | system_metadata_paths | zone_paths | seed_write_paths
+    )
+    data_read_paths = {f"{mount}/data/*" for mount in read_mounts}
+    assert {path for path, capabilities in grants if capabilities == {"read"}} == data_read_paths
     assert {
         path for path, capabilities in grants if capabilities == {"read", "list"}
     } == (read_paths - data_read_paths) | system_metadata_paths
     assert {
-        path: capabilities
-        for path, capabilities in grants
-        if capabilities.intersection(write_capabilities)
+        path for path, capabilities in grants if capabilities & WRITE_CAPABILITIES
     } == {
-        "secrets-external/data/ai/saas/opencode": {"create", "read", "update"},
-        "secrets-external/data/ai/saas/zai": {"create", "read", "update"},
-        "ext-ai/data/opencode/main/rw": {"create", "read", "update"},
-        "ext-ai/data/zai/main/rw": {"create", "read", "update"},
-    }
-    assert not any("delete" in capabilities for _, capabilities in grants)
+        f"{mount}/{segment}" for mount in managed for segment, capabilities in ZONE_STANZAS
+        if capabilities & WRITE_CAPABILITIES
+    } | seed_write_paths
+    assert not any("sudo" in capabilities for _, capabilities in grants)
+    assert not any("destroy" in path for path, _ in grants)
+    # The internal, secret and state zone mounts stay read-only, as does sys/.
+    for mount in (values["openbao_kv_mount"], "int", "state"):
+        assert not any(
+            path.startswith(f"{mount}/") and capabilities & WRITE_CAPABILITIES
+            for path, capabilities in grants
+        ), mount
     assert not any(
-        path.startswith(("sys/", "auth/"))
-        and capabilities.intersection(write_capabilities)
+        path.startswith(("sys/", "auth/")) and capabilities & WRITE_CAPABILITIES
         for path, capabilities in grants
     )
+
+
+def test_a_future_ext_zone_is_managed_without_policy_changes():
+    values = _policy_values()
+    grants = _grants(_render_policy(
+        openbao_kv_zone_mounts=values["openbao_kv_zone_mounts"] + [{"path": "ext-future"}],
+    ))
+
+    for segment, capabilities in ZONE_STANZAS:
+        assert (f"ext-future/{segment}", capabilities) in grants
 
 
 def test_policy_is_registered_and_secret_uses_the_generated_authelia_path():

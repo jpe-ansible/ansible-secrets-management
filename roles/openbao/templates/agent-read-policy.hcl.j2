@@ -1,0 +1,84 @@
+{% if _agent_read_policy is not defined %}
+{% set _agent_read_policy = openbao_agent_read_policies[item.name] %}
+{% endif %}
+{{ ansible_managed | comment }}
+{% for _comment in _agent_read_policy.header_comments | default([]) %}
+# {{ _comment }}
+{% endfor %}
+{% for _stanza in _agent_read_policy.extra_stanzas | default([]) %}
+path "{{ _stanza.path }}" {
+  capabilities = {{ _stanza.capabilities | to_json }}
+}
+{% endfor %}
+{% if _agent_read_policy.extra_stanzas | default([]) %}
+
+{% endif %}
+{% for _stanza in _agent_read_policy.read_paths %}
+path "{{ _stanza.path }}" {
+  capabilities = {{ _stanza.capabilities | to_json }}
+}
+{% endfor %}
+{# Exact leaves under the KV zone mounts, from the agent's roster entry
+   (05k-hermes-agent-roster.yml). Validated at render time: the mount must be
+   a declared zone mount and never admin, and service, instance, and access
+   derive an exact <service>/<instance>/<access> path under it. #}
+{% set _roster_agent = openbao_hermes_agent_roster.get(_agent_read_policy.agent_name, {}) %}
+{% set _zone_read_paths = _roster_agent.zone_read_paths | default([], true) %}
+{% set _zone_mount_paths = openbao_kv_zone_mounts | map(attribute='path') | list %}
+{% for _zone_leaf in _zone_read_paths %}
+{% set _leaf_mount = _zone_leaf.mount | default(none) %}
+{% set _leaf_service = _zone_leaf.service | default(none) %}
+{% set _leaf_instance = _zone_leaf.instance | default('main') %}
+{% set _leaf_access = _zone_leaf.access | default(none) %}
+{% if _leaf_mount is not string or _leaf_mount not in _zone_mount_paths or _leaf_mount == 'admin' %}
+{{
+  undef(
+    hint='agent-read-policy: ' ~ _agent_read_policy.agent_name
+         ~ ' zone_read_paths mount must be a declared non-admin zone mount, got '
+         ~ (_leaf_mount | string)
+  ) | mandatory(
+    'agent-read-policy: ' ~ _agent_read_policy.agent_name
+    ~ ' zone_read_paths mount must be a declared non-admin zone mount, got '
+    ~ (_leaf_mount | string)
+  )
+}}
+{% endif %}
+{% if 'path' in _zone_leaf %}
+{% set _leaf_error = 'agent-read-policy: ' ~ _agent_read_policy.agent_name
+  ~ ' zone_read_paths no longer accepts path; use service, instance (default main), and access' %}
+{{ undef(hint=_leaf_error) | mandatory(_leaf_error) }}
+{% endif %}
+{% if _leaf_service is not string
+      or _leaf_service is not regex('^[a-z0-9][a-z0-9-]*$', match_type='fullmatch')
+      or _leaf_instance is not string
+      or _leaf_instance is not regex('^[a-z0-9][a-z0-9-]*$', match_type='fullmatch')
+      or _leaf_access not in ['ro', 'rw', 'self'] %}
+{% set _leaf_error = 'agent-read-policy: ' ~ _agent_read_policy.agent_name
+  ~ ' zone_read_paths path must be <service>/<instance>/<access> with service and instance matching '
+  ~ '^[a-z0-9][a-z0-9-]*$ and access ro|rw|self, got service=' ~ (_leaf_service | string)
+  ~ ', instance=' ~ (_leaf_instance | string) ~ ', access=' ~ (_leaf_access | string) %}
+{{ undef(hint=_leaf_error) | mandatory(_leaf_error) }}
+{% endif %}
+{% set _leaf_path = _leaf_service ~ '/' ~ _leaf_instance ~ '/' ~ _leaf_access %}
+path "{{ _leaf_mount ~ '/data/' ~ _leaf_path }}" {
+  capabilities = ["read"]
+}
+path "{{ _leaf_mount ~ '/metadata/' ~ _leaf_path }}" {
+  capabilities = ["read"]
+}
+{% endfor %}
+{% set _slack_app = (
+  openbao_oauthapp_slack_apps
+  | selectattr('name', 'equalto', _agent_read_policy.agent_name)
+  | first
+  | mandatory('agent-read-policy: no matching OAuthapp Slack app is declared')
+) %}
+{% if _slack_app %}
+
+# {{ _agent_read_policy.agent_name }} Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
+{% for _kind in _slack_app.tokens %}
+path "{{ openbao_oauthapp_mount }}/creds/slack-{{ _agent_read_policy.agent_name }}-{{ _kind }}" {
+  capabilities = ["read"]
+}
+{% endfor %}
+{% endif %}

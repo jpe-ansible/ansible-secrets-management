@@ -18,16 +18,19 @@ ENGINES = {
     "aws": ROOT / "roles" / "openbao" / "tasks" / "init" / "04-aws-engine.yml",
     "github": ROOT / "roles" / "openbao" / "tasks" / "init" / "05-github-engine.yml",
     "oauthapp": ROOT / "roles" / "openbao" / "tasks" / "init" / "06-oauth-engine.yml",
+    "splunk": ROOT / "roles" / "openbao" / "tasks" / "init" / "06b-splunk-engine.yml",
 }
 INSTALL_TASK_NAMES = {
     "aws": "Install the immutable AWS plugin command",
     "github": "Install the immutable GitHub plugin command",
     "oauthapp": "Install the immutable OAuthapp plugin command",
+    "splunk": "Install the immutable Splunk plugin command",
 }
 RELOAD_TASK_NAMES = {
     "aws": "Reload the AWS plugin across the Raft cluster after an upgrade",
     "github": "Reload the GitHub plugin across the Raft cluster after an upgrade",
     "oauthapp": "Reload the OAuthapp plugin across the Raft cluster after an upgrade",
+    "splunk": "Reload the Splunk plugin across the Raft cluster after an upgrade",
 }
 
 

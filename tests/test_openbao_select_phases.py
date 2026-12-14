@@ -22,6 +22,7 @@ def selection_gate(task_node, selection):
     {"github_permission_sets": ["jacobpevans-ai-org-secrets"]},
     {"kv_mounts": ["ext-notify"]},
     {"kv_mounts": ["ext-media"]},
+    {"kv_mounts": ["ext-smarthome"]},
     {"ssh_roles": ["keygen"]},
 ])
 def test_all_cross_object_phases_are_skipped_in_selective_mode(selection):
@@ -29,7 +30,8 @@ def test_all_cross_object_phases_are_skipped_in_selective_mode(selection):
         "init/03-kv-mounts-and-seed-secrets.yml",
         "init/04-aws-engine.yml", "init/04b-azure-engine.yml",
         "init/04c-transit-engine.yml", "init/05-github-engine.yml",
-        "init/06-oauth-engine.yml", "init/07b-etcd-pki-engine.yml",
+        "init/06-oauth-engine.yml", "init/06b-splunk-engine.yml",
+        "init/07b-etcd-pki-engine.yml",
         "init/08c-human-gated-approle-policies.yml",
         "init/05b-github-app-mount.yml", "init/05c-github-app-exposure.yml",
         "init/09-auth-methods-and-terrakube-jwt.yml",

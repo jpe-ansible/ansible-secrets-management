@@ -30,6 +30,8 @@ PROMOTED_FILE = DEFAULTS / "01b-app-secrets.yml"
 CRIBL_EDGE_FILE = DEFAULTS / "05h-cribl-edge-readers.yml"
 DOMAINS_FILE = ROOT / "playbooks" / "group_vars" / "all" / "openbao_secrets.yml"
 POLICY_TEMPLATE = ROOT / "roles" / "openbao" / "templates" / "apps-policy.hcl.j2"
+HERMES_NAMES_FILE = DEFAULTS / "05c-ai-agent-names.yml"
+HERMES_POLICY_TEMPLATE = ROOT / "roles" / "openbao" / "templates" / "hermes-policy.hcl.j2"
 MEDIA_POLICY_TEMPLATE = ROOT / "roles" / "openbao" / "templates" / "media-policy.hcl.j2"
 PATH_BLOCK = re.compile(
     r'(?m)^path "([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^]]*)\]'
@@ -113,13 +115,33 @@ def test_ingress_credential_mount_preserves_existing_root_reader():
     ) == 1
 
 
-def _render_apps_policy(read_apps: set[str]) -> str:
+def _render_apps_policy(
+    read_apps: set[str], ext_slack_leaves: tuple[str, ...] = ()
+) -> str:
     environment = jinja2.Environment()
     environment.filters["comment"] = str
     return environment.from_string(POLICY_TEMPLATE.read_text(encoding="utf-8")).render(
         ansible_managed="",
         openbao_kv_mount="secret",
         openbao_apps_read_apps=sorted(read_apps),
+        openbao_apps_ext_slack_leaves=list(ext_slack_leaves),
+    )
+
+
+def _render_hermes_policy(
+    ext_slack_leaves: tuple[str, ...], int_leaves: tuple[str, ...] = ()
+) -> str:
+    names = _yaml(HERMES_NAMES_FILE)
+    environment = jinja2.Environment()
+    environment.filters["comment"] = str
+    return environment.from_string(
+        HERMES_POLICY_TEMPLATE.read_text(encoding="utf-8")
+    ).render(
+        ansible_managed="",
+        openbao_kv_mount="secret",
+        openbao_hermes_router_key_apps=names["openbao_hermes_router_key_apps"],
+        openbao_hermes_ext_slack_leaves=list(ext_slack_leaves),
+        openbao_hermes_int_leaves=list(int_leaves),
     )
 
 
@@ -175,6 +197,56 @@ def test_hermes_youtrack_clerk_reads_only_its_exact_int_leaf():
         }
         for path, _ in grants
     )
+
+
+def test_hermes_policy_renders_only_its_exact_ext_slack_bot_token_leaf():
+    names = _yaml(HERMES_NAMES_FILE)
+    leaves = names["openbao_hermes_ext_slack_leaves"]
+    assert leaves == ["youtrack-clerk/main/rw"]
+
+    internal_leaves = names["openbao_hermes_int_leaves"]
+    rendered = _render_hermes_policy(tuple(leaves), tuple(internal_leaves))
+    expected = {
+        "ext-slack/data/youtrack-clerk/main/rw",
+        "ext-slack/metadata/youtrack-clerk/main/rw",
+    }
+    ext_slack_grants = [
+        (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
+        for path, capabilities in PATH_BLOCK.findall(rendered)
+        if path.startswith("ext-slack/")
+    ]
+    ext_slack_paths = {path for path, _ in ext_slack_grants}
+    assert ext_slack_paths == expected
+    assert all("*" not in path and "+" not in path for path in ext_slack_paths)
+    assert ext_slack_grants == sorted((path, ("read",)) for path in expected)
+    assert {
+        ("int/data/youtrack/youtrack-clerk/rw", ("read",)),
+        ("int/metadata/youtrack/youtrack-clerk/rw", ("read",)),
+    } <= _policy_grants(rendered)
+
+
+def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
+    names = _yaml(NAMES_FILE)
+    leaves = names["openbao_apps_ext_slack_leaves"]
+    assert leaves == ["youtrack/main/rw"]
+
+    read_apps = _read_apps(names)
+    assert "youtrack" in read_apps
+    assert "apps/youtrack" in _apps_domain_paths()
+    rendered = _render_apps_policy(read_apps, tuple(leaves))
+    expected = {
+        "ext-slack/data/youtrack/main/rw",
+        "ext-slack/metadata/youtrack/main/rw",
+    }
+    ext_slack_grants = [
+        (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
+        for path, capabilities in PATH_BLOCK.findall(rendered)
+        if path.startswith("ext-slack/")
+    ]
+    ext_slack_paths = {path for path, _ in ext_slack_grants}
+    assert ext_slack_paths == expected
+    assert all("*" not in path and "+" not in path for path in ext_slack_paths)
+    assert ext_slack_grants == sorted((path, ("read",)) for path in expected)
 
 
 @pytest.mark.parametrize("app,fields", [

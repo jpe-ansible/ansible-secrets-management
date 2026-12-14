@@ -60,10 +60,18 @@ openbao_kv_zone_mounts:
     global_read: false
   # Credential zones of the path grammar <zone>/<service>/<instance>/<scope>.
   - path: int
+  # Internal-only media services (photo library and the like). Kept out of the
+  # read-all policies; consumers read their exact leaves.
+  - path: int-media
+    global_read: false
   - path: ext-saas
   # Media-source account credentials for the media stack. Kept out of the
   # read-all policies; consumers read their exact leaves.
   - path: ext-media
+    global_read: false
+  # Smart-home vendor account credentials. Kept out of the read-all
+  # policies; consumers read their exact leaves.
+  - path: ext-smarthome
     global_read: false
   - path: ext-ai
     global_read: false
@@ -102,6 +110,8 @@ openbao_kv_isolated_mounts:
   - "{{ openbao_ingress_critical_mount }}"
   - "{{ openbao_github_enterprise_owner_mount }}"
   - "{{ openbao_agent_tier_mount }}"
+  # Internal CA certificates; exact grants only.
+  - "{{ openbao_int_cert_mount }}"
 # Derived: the subset that declares retention. Defined once because init.yml
 # zips it against its own read results — the two loops must be the same list in
 # the same order, which two separate inline filters would not guarantee.
