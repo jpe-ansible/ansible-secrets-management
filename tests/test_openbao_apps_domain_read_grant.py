@@ -128,7 +128,9 @@ def _render_apps_policy(
     )
 
 
-def _render_hermes_policy(ext_slack_leaves: tuple[str, ...]) -> str:
+def _render_hermes_policy(
+    ext_slack_leaves: tuple[str, ...], int_leaves: tuple[str, ...] = ()
+) -> str:
     names = _yaml(HERMES_NAMES_FILE)
     environment = jinja2.Environment()
     environment.filters["comment"] = str
@@ -139,6 +141,7 @@ def _render_hermes_policy(ext_slack_leaves: tuple[str, ...]) -> str:
         openbao_kv_mount="secret",
         openbao_hermes_router_key_apps=names["openbao_hermes_router_key_apps"],
         openbao_hermes_ext_slack_leaves=list(ext_slack_leaves),
+        openbao_hermes_int_leaves=list(int_leaves),
     )
 
 
@@ -201,7 +204,8 @@ def test_hermes_policy_renders_only_its_exact_ext_slack_bot_token_leaf():
     leaves = names["openbao_hermes_ext_slack_leaves"]
     assert leaves == ["youtrack-clerk/main/rw"]
 
-    rendered = _render_hermes_policy(tuple(leaves))
+    internal_leaves = names["openbao_hermes_int_leaves"]
+    rendered = _render_hermes_policy(tuple(leaves), tuple(internal_leaves))
     expected = {
         "ext-slack/data/youtrack-clerk/main/rw",
         "ext-slack/metadata/youtrack-clerk/main/rw",
@@ -215,6 +219,10 @@ def test_hermes_policy_renders_only_its_exact_ext_slack_bot_token_leaf():
     assert ext_slack_paths == expected
     assert all("*" not in path and "+" not in path for path in ext_slack_paths)
     assert ext_slack_grants == sorted((path, ("read",)) for path in expected)
+    assert {
+        ("int/data/youtrack/youtrack-clerk/rw", ("read",)),
+        ("int/metadata/youtrack/youtrack-clerk/rw", ("read",)),
+    } <= _policy_grants(rendered)
 
 
 def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
