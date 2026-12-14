@@ -1,0 +1,33 @@
+---
+# --- Splunk secrets engine (short-lived Splunk credentials) -----------------
+# The upstream splunk/vault-plugin-splunk release publishes an unsigned
+# checksum file only. The pinned SHA-256 detects transport corruption but does
+# not authenticate the publisher. Treat every plugin upgrade as a reviewed
+# supply-chain event. Disabled by default: the engine is mounted, registered,
+# and enabled here, but every Splunk connection, role, and credential is
+# environment data supplied by the consuming playbook and stays out of this
+# repository.
+openbao_splunk_engine_enabled: false
+openbao_splunk_mount: splunk
+# Catalog name the plugin is registered under, matching the upstream build
+# (`bao secrets enable` resolves to it).
+openbao_splunk_plugin_name: vault-plugin-splunk
+openbao_splunk_plugin_version: "0.7.0"
+openbao_splunk_plugin_catalog_version: "v{{ openbao_splunk_plugin_version }}"
+openbao_splunk_plugin_release_base_url: >-
+  https://github.com/splunk/vault-plugin-splunk/releases/download
+openbao_splunk_plugin_release_tag: "v{{ openbao_splunk_plugin_version }}"
+# Exact goreleaser asset name; the linux archive is the goreleaser tar.bz2
+# format override and keeps the goreleaser default binary name, the same name
+# the upstream Makefile registers.
+openbao_splunk_plugin_tarball: >-
+  vault-plugin-splunk_{{ openbao_splunk_plugin_version }}_linux_amd64.tar.bz2
+openbao_splunk_plugin_binary: vault-plugin-splunk
+openbao_splunk_plugin_command: >-
+  {{ openbao_splunk_plugin_binary }}-v{{ openbao_splunk_plugin_version }}
+openbao_splunk_plugin_tarball_url: >-
+  {{ openbao_splunk_plugin_release_base_url }}/{{ openbao_splunk_plugin_release_tag
+  }}/{{ openbao_splunk_plugin_tarball }}
+# From the release's published checksums.txt for this version. Refresh this
+# digest when the version above is updated.
+openbao_splunk_plugin_tarball_sha256: 0a09c1bc6215dd104a68e91084e4540294039ab287cb90eca58d45f78512ac37

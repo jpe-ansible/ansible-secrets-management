@@ -28,6 +28,7 @@ KNOWN_READERS = {
     GITHUB_ENGINE,
     GITHUB_MOUNT,
     "init/06-oauth-engine.yml",
+    "init/06b-splunk-engine.yml",
     "init/07-ssh-ca-engine.yml",
     "init/07b-etcd-pki-engine.yml",
 }

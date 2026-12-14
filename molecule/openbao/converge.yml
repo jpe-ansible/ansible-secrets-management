@@ -63,6 +63,10 @@
     # Exercise the OAuthapp download/extract/immutable-command path. Bootstrap
     # is Docker-guarded, so no Slack client secret or live API is required.
     openbao_oauthapp_engine_enabled: true
+    # Exercise the Splunk download/extract/immutable-command path the same way.
+    # The engine mounts with no connection configured (bootstrap is
+    # Docker-guarded anyway), so no Splunk environment data is needed here.
+    openbao_splunk_engine_enabled: true
 
   tasks:
     - name: Include openbao role

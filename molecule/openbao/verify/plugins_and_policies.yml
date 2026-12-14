@@ -75,6 +75,23 @@
       OAuthapp plugin binary missing or wrong owner/mode:
       {{ bao_oauthapp_plugin.stat | default({}) }}
 
+- name: Stat the staged Splunk plugin binary
+  ansible.builtin.stat:
+    path: "/opt/openbao/plugins/{{ openbao_splunk_plugin_command }}"
+  register: bao_splunk_plugin
+  when: openbao_splunk_engine_enabled | bool
+
+- name: Assert the Splunk plugin binary is staged and protected
+  ansible.builtin.assert:
+    that:
+      - bao_splunk_plugin.stat.exists
+      - bao_splunk_plugin.stat.pw_name == 'root'
+      - bao_splunk_plugin.stat.mode == '0750'
+    fail_msg: >-
+      Splunk plugin binary missing or wrong owner/mode:
+      {{ bao_splunk_plugin.stat | default({}) }}
+  when: openbao_splunk_engine_enabled | bool
+
 - name: Read the terraform-apply policy template source
   ansible.builtin.slurp:
     src: "{{ playbook_dir }}/../../roles/openbao/templates/terraform-apply-policy.hcl.j2"
