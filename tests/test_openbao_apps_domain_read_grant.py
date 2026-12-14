@@ -199,12 +199,12 @@ def test_hermes_youtrack_clerk_reads_only_its_exact_int_leaf():
 def test_hermes_policy_renders_only_its_exact_ext_slack_bot_token_leaf():
     names = _yaml(HERMES_NAMES_FILE)
     leaves = names["openbao_hermes_ext_slack_leaves"]
-    assert leaves == ["youtrack-clerk/rw"]
+    assert leaves == ["youtrack-clerk/main/rw"]
 
     rendered = _render_hermes_policy(tuple(leaves))
     expected = {
-        "ext-slack/data/youtrack-clerk/rw",
-        "ext-slack/metadata/youtrack-clerk/rw",
+        "ext-slack/data/youtrack-clerk/main/rw",
+        "ext-slack/metadata/youtrack-clerk/main/rw",
     }
     ext_slack_grants = [
         (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
@@ -220,15 +220,15 @@ def test_hermes_policy_renders_only_its_exact_ext_slack_bot_token_leaf():
 def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
     names = _yaml(NAMES_FILE)
     leaves = names["openbao_apps_ext_slack_leaves"]
-    assert leaves == ["youtrack/rw"]
+    assert leaves == ["youtrack/main/rw"]
 
     read_apps = _read_apps(names)
     assert "youtrack" in read_apps
     assert "apps/youtrack" in _apps_domain_paths()
     rendered = _render_apps_policy(read_apps, tuple(leaves))
     expected = {
-        "ext-slack/data/youtrack/rw",
-        "ext-slack/metadata/youtrack/rw",
+        "ext-slack/data/youtrack/main/rw",
+        "ext-slack/metadata/youtrack/main/rw",
     }
     ext_slack_grants = [
         (path, tuple(re.findall(r'"([^"]+)"', capabilities)))

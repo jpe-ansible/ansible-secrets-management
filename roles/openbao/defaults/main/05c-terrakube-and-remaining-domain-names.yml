@@ -280,7 +280,7 @@ openbao_apps_read_apps: >-
      | unique | sort }}
 # Exact external Slack KV-v2 leaves read by services in the apps domain.
 openbao_apps_ext_slack_leaves:
-  - youtrack/rw
+  - youtrack/main/rw
 openbao_local_llm_policy_name: local-llm
 openbao_local_llm_approle_name: local-llm
 openbao_local_llm_workstation_policy_name: local-llm-workstation
