@@ -43,6 +43,7 @@ openbao_terrakube_workspaces:
     kv_read:
       - infrastructure/tofu-github/private-overrides
       - infrastructure/tofu-github/private-overrides-jpe-ai-agents
+      - infrastructure/tofu-github/private-overrides-jpe-private
       - infrastructure/tofu-github/private-overrides-jpe-splunk
     kv_read_external: ["{{ openbao_hermes_webhook_kv_path }}"]
     kv_read_config: ["{{ openbao_hermes_webhook_kv_path }}"]
