@@ -61,7 +61,7 @@ path "{{ openbao_kv_mount }}/metadata/apps/{{ app }}" {
 {% endfor %}
 
 # Exact external Slack bot-token leaves for Hermes-owned integrations.
-{% for leaf in openbao_hermes_ext_slack_leaves %}
+{% for leaf in openbao_hermes_ext_slack_leaves | default([]) %}
 path "ext-slack/data/{{ leaf }}" {
   capabilities = ["read"]
 }

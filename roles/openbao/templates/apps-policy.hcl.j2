@@ -146,7 +146,7 @@ path "int/metadata/llm-router/youtrack-clerk/rw" {
 }
 
 # Exact external Slack bot-token leaves used by services in the apps domain.
-{% for leaf in openbao_apps_ext_slack_leaves %}
+{% for leaf in openbao_apps_ext_slack_leaves | default([]) %}
 path "ext-slack/data/{{ leaf }}" {
   capabilities = ["read"]
 }
