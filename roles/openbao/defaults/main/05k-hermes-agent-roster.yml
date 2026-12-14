@@ -71,6 +71,7 @@ openbao_hermes_agent_roster:
     zone_read_paths:
       - {mount: int, path: nautobot/main/ro}
       - {mount: int, path: homebox/main/ro}
+      - {mount: ext-smarthome, path: bambu/main/rw}
 
 # The guest source-address bind keys, in roster order. 08b concatenates these
 # ahead of the non-agent platform binds.
