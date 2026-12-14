@@ -110,16 +110,17 @@ def test_reconcile_kv_grants_match_named_consumers_and_keep_flow_lock_separate(
     assert "secret/data/infra/rustfs" not in reconcile_stanzas
 
     flow_lock_stanzas = dict(_stanzas(_render(FLOW_LOCK, context)))
-    assert _capabilities(flow_lock_stanzas["secret/data/locks/global"]) == [
-        "create", "update", "read"
-    ]
-    assert _capabilities(flow_lock_stanzas["secret/metadata/locks/global"]) == [
-        "delete"
-    ]
-    assert _capabilities(flow_lock_stanzas["secret/data/infra/*"]) == ["read"]
-    assert _capabilities(flow_lock_stanzas["secret/metadata/infra/*"]) == [
-        "read", "list"
-    ]
+    flow_lock_grants = {
+        path: _capabilities(body) for path, body in flow_lock_stanzas.items()
+    }
+    assert flow_lock_grants == {
+        "secret/data/locks/global": ["create", "update", "read"],
+        "secret/metadata/locks/global": ["delete"],
+        "secret/data/infra/*": ["read"],
+        "secret/metadata/infra/*": ["read", "list"],
+        "config/data/iac/deployment": ["create", "update", "read"],
+        "config/metadata/iac/deployment": ["read"],
+    }
 
     # The default generated-seed map includes semaphore; adding the dispatch
     # helper's read path must retain those named seed capabilities.
