@@ -60,6 +60,10 @@ openbao_kv_zone_mounts:
     global_read: false
   # Credential zones of the path grammar <zone>/<service>/<instance>/<scope>.
   - path: int
+  # Internal-only media services (photo library and the like). Kept out of the
+  # read-all policies; consumers read their exact leaves.
+  - path: int-media
+    global_read: false
   - path: ext-saas
   # Media-source account credentials for the media stack. Kept out of the
   # read-all policies; consumers read their exact leaves.
