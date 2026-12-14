@@ -56,6 +56,7 @@ def test_zone_mounts_declare_the_grammar_zones_and_their_flags():
         "ext-notify": {},
         "ext-slack": {"global_read": False},
         "int": {},
+        "int-media": {"global_read": False},
         "ext-saas": {},
         "ext-media": {"global_read": False},
         "ext-smarthome": {"global_read": False},
@@ -128,8 +129,8 @@ def test_broad_grants_skip_flagged_and_restricted_mounts(
             path for path in paths if read_all.get(f"{path}/data/*") == ["read"]
         }
         assert read_mounts == set(paths) - {
-            "ext-slack", "ext-media", "ext-smarthome", "ext-ai", "ext-critical",
-            "ext-dns", "admin", RESTRICTED,
+            "ext-slack", "int-media", "ext-media", "ext-smarthome", "ext-ai",
+            "ext-critical", "ext-dns", "admin", RESTRICTED,
         }, template
         assert not any(
             path.startswith(f"{RESTRICTED}/") for path in read_all
