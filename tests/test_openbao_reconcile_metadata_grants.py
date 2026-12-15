@@ -43,6 +43,7 @@ def test_reconcile_metadata_grants_match_real_defaults(rendered_defaults):
             ] = {"read"}
 
     expected_metadata["int/metadata/youtrack/youtrack-clerk/rw"] = {"read"}
+    expected_metadata["int/metadata/youtrack/admin-api/rw"] = {"read"}
 
     reconcile_stanzas = dict(_stanzas(_render(RECONCILE, values)))
     actual_metadata_paths = {

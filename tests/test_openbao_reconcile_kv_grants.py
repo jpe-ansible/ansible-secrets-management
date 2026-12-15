@@ -184,18 +184,21 @@ def test_reconcile_grants_agent_tier_generated_leaves_only_on_their_mount(render
 def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults):
     values, _approles, _policies = rendered_defaults
     assert values["openbao_reconcile_write_leaves"] == [
-        "int:youtrack/youtrack-clerk/rw"
+        "int:youtrack/youtrack-clerk/rw",
+        "int:youtrack/admin-api/rw",
     ]
 
     stanzas = dict(_stanzas(_render(RECONCILE, values)))
     expected = {
         "int/data/youtrack/youtrack-clerk/rw": ["create", "read", "update"],
         "int/metadata/youtrack/youtrack-clerk/rw": ["read"],
+        "int/data/youtrack/admin-api/rw": ["create", "read", "update"],
+        "int/metadata/youtrack/admin-api/rw": ["read"],
     }
     for path, capabilities in expected.items():
         assert _capabilities(stanzas[path]) == capabilities
         assert "*" not in path and "+" not in path
     assert {
         path for path in stanzas
-        if "youtrack/youtrack-clerk/rw" in path
+        if "/youtrack/" in path
     } == set(expected)
