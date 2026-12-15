@@ -184,18 +184,36 @@ def test_reconcile_grants_agent_tier_generated_leaves_only_on_their_mount(render
 def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults):
     values, _approles, _policies = rendered_defaults
     assert values["openbao_reconcile_write_leaves"] == [
-        "int:youtrack/youtrack-clerk/rw"
+        "int:youtrack/youtrack-clerk/rw",
+        "int:youtrack/admin-api/rw",
     ]
 
     stanzas = dict(_stanzas(_render(RECONCILE, values)))
     expected = {
         "int/data/youtrack/youtrack-clerk/rw": ["create", "read", "update"],
         "int/metadata/youtrack/youtrack-clerk/rw": ["read"],
+        "int/data/youtrack/admin-api/rw": ["create", "read", "update"],
+        "int/metadata/youtrack/admin-api/rw": ["read"],
     }
     for path, capabilities in expected.items():
         assert _capabilities(stanzas[path]) == capabilities
         assert "*" not in path and "+" not in path
+    # every youtrack path the reconcile policy grants
+    expected_paths = {
+        "agent-tier/data/youtrack-write",
+        "agent-tier/metadata/youtrack-write",
+        "auth/approle/role/app-agent-youtrack-write",
+        "auth/approle/role/app-agent-youtrack-write/policies",
+        "auth/approle/role/app-agent-youtrack-write/role-id",
+        "int/data/llm-router/youtrack-clerk/rw",
+        "int/data/youtrack/youtrack-clerk/rw",
+        "int/metadata/youtrack/youtrack-clerk/rw",
+        "int/data/youtrack/admin-api/rw",
+        "int/metadata/youtrack/admin-api/rw",
+        "secret/data/apps/youtrack",
+        "sys/policies/acl/app-agent-youtrack-write",
+    }
     assert {
         path for path in stanzas
-        if "youtrack/youtrack-clerk/rw" in path
-    } == set(expected)
+        if "youtrack" in path
+    } == expected_paths
