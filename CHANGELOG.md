@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.187.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.186.1...v0.187.0) (2026-12-15)
+
+
+### Features
+
+* **openbao:** let reconcile publish the YouTrack admin API token ([#1158](https://github.com/jpe-ansible/ansible-secrets-management/issues/1158)) ([1083f39](https://github.com/jpe-ansible/ansible-secrets-management/commit/1083f392725c4e0d771814ad857320a23577ce12))
+
 ## [0.186.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.186.0...v0.186.1) (2026-12-14)
 
 
