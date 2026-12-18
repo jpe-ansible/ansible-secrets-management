@@ -1,5 +1,6 @@
 """The reconcile identity may write only allowlisted Terrakube JWT roles."""
 
+import json
 import re
 from pathlib import Path
 
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INIT = ROOT / "roles/openbao/tasks/init.yml"
 AUTH_TASKS = ROOT / "roles/openbao/tasks/init/09-auth-methods-and-terrakube-jwt.yml"
 ROLE_TASKS = ROOT / "roles/openbao/tasks/init/09h-terrakube-workspace-roles.yml"
+WORKSPACE_ROLE_TEMPLATE = ROOT / "roles/openbao/templates/terrakube-workspace-jwt-role.json.j2"
 
 
 def _denied_keys(body):
@@ -44,8 +46,18 @@ def test_only_tf_smarthome_has_an_exact_pinned_workspace_role_grant(rendered_def
     assert _capabilities(body) == ["create", "read", "update"]
     allowed = _allowed_parameters(body)
     expected_policies = ["config-write", "terrakube-tf-smarthome"]
+    workspace = next(
+        ws for ws in values["openbao_terrakube_workspaces"]
+        if ws["name"] == "tf-smarthome"
+    )
+    rendered_role = json.loads(
+        _render(WORKSPACE_ROLE_TEMPLATE, {**values, "terrakube_workspace": workspace})
+    )
+    assert "*" not in allowed
+    assert set(rendered_role) <= set(allowed)
+    for key, value in rendered_role.items():
+        assert allowed[key] == [value], key
     assert set(allowed) == {
-        "*",
         "role_type",
         "bound_audiences",
         "bound_claims",
@@ -55,7 +67,6 @@ def test_only_tf_smarthome_has_an_exact_pinned_workspace_role_grant(rendered_def
         "token_policies",
         "token_ttl",
     }
-    assert allowed["*"] == []
     assert allowed["role_type"] == ["jwt"]
     assert allowed["bound_audiences"] == [[values["openbao_terrakube_jwt_audience"]]]
     assert allowed["bound_claims"] == [
