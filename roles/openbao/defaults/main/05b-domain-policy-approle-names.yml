@@ -176,6 +176,9 @@ openbao_github_agent_flow_roles: >-
 # Agent-flow roles the routine reconcile identity may write, by exact name.
 openbao_reconcile_agent_flow_role_names:
   - github-agent-ci-fix
+# A workspace listed here has its JWT role written by the reconcile identity by exact path.
+openbao_reconcile_terrakube_role_names:
+  - tf-smarthome
 openbao_github_agent_flow_base_roles:
   - name: github-agent-ci-fix
     policy: github-agent-ci-fix

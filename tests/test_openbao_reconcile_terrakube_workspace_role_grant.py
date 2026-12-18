@@ -1,0 +1,104 @@
+"""The reconcile identity may write only allowlisted Terrakube JWT roles."""
+
+import re
+from pathlib import Path
+
+import yaml
+
+from openbao_reconcile_bounds_helpers import (
+    RECONCILE,
+    _allowed_parameters,
+    _capabilities,
+    _render,
+    _stanzas,
+    rendered_defaults,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+INIT = ROOT / "roles/openbao/tasks/init.yml"
+AUTH_TASKS = ROOT / "roles/openbao/tasks/init/09-auth-methods-and-terrakube-jwt.yml"
+ROLE_TASKS = ROOT / "roles/openbao/tasks/init/09h-terrakube-workspace-roles.yml"
+
+
+def _denied_keys(body):
+    match = re.search(r"denied_parameters\s*=\s*\{([^}]*)\}", body)
+    return set(re.findall(r'"([^"]+)"', match.group(1))) if match else set()
+
+
+def test_only_tf_smarthome_has_an_exact_pinned_workspace_role_grant(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    assert values["openbao_reconcile_terrakube_role_names"] == ["tf-smarthome"]
+
+    rendered = _render(RECONCILE, values)
+    prefix = f"auth/{values['openbao_terrakube_jwt_auth_path']}/role/"
+    workspace_write_stanzas = {
+        path: body
+        for path, body in _stanzas(rendered)
+        if path.startswith(prefix)
+        and any(capability in _capabilities(body) for capability in ("create", "update"))
+    }
+    path = f"{prefix}terrakube-tf-smarthome"
+    assert set(workspace_write_stanzas) == {path}
+
+    body = workspace_write_stanzas[path]
+    assert _capabilities(body) == ["create", "read", "update"]
+    allowed = _allowed_parameters(body)
+    expected_policies = ["config-write", "terrakube-tf-smarthome"]
+    assert set(allowed) == {
+        "*",
+        "role_type",
+        "bound_audiences",
+        "bound_claims",
+        "bound_claims_type",
+        "user_claim",
+        "policies",
+        "token_policies",
+        "token_ttl",
+    }
+    assert allowed["*"] == []
+    assert allowed["role_type"] == ["jwt"]
+    assert allowed["bound_audiences"] == [[values["openbao_terrakube_jwt_audience"]]]
+    assert allowed["bound_claims"] == [
+        {
+            "sub": (
+                f"organization:{values['openbao_terrakube_organization']}:"
+                "workspace:tf-smarthome"
+            )
+        }
+    ]
+    assert allowed["bound_claims_type"] == ["string"]
+    assert allowed["user_claim"] == ["sub"]
+    assert allowed["policies"] == [expected_policies]
+    assert allowed["token_policies"] == [expected_policies]
+    assert allowed["token_ttl"] == [values["openbao_terrakube_jwt_token_ttl"]]
+    assert _denied_keys(body) == {"groups_claim", "claim_mappings"}
+
+
+def test_bounded_reconcile_imports_only_the_allowlisted_role_tasks():
+    init_tasks = yaml.safe_load(INIT.read_text(encoding="utf-8"))
+    bounded = next(
+        task for task in init_tasks
+        if task.get("name") == "Reconcile allowlisted Terrakube workspace JWT roles"
+    )
+    assert bounded["ansible.builtin.import_tasks"] == "init/09h-terrakube-workspace-roles.yml"
+    assert "openbao_reconcile_terrakube_role_names" in bounded["vars"][
+        "openbao_terrakube_role_workspaces"
+    ]
+    conditions = bounded["when"]
+    assert any("openbao_reconcile_mode" in condition for condition in conditions)
+    assert any("openbao_ai_admin_window_mode" in condition for condition in conditions)
+    assert any("openbao_bounded_rbac_mode" in condition for condition in conditions)
+
+    auth_tasks = yaml.safe_load(AUTH_TASKS.read_text(encoding="utf-8"))
+    bootstrap_import = next(
+        task for task in auth_tasks
+        if task.get("name") == "Reconcile all declared Terrakube workspace JWT roles"
+    )
+    assert bootstrap_import["ansible.builtin.import_tasks"] == "09h-terrakube-workspace-roles.yml"
+    assert bootstrap_import["vars"]["openbao_terrakube_role_workspaces"] == (
+        "{{ openbao_terrakube_workspaces }}"
+    )
+
+    role_tasks = yaml.safe_load(ROLE_TASKS.read_text(encoding="utf-8"))
+    assert role_tasks[0]["loop"] == "{{ openbao_terrakube_role_workspaces }}"
+    assert "openbao_terrakube_role_workspaces | zip(" in role_tasks[1]["loop"]

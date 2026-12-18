@@ -72,6 +72,25 @@
       vars:
         _reconcile_text: "{{ _rendered_policies.results[0].content | b64decode }}"
 
+    - name: Assert only tf-smarthome has a pinned workspace JWT role write grant
+      ansible.builtin.assert:
+        that:
+          - >-
+            _terrakube_workspace_role_write_paths
+            == ['auth/' ~ openbao_terrakube_jwt_auth_path
+            ~ '/role/terrakube-tf-smarthome']
+          - _reconcile_text.find('    "policies" = [["config-write", "terrakube-tf-smarthome"]]') != -1
+          - _reconcile_text.find('    "token_policies" = [["config-write", "terrakube-tf-smarthome"]]') != -1
+        fail_msg: "The reconcile policy does not pin the allowlisted Terrakube workspace role by exact path"
+        quiet: true
+      vars:
+        _reconcile_text: "{{ _rendered_policies.results[0].content | b64decode }}"
+        _terrakube_workspace_role_write_paths: >-
+          {{ _reconcile_text
+             | regex_findall('(?m)^path "(auth/'
+                 ~ openbao_terrakube_jwt_auth_path
+                 ~ '/role/[^"]+)" \\{\\s*capabilities = \\["create", "read", "update"\\]') }}
+
     - name: Assert the converge policy reads the environment document on every declared mount
       ansible.builtin.assert:
         that:
