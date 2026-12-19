@@ -73,6 +73,12 @@
           - >-
             ('path "int/metadata/youtrack/youtrack-clerk/rw" {' ~ '\n'
             ~ '  capabilities = ["read"]' ~ '\n' ~ '}') in _policy_text
+          - >-
+            ('path "int/data/youtrack/youtrack-eval/rw" {' ~ '\n'
+            ~ '  capabilities = ["read"]' ~ '\n' ~ '}') in _policy_text
+          - >-
+            ('path "int/metadata/youtrack/youtrack-eval/rw" {' ~ '\n'
+            ~ '  capabilities = ["read"]' ~ '\n' ~ '}') in _policy_text
           - openbao_kv_mount ~ '/metadata/ai/public/homeassistant' not in _policy_text
         fail_msg: >-
           hermes grants {{ _granted }}; expected exactly {{ _expected }}.

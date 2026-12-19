@@ -231,6 +231,8 @@ def test_hermes_policy_renders_only_its_exact_ext_slack_bot_token_leaf():
     assert {
         ("int/data/youtrack/youtrack-clerk/rw", ("read",)),
         ("int/metadata/youtrack/youtrack-clerk/rw", ("read",)),
+        ("int/data/youtrack/youtrack-eval/rw", ("read",)),
+        ("int/metadata/youtrack/youtrack-eval/rw", ("read",)),
     } <= _policy_grants(rendered)
 
 
