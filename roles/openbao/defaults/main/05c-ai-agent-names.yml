@@ -36,6 +36,7 @@ openbao_hermes_ext_slack_leaves:
 # Exact internal KV-v2 leaves read by the Hermes agent.
 openbao_hermes_int_leaves:
   - youtrack/youtrack-clerk/rw
+  - youtrack/youtrack-eval/rw
 # Exact config KV-v2 leaves read by the Hermes agent.
 openbao_hermes_config_leaves:
   - slack/youtrack-clerk
