@@ -13,7 +13,7 @@ DEFAULTS = ROLES / "openbao" / "defaults"
 TERRAKUBE = DEFAULTS / "main" / "05c-terrakube-and-remaining-domain-names.yml"
 RETIRED = DEFAULTS / "main" / "07c-approle-undeclared-exceptions.yml"
 RETIRE_TASKS = ROLES / "openbao" / "tasks" / "init" / "09f-retired-terrakube-jwt-roles.yml"
-JWT_TASKS = ROLES / "openbao" / "tasks" / "init" / "09-auth-methods-and-terrakube-jwt.yml"
+JWT_TASKS = ROLES / "openbao" / "tasks" / "init" / "09h-terrakube-workspace-roles.yml"
 JWT_ROLE_TEMPLATE = ROLES / "openbao" / "templates" / "terrakube-workspace-jwt-role.json.j2"
 
 INSTALLATION_ID_LIST = re.compile(r"OPENBAO_GITHUB_[A-Z_]*INSTALLATION_IDS")

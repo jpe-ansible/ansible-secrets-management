@@ -326,6 +326,22 @@
     - not (openbao_bounded_rbac_mode | default(false) | bool)
     - openbao_select | default({}) | length == 0
 
+- name: Reconcile allowlisted Terrakube workspace JWT roles
+  ansible.builtin.import_tasks: init/09h-terrakube-workspace-roles.yml
+  vars:
+    openbao_terrakube_role_workspaces: >-
+      {{ openbao_terrakube_workspaces
+         | selectattr('name', 'in', openbao_reconcile_terrakube_role_names | default([]))
+         | list }}
+  tags:
+    - openbao_auth_methods
+  when:
+    - openbao_bounded_rbac_mode | default(false) | bool
+    - openbao_reconcile_mode | default(false) | bool
+    - not (openbao_ai_admin_window_mode | default(false) | bool)
+    - openbao_select | default({}) | length == 0
+    - openbao_bootstrap_token is defined
+
 - name: Reconcile selected GitHub Actions OIDC roles
   ansible.builtin.import_tasks: init/09c-github-oidc.yml
   tags:
