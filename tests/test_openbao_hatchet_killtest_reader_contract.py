@@ -105,7 +105,7 @@ class HatchetKillTestReaderContract(unittest.TestCase):
             _yaml("08b-cidr-and-unlock.yml")["openbao_approle_cli_parameters"],
             {
                 "openbao_approles": [rendered_reader],
-                "openbao_arrangement_grant_identities": [],
+                "openbao_arrangement_policy_identities": [],
                 "openbao_approle_cidr_class_map": {"hatchet-killtest": "machine"},
                 "openbao_approle_cidr_classes": {"machine": "192.0.2.0/24"},
                 "openbao_loopback_client_approles": [],

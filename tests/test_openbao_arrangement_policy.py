@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+import yaml
 from ansible.errors import AnsibleError
 
 from _ports import loopback_port
@@ -25,6 +26,9 @@ from openbao_reconcile_bounds_helpers import (
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "secrets_arrangement.json"
 TEMPLATE = TEMPLATES / "arrangement-policy.hcl.j2"
+RESTRICTED_CLASSES = yaml.safe_load(
+    (ROOT / "roles/openbao/defaults/main/07z-arrangement.yml").read_text(encoding="utf-8")
+)["openbao_arrangement_restricted_classes"]
 
 
 def _arrangement() -> dict:
@@ -45,6 +49,7 @@ def _render_identity(arrangement: dict, name: str) -> str:
         {
             "ansible_managed": "Ansible managed",
             "item": {"name": name, "arrangement": arrangement},
+            "openbao_arrangement_restricted_classes": RESTRICTED_CLASSES,
         },
     )
 

@@ -63,6 +63,11 @@ _OAUTH = yaml.safe_load(
 )
 
 
+_ARRANGEMENT = yaml.safe_load(
+    (ROOT / "roles" / "openbao" / "defaults" / "main" / "07z-arrangement.yml").read_text(encoding="utf-8")
+)
+
+
 def render(policies):
     """Render the real pairs-builder expression from the task file."""
     task = _task()
@@ -75,6 +80,9 @@ def render(policies):
         "ansible_managed": "Ansible managed",
         "openbao_oauthapp_mount": _OAUTH["openbao_oauthapp_mount"],
         "openbao_oauthapp_slack_apps": _OAUTH["openbao_oauthapp_slack_apps"],
+        "openbao_arrangement_restricted_classes": _ARRANGEMENT[
+            "openbao_arrangement_restricted_classes"
+        ],
     }
     # lookup('template', ...) resolves relative to the role's templates/
     # dir via the search path the task's real loader would use.

@@ -4,7 +4,7 @@ openbao_arrangement: {}
 openbao_arrangement_kv_mount: config
 openbao_arrangement_kv_path: openbao/arrangement
 
-# One policy per arrangement identity that has at least one grant or raw grant. The prefix
+# One policy per arrangement identity that has a grant, a raw grant or a restricted class. The prefix
 # keeps it from replacing a hand-written policy that carries the identity's own name.
 openbao_arrangement_policy_prefix: arrangement-
 # Declared identities named by at least one grant or raw grant.
@@ -13,10 +13,23 @@ openbao_arrangement_grant_identities: >-
       + (openbao_arrangement.raw_grants | default([]) | map(attribute='identity') | list))
      | select('in', (openbao_arrangement.identities | default({})).keys() | list)
      | unique | sort | list }}
+# Classes whose arrangement policy denies admin/* and every restricted zone, so the policy is
+# never empty, with or without grants. arrangement-policy.hcl.j2 reads this list.
+openbao_arrangement_restricted_classes: [everyday, service, sandbox]
+# Identities that get an arrangement policy: those named by a grant or raw grant, and every
+# restricted-class identity, whose policy carries the class denies.
+openbao_arrangement_policy_identities: >-
+  {{ (openbao_arrangement_grant_identities
+      + ((openbao_arrangement.identities | default({})) | dict2items
+         | selectattr('value.class', 'defined')
+         | selectattr('value.class', 'in', openbao_arrangement_restricted_classes)
+         | map(attribute='key') | list))
+     | unique | sort | list }}
+# Policy names of declared identities that get no arrangement policy.
 openbao_arrangement_grantless_policy_names: >-
   {%- set out = [] -%}
   {%- for identity in (openbao_arrangement.identities | default({})) | sort -%}
-  {%- if identity not in openbao_arrangement_grant_identities -%}
+  {%- if identity not in openbao_arrangement_policy_identities -%}
   {%- set _ = out.append(openbao_arrangement_policy_prefix ~ identity) -%}
   {%- endif -%}
   {%- endfor -%}
@@ -24,7 +37,7 @@ openbao_arrangement_grantless_policy_names: >-
 openbao_arrangement_policies: >-
   {%- set out = [] -%}
   {%- for identity in (openbao_arrangement.identities | default({})) | sort -%}
-  {%- if identity in openbao_arrangement_grant_identities -%}
+  {%- if identity in openbao_arrangement_policy_identities -%}
   {%- set _ = out.append({'name': openbao_arrangement_policy_prefix ~ identity,
                           'identity': identity,
                           'template': 'arrangement-policy.hcl.j2',

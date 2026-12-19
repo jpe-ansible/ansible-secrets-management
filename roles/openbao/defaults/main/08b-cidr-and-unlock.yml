@@ -314,11 +314,11 @@ openbao_approle_cli_parameters: >-
   {%- set _cidr_csv = openbao_approle_cidr_classes[_cidr_class] | trim -%}
   {%- endif -%}
   {%- set _declared_secret_id_bound_cidrs = _cidr_csv -%}
-  {#- Only identities with an arrangement grant or raw grant carry the arrangement policy.
+  {#- Only identities with an arrangement policy carry it.
       Seed writers are excluded because the seed contract checks that their token carries
       exactly default and their own policy. -#}
   {%- set _arrangement_policy = [openbao_arrangement_policy_prefix ~ _approle.name]
-        if (_approle.name in openbao_arrangement_grant_identities
+        if (_approle.name in openbao_arrangement_policy_identities
             and _approle.name not in (openbao_seed_writer_approles | map(attribute='name') | list))
         else [] -%}
   {%- if _approle.name in openbao_loopback_client_approles

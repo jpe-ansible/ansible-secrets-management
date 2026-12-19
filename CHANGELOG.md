@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.194.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.193.0...v0.194.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** generate the local-cli router key ([#1190](https://github.com/jpe-ansible/ansible-secrets-management/issues/1190)) ([5e3c9d7](https://github.com/jpe-ansible/ansible-secrets-management/commit/5e3c9d7196152a531289ae8a0f7c66046dde85ff))
+
+
+### Bug Fixes
+
+* **openbao:** declare the arrangement policy of every restricted-class identity ([#1193](https://github.com/jpe-ansible/ansible-secrets-management/issues/1193)) ([52717d4](https://github.com/jpe-ansible/ansible-secrets-management/commit/52717d4dc84a2d01801831311cffff5409a89cce))
+
 ## [0.193.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.192.2...v0.193.0) (2026-12-19)
 
 
