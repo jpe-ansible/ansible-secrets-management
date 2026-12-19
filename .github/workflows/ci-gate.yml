@@ -85,7 +85,9 @@ jobs:
       discover_timeout_minutes: 360
       pull_request_discover_timeout_minutes: 1
       timeout_minutes: 360
-      pull_request_timeout_minutes: 7
+      # The openbao scenario's measured pull-request p95 is 6.5 minutes; this
+      # is that p95 times 1.5.
+      pull_request_timeout_minutes: 10
       python_version: "3.14"
       python_install_mode: uv_packages
       uv_cache: false
