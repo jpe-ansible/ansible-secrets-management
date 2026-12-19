@@ -72,15 +72,23 @@
       vars:
         _reconcile_text: "{{ _rendered_policies.results[0].content | b64decode }}"
 
-    - name: Assert only tf-smarthome has a pinned workspace JWT role write grant
+    - name: Assert only the allowlisted workspaces have a pinned JWT role write grant
       ansible.builtin.assert:
         that:
           - >-
-            _terrakube_workspace_role_write_paths
+            _terrakube_workspace_role_write_paths | sort
             == ['auth/' ~ openbao_terrakube_jwt_auth_path
+            ~ '/role/terrakube-tf-homelab-apps-biz-docker',
+            'auth/' ~ openbao_terrakube_jwt_auth_path
             ~ '/role/terrakube-tf-smarthome']
           - _reconcile_text.find('    "policies" = [["config-write", "terrakube-tf-smarthome"]]') != -1
           - _reconcile_text.find('    "token_policies" = [["config-write", "terrakube-tf-smarthome"]]') != -1
+          - >-
+            _reconcile_text.find('    "policies" = [["arrangement-tf-homelab-apps-biz-docker",
+            "terrakube-tf-homelab-apps-biz-docker"]]') != -1
+          - >-
+            _reconcile_text.find('    "token_policies" = [["arrangement-tf-homelab-apps-biz-docker",
+            "terrakube-tf-homelab-apps-biz-docker"]]') != -1
         fail_msg: "The reconcile policy does not pin the allowlisted Terrakube workspace role by exact path"
         quiet: true
       vars:
