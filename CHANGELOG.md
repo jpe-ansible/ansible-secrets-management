@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.189.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.188.0...v0.189.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** reconcile declared Terrakube workspace JWT roles by exact path ([#1162](https://github.com/jpe-ansible/ansible-secrets-management/issues/1162)) ([5e2c8fa](https://github.com/jpe-ansible/ansible-secrets-management/commit/5e2c8faaa38f717b40dc68906fe731421e26e429))
+
 ## [0.188.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.187.0...v0.188.0) (2026-12-19)
 
 

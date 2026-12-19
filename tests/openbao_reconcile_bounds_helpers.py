@@ -198,7 +198,6 @@ def _allowed_parameters(body):
         raise AssertionError("allowed_parameters block is not closed")
 
     allowed = {}
-    decoder = json.JSONDecoder()
     position = 0
     while position < len(contents):
         entry = re.match(r'\s*"([^"]+)"\s*=\s*', contents[position:])
@@ -207,10 +206,69 @@ def _allowed_parameters(body):
             break
         name = entry.group(1)
         value_start = position + entry.end()
-        value, value_length = decoder.raw_decode(contents[value_start:])
+        value, value_end = _hcl_value(contents, value_start)
         allowed[name] = value
-        position = value_start + value_length
+        position = value_end
     return allowed
+
+def _hcl_value(text, start):
+    """Decode the JSON-compatible values and HCL objects used in policies."""
+    decoder = json.JSONDecoder()
+    position = start
+    while position < len(text) and text[position].isspace():
+        position += 1
+
+    if position == len(text):
+        raise AssertionError("policy parameter has no value")
+
+    if text[position] == "[":
+        values = []
+        position += 1
+        while True:
+            while position < len(text) and text[position].isspace():
+                position += 1
+            if position < len(text) and text[position] == "]":
+                return values, position + 1
+            value, position = _hcl_value(text, position)
+            values.append(value)
+            while position < len(text) and text[position].isspace():
+                position += 1
+            if position < len(text) and text[position] == ",":
+                position += 1
+            elif position < len(text) and text[position] == "]":
+                return values, position + 1
+            else:
+                raise AssertionError("policy parameter array is not closed")
+
+    if text[position] == "{":
+        values = {}
+        position += 1
+        while True:
+            while position < len(text) and text[position].isspace():
+                position += 1
+            if position < len(text) and text[position] == "}":
+                return values, position + 1
+            name, name_length = decoder.raw_decode(text[position:])
+            if not isinstance(name, str):
+                raise AssertionError("policy object keys must be strings")
+            position += name_length
+            while position < len(text) and text[position].isspace():
+                position += 1
+            if position >= len(text) or text[position] != "=":
+                raise AssertionError("policy object entries must use HCL assignment")
+            value, position = _hcl_value(text, position + 1)
+            values[name] = value
+            while position < len(text) and text[position].isspace():
+                position += 1
+            if position < len(text) and text[position] == ",":
+                position += 1
+            elif position < len(text) and text[position] == "}":
+                return values, position + 1
+            elif position >= len(text) or text[position] != '"':
+                raise AssertionError("policy object is not closed")
+
+    value, value_length = decoder.raw_decode(text[position:])
+    return value, position + value_length
 
 def _assert_policy_bounds(reconcile, issuer, values, approles):
     writable = _writable_policy_names(reconcile)
