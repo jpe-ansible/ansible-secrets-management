@@ -85,6 +85,12 @@ def test_only_tf_smarthome_has_an_exact_pinned_workspace_role_grant(rendered_def
     assert _denied_keys(body) == {"groups_claim", "claim_mappings"}
 
 
+def test_every_allowlisted_role_name_is_a_declared_workspace(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    declared = {ws["name"] for ws in values["openbao_terrakube_workspaces"]}
+    assert set(values["openbao_reconcile_terrakube_role_names"]) <= declared
+
+
 def test_bounded_reconcile_imports_only_the_allowlisted_role_tasks():
     init_tasks = yaml.safe_load(INIT.read_text(encoding="utf-8"))
     bounded = next(
