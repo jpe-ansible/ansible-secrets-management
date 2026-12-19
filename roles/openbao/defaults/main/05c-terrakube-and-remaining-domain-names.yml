@@ -11,7 +11,6 @@ openbao_terrakube_jwt_token_ttl: 90m
 # override in group_vars/host_vars for a different environment.
 openbao_terrakube_organization: dryvist
 openbao_terrakube_org_secrets_workspace_name: github-org-secrets
-openbao_terrakube_apps_biz_docker_secrets_policy_name: terrakube-tf-homelab-apps-biz-docker-app-secrets
 # Environment-specific workspace names, read from the runtime environment
 # (secret store) rather than committed. Each is both the Terrakube workspace
 # name and, for the AWS one, its STS role name. Unset = the converge fails on
@@ -106,12 +105,12 @@ openbao_terrakube_workspaces:
   - name: tf-proxmox-infrastructure
     kv_read: [infrastructure/proxmox, platform/object-storage]
   # The app deployment root reads the same provider credentials as the other
-  # deployment workspaces and writes only its own app secret records through
-  # the attached area-scoped policy.
+  # deployment workspaces and receives app secret grants through its
+  # arrangement-derived identity policy.
   - name: tf-homelab-apps-biz-docker
     kv_read: [infrastructure/proxmox, platform/object-storage]
     additional_policies:
-      - "{{ openbao_terrakube_apps_biz_docker_secrets_policy_name }}"
+      - "{{ openbao_arrangement_policy_prefix }}tf-homelab-apps-biz-docker"
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox]
   - name: tofu-proxmox-servarr-config

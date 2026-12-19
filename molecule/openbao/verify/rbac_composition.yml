@@ -359,24 +359,35 @@
     fail_msg: "Missing Terrakube JWT workspace declaration: {{ item }}"
   loop: "{{ openbao_terrakube_workspace_names }}"
 
-- name: Assert the Biz Docker app-secret policy grants data and metadata access
+- name: Assert the Biz Docker workspace attaches its exact arrangement policy
   vars:
-    app_secrets_policy: >-
-      {{ lookup('template', playbook_dir ~
-         '/../../roles/openbao/templates/terrakube-apps-biz-docker-secrets-policy.hcl.j2') }}
+    workspace_name: tf-homelab-apps-biz-docker
+    workspace: >-
+      {{ openbao_terrakube_workspaces
+         | selectattr('name', 'equalto', workspace_name) | first }}
+    arrangement_policy: >-
+      {{ openbao_arrangement_policies
+         | selectattr('identity', 'equalto', workspace_name) | first }}
+    jwt_role: >-
+      {{ lookup('ansible.builtin.template',
+         playbook_dir ~ '/../../roles/openbao/templates/terrakube-workspace-jwt-role.json.j2',
+         template_vars={'terrakube_workspace': workspace}) | from_json }}
+    rendered_arrangement_policy: >-
+      {{ lookup('ansible.builtin.template',
+         playbook_dir ~ '/../../roles/openbao/templates/' ~ arrangement_policy.template,
+         template_vars={'item': arrangement_policy}) }}
     data_grant: >-
-      {{ app_secrets_policy
-         | regex_search('path "int/data/apps-biz/[+]/self" \{[^}]*\}') }}
-    metadata_grant: >-
-      {{ app_secrets_policy
-         | regex_search('path "int/metadata/apps-biz/[+]/self" \{[^}]*\}') }}
+      {{ rendered_arrangement_policy
+         | regex_search('path "int/data/twenty/main/rw" \{[^}]*\}') }}
   ansible.builtin.assert:
     that:
+      - workspace.kv_read == ['infrastructure/proxmox', 'platform/object-storage']
+      - workspace.additional_policies == [openbao_arrangement_policy_prefix ~ workspace_name]
+      - arrangement_policy.name == (openbao_arrangement_policy_prefix ~ workspace_name)
+      - jwt_role.policies == (['terrakube-' ~ workspace_name, arrangement_policy.name] | sort)
       - data_grant is not none
-      - "'capabilities = [\"create\", \"read\", \"update\", \"delete\"]' in data_grant"
-      - metadata_grant is not none
-      - "'capabilities = [\"read\", \"delete\"]' in metadata_grant"
-      - app_secrets_policy | regex_findall('(?m)^path ') | length == 2
+      - "'capabilities = [\"create\", \"update\"]' in data_grant"
+      - rendered_arrangement_policy | regex_findall('(?m)^path ') | length == 1
     fail_msg: >-
-      The Biz Docker app-secret policy must grant scoped data CRUD and KV v2
-      metadata read/delete only.
+      The Biz Docker JWT role must attach its arrangement policy, which grants
+      create/update on the exact Twenty rw leaf and no neighboring path.

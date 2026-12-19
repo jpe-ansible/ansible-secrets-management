@@ -173,11 +173,12 @@ def test_tf_cloudflare_workspace_attaches_exact_ingress_policy(rendered_defaults
     }
 
 
-def test_homelab_apps_workspace_gets_provider_reads_and_area_scoped_secret_crud(
+def test_homelab_apps_workspace_gets_provider_reads_and_arrangement_secret_grant(
     rendered_defaults,
 ):
     values, _, policies = rendered_defaults
     workspace_name = "tf-homelab-apps-biz-docker"
+    arrangement_policy_name = values["openbao_arrangement_policy_prefix"] + workspace_name
     workspace_policy = next(
         policy for policy in policies
         if policy["name"] == "terrakube-" + workspace_name
@@ -185,9 +186,7 @@ def test_homelab_apps_workspace_gets_provider_reads_and_area_scoped_secret_crud(
     workspace = workspace_policy["workspace"]
 
     assert workspace["kv_read"] == ["infrastructure/proxmox", "platform/object-storage"]
-    assert workspace["additional_policies"] == [
-        values["openbao_terrakube_apps_biz_docker_secrets_policy_name"]
-    ]
+    assert workspace["additional_policies"] == [arrangement_policy_name]
     assert workspace_name not in _render_value(
         values, values["openbao_config_write_terrakube_workspaces"]
     )
@@ -204,10 +203,7 @@ def test_homelab_apps_workspace_gets_provider_reads_and_area_scoped_secret_crud(
     }
     assert role["token_ttl"] == values["openbao_terrakube_jwt_token_ttl"]
     assert role["policies"] == sorted(
-        [
-            "terrakube-" + workspace_name,
-            values["openbao_terrakube_apps_biz_docker_secrets_policy_name"],
-        ]
+        ["terrakube-" + workspace_name, arrangement_policy_name]
     )
 
     rendered_base_policy = _render(
@@ -225,20 +221,35 @@ def test_homelab_apps_workspace_gets_provider_reads_and_area_scoped_secret_crud(
         "secret/data/platform/object-storage": ["read"],
     }
 
-    app_secrets_policy = next(
-        policy for policy in policies
-        if policy["name"] == values["openbao_terrakube_apps_biz_docker_secrets_policy_name"]
+    arrangement = {
+        "zones": [{"name": "int"}],
+        "identities": {workspace_name: {"class": "automation"}},
+        "grants": [
+            {
+                "identity": workspace_name,
+                "path": "int/twenty/main/rw",
+                "capabilities": ["create", "update"],
+            }
+        ],
+        "raw_grants": [],
+    }
+    arrangement_policies = _render_value(
+        values, "{{ openbao_arrangement_policies }}", openbao_arrangement=arrangement
     )
-    rendered_app_secrets_policy = _render(
-        TEMPLATES / app_secrets_policy["template"],
-        dict(values, item=app_secrets_policy),
+    arrangement_policy = next(
+        policy for policy in arrangement_policies
+        if policy["name"] == arrangement_policy_name
+    )
+    assert arrangement_policy["identity"] == workspace_name
+    rendered_arrangement_policy = _render(
+        TEMPLATES / arrangement_policy["template"],
+        dict(values, item=arrangement_policy),
     )
     assert {
         path: _capabilities(body)
-        for path, body in _stanzas(rendered_app_secrets_policy)
+        for path, body in _stanzas(rendered_arrangement_policy)
     } == {
-        "int/data/apps-biz/+/self": ["create", "read", "update", "delete"],
-        "int/metadata/apps-biz/+/self": ["read", "delete"],
+        "int/data/twenty/main/rw": ["create", "update"],
     }
 
 
