@@ -122,11 +122,12 @@ openbao_terrakube_workspaces:
     kv_read: [infrastructure/unifi, platform/object-storage]
   - name: iac-platform-semaphore
     # Declares Semaphore's own project, repositories, inventories, templates
-    # and schedules. Reads exactly one path, for exactly one field: the
-    # Semaphore API token its provider authenticates with. Deliberately NOT
-    # granted apps/authelia — unlike the iac-platform workspace above, this one
-    # configures an application through its own API and never touches an OIDC
-    # client secret.
+    # and schedules. Reads its Semaphore API token from apps/semaphore and the
+    # object-store credential from platform/object-storage only to read the
+    # published application inventory that declares which application templates
+    # to create. Deliberately NOT granted apps/authelia — unlike the iac-platform
+    # workspace above, this one configures an application through its own API
+    # and never touches an OIDC client secret.
     #
     # apps/semaphore, not platform/terrakube/main. Two reasons, and the second
     # is the load-bearing one:
@@ -139,7 +140,7 @@ openbao_terrakube_workspaces:
     #     to CREATE cannot live in a subtree the model deliberately keeps
     #     read-only — siting it there turns a routine mint into a request to
     #     widen the access model.
-    kv_read: [apps/semaphore]
+    kv_read: [apps/semaphore, platform/object-storage]
   - name: slack-apps
     # Manages Slack app manifests as code. Reads the Slack app-configuration
     # token (the scheduled slack-admin rotator owns rotation) and the per-app
