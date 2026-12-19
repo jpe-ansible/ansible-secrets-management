@@ -303,6 +303,7 @@ class CriblEdgeReaderContract(unittest.TestCase):
             openbao_roster_agent_valid_names=[],
             openbao_roster_key_reader_approle_names=[],
             openbao_app_agent_tier_readers=[],
+            openbao_app_agent_reader_identities=[],
             openbao_dify_secret_id_issuer_targets=[],
             openbao_hermes_private_agent_secret_id_cidr="",
             openbao_hermes_private_agent_approles=[],
