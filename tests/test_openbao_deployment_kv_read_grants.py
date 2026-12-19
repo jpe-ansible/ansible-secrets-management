@@ -31,6 +31,46 @@ def _config_stanzas(rendered_policy: str) -> dict[str, list[str]]:
     }
 
 
+def test_semaphore_workspace_adds_only_the_inventory_object_read(rendered_defaults):
+    values, _, policies = rendered_defaults
+    workspace_policies = [
+        policy
+        for policy in policies
+        if policy.get("template") == "terrakube-workspace-policy.hcl.j2"
+    ]
+    target_name = "terrakube-iac-platform-semaphore"
+    rendered = {
+        policy["name"]: _render(TEMPLATES / policy["template"], dict(values, item=policy))
+        for policy in workspace_policies
+    }
+
+    baseline = {}
+    for policy in workspace_policies:
+        baseline_policy = policy
+        if policy["name"] == target_name:
+            baseline_policy = dict(
+                policy,
+                workspace=dict(policy["workspace"], kv_read=["apps/semaphore"]),
+            )
+        baseline[policy["name"]] = _render(
+            TEMPLATES / policy["template"], dict(values, item=baseline_policy)
+        )
+
+    changed = {name for name in rendered if rendered[name] != baseline[name]}
+    assert changed == {target_name}
+    target_stanzas = {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered[target_name])
+    }
+    baseline_stanzas = {
+        path: _capabilities(body)
+        for path, body in _stanzas(baseline[target_name])
+    }
+    assert target_stanzas == baseline_stanzas | {
+        "secret/data/platform/object-storage": ["read"],
+    }
+
+
 def test_the_root_without_config_write_reads_exactly_the_data_leaf(rendered_defaults):
     values, _, policies = rendered_defaults
     policy = next(p for p in policies if p["name"] == "terrakube-tf-homelab-apps-biz-docker")
