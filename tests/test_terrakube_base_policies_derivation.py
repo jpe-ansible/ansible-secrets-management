@@ -173,5 +173,74 @@ def test_tf_cloudflare_workspace_attaches_exact_ingress_policy(rendered_defaults
     }
 
 
+def test_homelab_apps_workspace_gets_provider_reads_and_area_scoped_secret_crud(
+    rendered_defaults,
+):
+    values, _, policies = rendered_defaults
+    workspace_name = "tf-homelab-apps-biz-docker"
+    workspace_policy = next(
+        policy for policy in policies
+        if policy["name"] == "terrakube-" + workspace_name
+    )
+    workspace = workspace_policy["workspace"]
+
+    assert workspace["kv_read"] == ["infrastructure/proxmox", "platform/object-storage"]
+    assert workspace["additional_policies"] == [
+        values["openbao_terrakube_apps_biz_docker_secrets_policy_name"]
+    ]
+    assert workspace_name not in _render_value(
+        values, values["openbao_config_write_terrakube_workspaces"]
+    )
+
+    role = json.loads(
+        _render(
+            TEMPLATES / "terrakube-workspace-jwt-role.json.j2",
+            dict(values, terrakube_workspace=workspace),
+        )
+    )
+    assert role["bound_audiences"] == [values["openbao_terrakube_jwt_audience"]]
+    assert role["bound_claims"] == {
+        "sub": "organization:dryvist:workspace:" + workspace_name,
+    }
+    assert role["token_ttl"] == values["openbao_terrakube_jwt_token_ttl"]
+    assert role["policies"] == sorted(
+        [
+            "terrakube-" + workspace_name,
+            values["openbao_terrakube_apps_biz_docker_secrets_policy_name"],
+        ]
+    )
+
+    rendered_base_policy = _render(
+        TEMPLATES / workspace_policy["template"],
+        dict(values, item=workspace_policy),
+    )
+    assert {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered_base_policy)
+    } == {
+        "auth/token/lookup-self": ["read"],
+        "auth/token/renew-self": ["update"],
+        "auth/token/revoke-self": ["update"],
+        "secret/data/infrastructure/proxmox": ["read"],
+        "secret/data/platform/object-storage": ["read"],
+    }
+
+    app_secrets_policy = next(
+        policy for policy in policies
+        if policy["name"] == values["openbao_terrakube_apps_biz_docker_secrets_policy_name"]
+    )
+    rendered_app_secrets_policy = _render(
+        TEMPLATES / app_secrets_policy["template"],
+        dict(values, item=app_secrets_policy),
+    )
+    assert {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered_app_secrets_policy)
+    } == {
+        "int/data/apps-biz/+/self": ["create", "read", "update", "delete"],
+        "int/metadata/apps-biz/+/self": ["read", "delete"],
+    }
+
+
 if __name__ == "__main__":
     unittest.main()

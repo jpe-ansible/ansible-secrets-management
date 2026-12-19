@@ -27,6 +27,7 @@
       - tf-proxmox-media
       - tf-proxmox-ai
       - tf-proxmox-infrastructure
+      - tf-homelab-apps-biz-docker
 
   tasks:
     - name: Verify the binary, user, data dir, config, env file, and systemd unit

@@ -217,6 +217,8 @@ openbao_base_policies_static:
     template: approle-audit-policy.hcl.j2
   - name: "{{ openbao_config_write_policy_name }}"
     template: config-write-policy.hcl.j2
+  - name: "{{ openbao_terrakube_apps_biz_docker_secrets_policy_name }}"
+    template: terrakube-apps-biz-docker-secrets-policy.hcl.j2
   - name: "{{ openbao_ai_public_policy_name }}"
     template: ai-public-policy.hcl.j2
   # GitHub token tiers (workstation git/gh). Engine mints only — each template

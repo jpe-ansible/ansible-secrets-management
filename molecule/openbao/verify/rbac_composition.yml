@@ -358,3 +358,25 @@
         | map(attribute='name', default='') | reject('equalto', '') | list)
     fail_msg: "Missing Terrakube JWT workspace declaration: {{ item }}"
   loop: "{{ openbao_terrakube_workspace_names }}"
+
+- name: Assert the Biz Docker app-secret policy grants data and metadata access
+  vars:
+    app_secrets_policy: >-
+      {{ lookup('template', playbook_dir ~
+         '/../../roles/openbao/templates/terrakube-apps-biz-docker-secrets-policy.hcl.j2') }}
+    data_grant: >-
+      {{ app_secrets_policy
+         | regex_search('path "int/data/apps-biz/[+]/self" \{[^}]*\}') }}
+    metadata_grant: >-
+      {{ app_secrets_policy
+         | regex_search('path "int/metadata/apps-biz/[+]/self" \{[^}]*\}') }}
+  ansible.builtin.assert:
+    that:
+      - data_grant is not none
+      - "'capabilities = [\"create\", \"read\", \"update\", \"delete\"]' in data_grant"
+      - metadata_grant is not none
+      - "'capabilities = [\"read\", \"delete\"]' in metadata_grant"
+      - app_secrets_policy | regex_findall('(?m)^path ') | length == 2
+    fail_msg: >-
+      The Biz Docker app-secret policy must grant scoped data CRUD and KV v2
+      metadata read/delete only.
