@@ -7,9 +7,11 @@ openbao_arrangement_kv_path: openbao/arrangement
 # One policy per arrangement identity that has at least one grant or raw grant. The prefix
 # keeps it from replacing a hand-written policy that carries the identity's own name.
 openbao_arrangement_policy_prefix: arrangement-
+# Declared identities named by at least one grant or raw grant.
 openbao_arrangement_grant_identities: >-
   {{ ((openbao_arrangement.grants | default([]) | map(attribute='identity') | list)
       + (openbao_arrangement.raw_grants | default([]) | map(attribute='identity') | list))
+     | select('in', (openbao_arrangement.identities | default({})).keys() | list)
      | unique | sort | list }}
 openbao_arrangement_grantless_policy_names: >-
   {%- set out = [] -%}
