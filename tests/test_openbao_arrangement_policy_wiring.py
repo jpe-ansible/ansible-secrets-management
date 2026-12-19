@@ -23,9 +23,19 @@ FIXTURE = Path(__file__).parent / "fixtures" / "secrets_arrangement.json"
 COMPOSITION = ROOT / "roles/openbao/defaults/main/07c-policy-composition.yml"
 APPROLE_DEFAULTS = ROOT / "roles/openbao/defaults/main/08b-cidr-and-unlock.yml"
 RBAC_WRITES = ROOT / "roles/openbao/tasks/init/08b-rbac-policy-writes.yml"
-# Classes whose policy has no stanza without a grant, and classes whose policy always denies.
-EMPTY_CLASSES = ("sudo", "automation", "restricted")
-GUARDED_CLASSES = ("everyday", "service", "sandbox")
+# Classes whose policy always denies, from the role default, and every other fixture class,
+# whose policy has no stanza without a grant.
+GUARDED_CLASSES = tuple(
+    yaml.safe_load(
+        (ROOT / "roles/openbao/defaults/main/07z-arrangement.yml").read_text(encoding="utf-8")
+    )["openbao_arrangement_restricted_classes"]
+)
+EMPTY_CLASSES = tuple(
+    sorted(
+        {identity["class"] for identity in json.loads(FIXTURE.read_text(encoding="utf-8"))["identities"].values()}
+        - set(GUARDED_CLASSES)
+    )
+)
 
 
 def _declared_policies(values, arrangement):
