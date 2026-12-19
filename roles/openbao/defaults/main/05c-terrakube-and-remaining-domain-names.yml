@@ -109,6 +109,7 @@ openbao_terrakube_workspaces:
   # arrangement-derived identity policy.
   - name: tf-homelab-apps-biz-docker
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
     additional_policies:
       - "{{ openbao_arrangement_policy_prefix }}tf-homelab-apps-biz-docker"
   - name: tofu-proxmox-aws-infra
@@ -145,6 +146,10 @@ openbao_terrakube_workspaces:
     # values map it plans from.
     kv_read_external: [slack/workspace/config]
     kv_read_config: [slack/apps]
+# The desired-state document (deployment.json) in the `config` mount. A root
+# without config-write that plans from it reads the data leaf; the ansible
+# converge identities read only the leaf's metadata, which carries its version.
+openbao_deployment_kv_path: iac/deployment
 openbao_ansible_converge_policy_name: ansible-converge
 openbao_ansible_converge_approle_name: ansible-converge
 # Seed plays use the same policy through a short-lived batch-token identity.
