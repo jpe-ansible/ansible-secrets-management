@@ -841,6 +841,8 @@
         openbao_arrangement:
           identities:
             splunk-heimdall: {}
+          grants:
+            - identity: splunk-heimdall
 
     - name: Assert an arrangement identity with its arrangement policy is accepted
       ansible.builtin.assert:

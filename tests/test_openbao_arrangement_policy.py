@@ -31,6 +31,14 @@ def _arrangement() -> dict:
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
+def _grant_identities(arrangement: dict) -> list[str]:
+    return sorted({
+        grant["identity"]
+        for key in ("grants", "raw_grants")
+        for grant in arrangement.get(key, [])
+    })
+
+
 def _render_identity(arrangement: dict, name: str) -> str:
     return _render(
         TEMPLATE,
@@ -45,7 +53,7 @@ def _policy_map(rendered: str) -> dict[str, list[str]]:
     return {path: _capabilities(body) for path, body in _stanzas(rendered)}
 
 
-def test_every_identity_renders_the_exact_path_set():
+def test_every_granted_identity_renders_the_exact_path_set():
     arrangement = _arrangement()
     expected = {
         "example-everyday": {
@@ -83,8 +91,8 @@ def test_every_identity_renders_the_exact_path_set():
         },
     }
 
-    assert set(expected) == set(arrangement["identities"])
-    for name in arrangement["identities"]:
+    assert set(expected) == set(_grant_identities(arrangement))
+    for name in _grant_identities(arrangement):
         assert set(_policy_map(_render_identity(arrangement, name))) == expected[name]
 
     everyday = _policy_map(_render_identity(arrangement, "example-everyday"))
@@ -122,7 +130,7 @@ def test_sectioned_admin_grant_renders_only_peppers_exact_read_leaf():
     arrangement = _arrangement()
     before = {
         name: _render_identity(arrangement, name)
-        for name in arrangement["identities"]
+        for name in _grant_identities(arrangement)
     }
     updated = copy.deepcopy(arrangement)
     updated["zones"].append({"name": "ext-saas", "description": "Fixture target zone."})
@@ -485,7 +493,7 @@ def arrangement_capabilities():
         )
         policies = {}
         tokens = {}
-        for identity in arrangement["identities"]:
+        for identity in _grant_identities(arrangement):
             policy_name = f"arrangement-{identity}"
             rendered = _render_identity(arrangement, identity)
             status, body = _call(

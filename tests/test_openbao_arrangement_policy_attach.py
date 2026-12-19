@@ -1,4 +1,4 @@
-"""Every AppRole whose identity the arrangement lists carries its arrangement policy.
+"""AppRoles carry their arrangement policy only when their identity has a grant.
 
 These render the real `openbao_approle_cli_parameters` default with an arrangement
 document supplied, the way the converge loads it from OpenBao KV.
@@ -23,8 +23,11 @@ def _policies(name, arrangement):
 
 
 class ArrangementPolicyAttach(unittest.TestCase):
-    def test_a_listed_identity_carries_its_own_policy_and_its_arrangement_policy(self):
-        arrangement = {"identities": {"media": {"class": "automation", "login": "approle"}}}
+    def test_a_granted_identity_carries_its_own_policy_and_its_arrangement_policy(self):
+        arrangement = {
+            "identities": {"media": {"class": "automation", "login": "approle"}},
+            "grants": [{"identity": "media"}],
+        }
         policies = _policies("media", arrangement)
         self.assertIn("media", policies)
         self.assertIn("arrangement-media", policies)
@@ -35,8 +38,11 @@ class ArrangementPolicyAttach(unittest.TestCase):
         policies = _policies("monitoring", arrangement)
         self.assertFalse([p for p in policies if p.startswith("arrangement-")])
 
-    def test_a_listed_seed_writer_carries_only_its_own_policy(self):
-        arrangement = {"identities": {"authelia-signing-writer": {"class": "automation", "login": "approle"}}}
+    def test_a_granted_seed_writer_carries_only_its_own_policy(self):
+        arrangement = {
+            "identities": {"authelia-signing-writer": {"class": "automation", "login": "approle"}},
+            "grants": [{"identity": "authelia-signing-writer"}],
+        }
         policies = _policies("authelia-signing-writer", arrangement)
         self.assertEqual(policies, ["authelia-signing-writer"])
 

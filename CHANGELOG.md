@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.192.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.192.0...v0.192.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **openbao:** declare arrangement policies only for identities with grants ([#1180](https://github.com/jpe-ansible/ansible-secrets-management/issues/1180)) ([ec25546](https://github.com/jpe-ansible/ansible-secrets-management/commit/ec25546b8aadcaf4fc6364584c36750b36b7998f))
+
 ## [0.192.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.191.0...v0.192.0) (2026-12-19)
 
 
