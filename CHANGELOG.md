@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.195.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.194.0...v0.195.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** let the Semaphore workspace read the object-store credential ([#1196](https://github.com/jpe-ansible/ansible-secrets-management/issues/1196)) ([948a2ef](https://github.com/jpe-ansible/ansible-secrets-management/commit/948a2ef50d414d9643d8ad16e0d743c5194c8faa))
+
 ## [0.194.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.193.0...v0.194.0) (2026-12-19)
 
 
