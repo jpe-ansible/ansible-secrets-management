@@ -136,6 +136,15 @@ path "int/metadata/hindsight/hatchet-work-loop/ro" {
   capabilities = ["read"]
 }
 
+# Exact-path read for Home Assistant's router key.
+path "int/data/llm-router/homeassistant/ro" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/llm-router/homeassistant/ro" {
+  capabilities = ["read"]
+}
+
 # Exact-path read for the Hermes YouTrack clerk's generated credentials.
 path "int/data/llm-router/youtrack-clerk/rw" {
   capabilities = ["read"]

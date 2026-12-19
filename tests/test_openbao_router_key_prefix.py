@@ -39,6 +39,11 @@ class RouterKeyPrefixRegeneration(unittest.TestCase):
         self.assertEqual(field["prefix"], "sk-")
         self.assertEqual(field["valid_pattern"], "^sk-")
 
+    def test_grammar_router_field_requires_prefix(self):
+        field = _field_declaration("LLM_ROUTER_HOMEASSISTANT_RO_API_KEY")
+        self.assertEqual(field["prefix"], "sk-")
+        self.assertEqual(field["valid_pattern"], "^sk-")
+
     def test_namespaced_router_field_requires_prefix(self):
         for name in (
             "open_webui_llm_router_key",
