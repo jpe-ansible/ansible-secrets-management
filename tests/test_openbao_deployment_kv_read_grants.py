@@ -1,7 +1,9 @@
 """The desired-state document (config/iac/deployment) is read on exact leaves only.
 
-The OpenTofu roots that plan from it read the data leaf. The ansible converge
-identities read only the leaf's metadata, which carries the version.
+A Terrakube root without config-write that plans from it reads the data leaf.
+The ansible converge identities read only the leaf's metadata, which carries the
+version. Roots that hold config-write already read the whole config mount, so
+they get no extra entry.
 """
 
 from pathlib import Path
@@ -16,8 +18,9 @@ from openbao_reconcile_bounds_helpers import (
     rendered_defaults,
 )
 
-DEPLOYMENT_ROOTS = ("tofu-proxmox", "tf-smarthome")
 PATH_BLOCK = re.compile(r'path "([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^]]+)\]\s*\}', re.MULTILINE)
+DATA_LEAF = "config/data/iac/deployment"
+METADATA_LEAF = "config/metadata/iac/deployment"
 
 
 def _config_stanzas(rendered_policy: str) -> dict[str, list[str]]:
@@ -28,35 +31,34 @@ def _config_stanzas(rendered_policy: str) -> dict[str, list[str]]:
     }
 
 
-def test_planning_roots_read_the_deployment_data_leaf_and_nothing_else_in_config(rendered_defaults):
+def test_the_root_without_config_write_reads_exactly_the_data_leaf(rendered_defaults):
     values, _, policies = rendered_defaults
-    network = _render_value(values, values["openbao_terrakube_network_workspace"])
-    for name in (*DEPLOYMENT_ROOTS, network):
-        policy = next(p for p in policies if p["name"] == "terrakube-" + name)
-        rendered = _render(TEMPLATES / policy["template"], dict(values, item=policy))
-        assert _config_stanzas(rendered) == {"config/data/iac/deployment": ["read"]}, name
+    policy = next(p for p in policies if p["name"] == "terrakube-tf-homelab-apps-biz-docker")
+    rendered = _render(TEMPLATES / policy["template"], dict(values, item=policy))
+    assert _config_stanzas(rendered) == {DATA_LEAF: ["read"]}
 
 
-def test_no_other_workspace_reads_the_deployment_document(rendered_defaults):
+def test_only_that_workspace_policy_names_the_leaf(rendered_defaults):
     values, _, policies = rendered_defaults
-    allowed = {"terrakube-" + name for name in DEPLOYMENT_ROOTS}
-    allowed.add("terrakube-" + _render_value(values, values["openbao_terrakube_network_workspace"]))
-    for policy in policies:
-        if not policy["name"].startswith("terrakube-") or "workspace" not in policy:
-            continue
-        rendered = _render(TEMPLATES / policy["template"], dict(values, item=policy))
-        reads = "config/data/iac/deployment" in _config_stanzas(rendered)
-        assert reads == (policy["name"] in allowed), policy["name"]
+    naming_it = {
+        policy["name"]
+        for policy in policies
+        if policy["name"].startswith("terrakube-")
+        and policy.get("template") == "terrakube-workspace-policy.hcl.j2"
+        and DATA_LEAF in _config_stanzas(
+            _render(TEMPLATES / policy["template"], dict(values, item=policy))
+        )
+    }
+    assert naming_it == {"terrakube-tf-homelab-apps-biz-docker"}
 
 
-def test_converge_identities_read_exactly_the_deployment_metadata_leaf():
+def test_converge_policies_read_exactly_the_rendered_metadata_leaf(rendered_defaults):
+    values, _, _ = rendered_defaults
     for template in ("ansible-converge-policy.hcl.j2", "openbao-node-converge-policy.hcl.j2"):
         text = (Path(TEMPLATES) / template).read_text(encoding="utf-8")
         grants = [
-            (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
+            (_render_value(values, path), tuple(re.findall(r'"([^"]+)"', capabilities)))
             for path, capabilities in PATH_BLOCK.findall(text)
             if "openbao_deployment_kv_path" in path
         ]
-        assert grants == [
-            ("{{ openbao_config_mount }}/metadata/{{ openbao_deployment_kv_path }}", ("read",))
-        ], template
+        assert grants == [(METADATA_LEAF, ("read",))], template
