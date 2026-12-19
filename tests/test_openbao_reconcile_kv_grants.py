@@ -185,6 +185,7 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
     values, _approles, _policies = rendered_defaults
     assert values["openbao_reconcile_write_leaves"] == [
         "int:youtrack/youtrack-clerk/rw",
+        "int:youtrack/youtrack-eval/rw",
         "int:youtrack/admin-api/rw",
     ]
 
@@ -192,6 +193,8 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
     expected = {
         "int/data/youtrack/youtrack-clerk/rw": ["create", "read", "update"],
         "int/metadata/youtrack/youtrack-clerk/rw": ["read"],
+        "int/data/youtrack/youtrack-eval/rw": ["create", "read", "update"],
+        "int/metadata/youtrack/youtrack-eval/rw": ["read"],
         "int/data/youtrack/admin-api/rw": ["create", "read", "update"],
         "int/metadata/youtrack/admin-api/rw": ["read"],
     }
@@ -208,6 +211,8 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
         "int/data/llm-router/youtrack-clerk/rw",
         "int/data/youtrack/youtrack-clerk/rw",
         "int/metadata/youtrack/youtrack-clerk/rw",
+        "int/data/youtrack/youtrack-eval/rw",
+        "int/metadata/youtrack/youtrack-eval/rw",
         "int/data/youtrack/admin-api/rw",
         "int/metadata/youtrack/admin-api/rw",
         "secret/data/apps/youtrack",

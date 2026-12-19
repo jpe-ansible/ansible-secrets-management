@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.191.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.190.0...v0.191.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** declare the YouTrack eval account's token leaf ([#1175](https://github.com/jpe-ansible/ansible-secrets-management/issues/1175)) ([e1c7092](https://github.com/jpe-ansible/ansible-secrets-management/commit/e1c7092ba3a344dbe5da9b73693775137f0f324f))
+
 ## [0.190.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.189.0...v0.190.0) (2026-12-19)
 
 
