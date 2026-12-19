@@ -36,6 +36,10 @@ openbao_hermes_ext_slack_leaves:
 # Exact internal KV-v2 leaves read by the Hermes agent.
 openbao_hermes_int_leaves:
   - youtrack/youtrack-clerk/rw
+# Exact config KV-v2 leaves read by the Hermes agent.
+openbao_hermes_config_leaves:
+  - slack/youtrack-clerk
+  - youtrack/main
 openbao_hermes_write_policy_name: hermes-write
 openbao_hermes_write_approle_name: hermes-write
 # llm-router-write: single-purpose writer for the llm-router Redis credential
