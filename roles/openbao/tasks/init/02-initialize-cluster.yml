@@ -323,7 +323,7 @@
       authenticate.
       What the store actually said:
       {{ (openbao_reconcile_login.msg | default('(no message -- the module did not run)'))
-         | regex_replace('\\s+', ' ') }}
+         | regex_replace('\s+', ' ') }}
       Read that message first; it distinguishes a rejected credential from an
       endpoint the CONTROLLER cannot reach, which is where this login is
       delegated. A rejection on source-address grounds is the CIDR class doing
