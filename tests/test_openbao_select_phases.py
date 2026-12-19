@@ -35,6 +35,7 @@ def test_all_cross_object_phases_are_skipped_in_selective_mode(selection):
         "init/08c-human-gated-approle-policies.yml",
         "init/05b-github-app-mount.yml", "init/05c-github-app-exposure.yml",
         "init/09-auth-methods-and-terrakube-jwt.yml",
+        "init/09h-terrakube-workspace-roles.yml",
         "init/10a-approle-issuer-liveness.yml", "init/10b-approle-secret-ids.yml",
         "declare_disclosure_denylist_metadata.yml",
     }

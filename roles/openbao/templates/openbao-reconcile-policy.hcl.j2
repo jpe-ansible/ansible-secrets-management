@@ -163,6 +163,35 @@ path "{{ openbao_arrangement_kv_mount }}/data/{{ openbao_arrangement_kv_path }}"
 path "auth/{{ openbao_terrakube_jwt_auth_path }}/role/{{ openbao_retired_terrakube_prefix }}*" {
   capabilities = ["read", "delete"]
 }
+# Declared Terrakube JWT roles may be written by exact path and pinned to the
+# complete policy list sent by the workspace role task.
+{% for ws in openbao_terrakube_workspaces
+     | selectattr('name', 'in', openbao_reconcile_terrakube_role_names | default([])) %}
+{% set workspace_policy_names = (['terrakube-' ~ ws.name]
+    + (ws.additional_policies | default([]))
+    + ([openbao_config_write_policy_name]
+       if ws.name in openbao_config_write_terrakube_workspaces else []))
+    | sort %}
+{% set workspace_subject = 'organization:' ~ openbao_terrakube_organization
+                           ~ ':workspace:' ~ ws.name %}
+path "auth/{{ openbao_terrakube_jwt_auth_path }}/role/terrakube-{{ ws.name }}" {
+  capabilities = ["create", "read", "update"]
+  allowed_parameters = {
+    "role_type" = ["jwt"]
+    "bound_audiences" = [[{{ openbao_terrakube_jwt_audience | tojson }}]]
+    "bound_claims" = [{ "sub" = {{ workspace_subject | tojson }} }]
+    "bound_claims_type" = ["string"]
+    "user_claim" = ["sub"]
+    "policies" = [{{ workspace_policy_names | tojson }}]
+    "token_policies" = [{{ workspace_policy_names | tojson }}]
+    "token_ttl" = [{{ openbao_terrakube_jwt_token_ttl | tojson }}]
+  }
+  denied_parameters = {
+    "groups_claim" = []
+    "claim_mappings" = []
+  }
+}
+{% endfor %}
 path "auth/{{ openbao_terrakube_jwt_auth_path }}/role" {
   capabilities = ["list"]
 }
