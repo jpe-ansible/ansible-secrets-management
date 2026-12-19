@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.192.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.192.1...v0.192.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **jinja:** write the whitespace regex escape with one backslash ([#1185](https://github.com/jpe-ansible/ansible-secrets-management/issues/1185)) ([5af45d0](https://github.com/jpe-ansible/ansible-secrets-management/commit/5af45d0c7f062b914e351b7a54fd19dcc3e04684))
+
 ## [0.192.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.192.0...v0.192.1) (2026-12-19)
 
 
