@@ -17,6 +17,7 @@ from test_openbao_rbac_policy_render import render
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = Path(__file__).parent / "fixtures" / "secrets_arrangement.json"
 COMPOSITION = ROOT / "roles/openbao/defaults/main/07c-policy-composition.yml"
+APPROLE_DEFAULTS = ROOT / "roles/openbao/defaults/main/08b-cidr-and-unlock.yml"
 
 
 def _declared_policies(values, arrangement):
@@ -37,8 +38,13 @@ def test_each_arrangement_identity_with_a_grant_is_declared_and_renders(rendered
         p for p in _declared_policies(values, arrangement)
         if p["name"].startswith("arrangement-")
     ]
+    grant_identities = {
+        grant["identity"]
+        for key in ("grants", "raw_grants")
+        for grant in arrangement.get(key, [])
+    }
     assert sorted(p["name"] for p in declared) == sorted(
-        f"arrangement-{name}" for name in arrangement["identities"]
+        f"arrangement-{name}" for name in grant_identities
     )
 
     rendered = {pair["key"]: pair["value"] for pair in render(declared)}
@@ -78,6 +84,65 @@ def test_arrangement_policy_requires_a_grant_or_raw_grant(rendered_defaults):
     assert "arrangement-example-raw-only" in names
 
 
+def test_grantless_policy_names_include_only_identities_without_grants(rendered_defaults):
+    values, _, _ = rendered_defaults
+    arrangement = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    arrangement["identities"]["example-no-grants"] = {"class": "service", "login": "jwt"}
+    arrangement["identities"]["example-raw-only"] = {"class": "service", "login": "jwt"}
+    arrangement["raw_grants"].append(
+        dict(arrangement["raw_grants"][0], identity="example-raw-only")
+    )
+
+    policy_names = _render_value(
+        values,
+        "{{ openbao_arrangement_grantless_policy_names }}",
+        openbao_arrangement=arrangement,
+    )
+
+    assert "arrangement-example-no-grants" in policy_names
+    assert "arrangement-example-everyday" not in policy_names
+    assert "arrangement-example-raw-only" not in policy_names
+
+
+def test_approle_token_policies_attach_arrangement_policy_only_for_grants(rendered_defaults):
+    values, _, _ = rendered_defaults
+    identities = ("example-no-grants", "example-granted")
+    arrangement = {
+        "identities": {
+            identity: {"class": "service", "login": "approle"}
+            for identity in identities
+        },
+        "grants": [{"identity": "example-granted"}],
+        "raw_grants": [],
+    }
+    approles = [
+        {
+            "name": identity,
+            "policy": identity,
+            "secret_id_bound_cidrs": "",
+        }
+        for identity in identities
+    ]
+    expression = yaml.safe_load(APPROLE_DEFAULTS.read_text(encoding="utf-8"))[
+        "openbao_approle_cli_parameters"
+    ]
+
+    parameters = _render_value(
+        values,
+        expression,
+        openbao_arrangement=arrangement,
+        openbao_approles=approles,
+        openbao_approle_cidr_class_map={identity: "fixture" for identity in identities},
+        openbao_seed_writer_approles=[],
+    )
+
+    assert parameters["example-no-grants"]["token_policies"] == "example-no-grants"
+    assert parameters["example-granted"]["token_policies"].split(",") == [
+        "example-granted",
+        "arrangement-example-granted",
+    ]
+
+
 def test_reconcile_render_grants_every_loaded_arrangement_policy(rendered_defaults):
     values, _, _ = rendered_defaults
     arrangement = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -86,6 +151,11 @@ def test_reconcile_render_grants_every_loaded_arrangement_policy(rendered_defaul
     writable = _writable_policy_names(
         _render(RECONCILE, dict(values, openbao_policies=policies))
     )
-    expected = {f"arrangement-{name}" for name in arrangement["identities"]}
+    grant_identities = {
+        grant["identity"]
+        for key in ("grants", "raw_grants")
+        for grant in arrangement.get(key, [])
+    }
+    expected = {f"arrangement-{name}" for name in grant_identities}
     assert expected <= writable
-    assert len(expected) == len(arrangement["identities"]) > 0
+    assert len(expected) > 0

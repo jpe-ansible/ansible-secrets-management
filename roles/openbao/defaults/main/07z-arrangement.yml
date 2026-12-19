@@ -7,14 +7,22 @@ openbao_arrangement_kv_path: openbao/arrangement
 # One policy per arrangement identity that has at least one grant or raw grant. The prefix
 # keeps it from replacing a hand-written policy that carries the identity's own name.
 openbao_arrangement_policy_prefix: arrangement-
+openbao_arrangement_grant_identities: >-
+  {{ ((openbao_arrangement.grants | default([]) | map(attribute='identity') | list)
+      + (openbao_arrangement.raw_grants | default([]) | map(attribute='identity') | list))
+     | unique | sort | list }}
+openbao_arrangement_grantless_policy_names: >-
+  {%- set out = [] -%}
+  {%- for identity in (openbao_arrangement.identities | default({})) | sort -%}
+  {%- if identity not in openbao_arrangement_grant_identities -%}
+  {%- set _ = out.append(openbao_arrangement_policy_prefix ~ identity) -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {{ out | sort }}
 openbao_arrangement_policies: >-
   {%- set out = [] -%}
-  {%- set grant_identities =
-      (openbao_arrangement.grants | default([]) | map(attribute='identity') | list)
-      + (openbao_arrangement.raw_grants | default([]) | map(attribute='identity') | list)
-  -%}
   {%- for identity in (openbao_arrangement.identities | default({})) | sort -%}
-  {%- if identity in grant_identities -%}
+  {%- if identity in openbao_arrangement_grant_identities -%}
   {%- set _ = out.append({'name': openbao_arrangement_policy_prefix ~ identity,
                           'identity': identity,
                           'template': 'arrangement-policy.hcl.j2',

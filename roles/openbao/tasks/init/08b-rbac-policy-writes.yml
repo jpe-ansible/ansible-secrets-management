@@ -162,7 +162,10 @@
          | list
          + ([] if (openbao_reconcile_mode | default(false) | bool)
             else (openbao_existing_policy_names
-                  | select('match', '^' ~ (openbao_retired_terrakube_prefix | regex_escape)) | list)) }}
+                  | select('match', '^' ~ (openbao_retired_terrakube_prefix | regex_escape)) | list))
+         + ([] if (openbao_reconcile_mode | default(false) | bool)
+            else (openbao_arrangement_grantless_policy_names
+                  | select('in', openbao_existing_policy_names) | list)) }}
   when:
     - openbao_select | default({}) | length == 0
     - ansible_check_mode
@@ -324,7 +327,10 @@
        | select('in', openbao_existing_policy_names) | list
        + ([] if (openbao_reconcile_mode | default(false) | bool)
           else (openbao_existing_policy_names
-                | select('match', '^' ~ (openbao_retired_terrakube_prefix | regex_escape)) | list)) }}
+                | select('match', '^' ~ (openbao_retired_terrakube_prefix | regex_escape)) | list))
+       + ([] if (openbao_reconcile_mode | default(false) | bool)
+          else (openbao_arrangement_grantless_policy_names
+                | select('in', openbao_existing_policy_names) | list)) }}
   no_log: true
   changed_when: true
   when:
