@@ -126,6 +126,8 @@ def _matches_apps_reader_contract(policy: str, apps: set[str]) -> bool:
         ("int/metadata/llm-router/hatchet-work-loop/ro", ("read",)),
         ("int/data/hindsight/hatchet-work-loop/ro", ("read",)),
         ("int/metadata/hindsight/hatchet-work-loop/ro", ("read",)),
+        ("int/data/llm-router/homeassistant/ro", ("read",)),
+        ("int/metadata/llm-router/homeassistant/ro", ("read",)),
         ("int/data/llm-router/youtrack-clerk/rw", ("read",)),
         ("int/metadata/llm-router/youtrack-clerk/rw", ("read",)),
     }
