@@ -71,6 +71,7 @@ def render(policies):
     templar.available_variables = {
         "openbao_rbac_policy_targets": policies,
         "openbao_kv_mount": "secret",
+        "openbao_config_mount": "config",
         "ansible_managed": "Ansible managed",
         "openbao_oauthapp_mount": _OAUTH["openbao_oauthapp_mount"],
         "openbao_oauthapp_slack_apps": _OAUTH["openbao_oauthapp_slack_apps"],

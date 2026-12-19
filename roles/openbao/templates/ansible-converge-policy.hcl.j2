@@ -14,6 +14,8 @@ path "{{ openbao_kv_mount }}/data/{{ openbao_proxman_secret_path }}" {
 #
 #   platform/object-storage: inventory_resolve in proxmox, apps, ai, and splunk
 #     reads the tofu-published RustFS inventory artifact.
+#   config/metadata/iac/deployment: inventory_resolve reads the desired-state
+#     document's version to tell whether an apply is owed.
 #   platform/windows-vdi/win11-admin: inventory/load_tofu.yml resolves the
 #     WinRM admin password; windows_baseline authenticates with it. Read only.
 #   platform/defaults: windows_baseline reads admin_password for VDI admin
@@ -365,6 +367,13 @@ path "{{ openbao_config_mount }}/data/ssh/converge" {
 # The backup-ingress authorized_keys lines a host converge installs. Public
 # keys only, exact leaf, read only.
 path "{{ openbao_config_mount }}/data/workstation-backup-key" {
+  capabilities = ["read"]
+}
+
+# inventory_resolve compares the desired-state document's current version with
+# the fingerprint the published inventory carries. Metadata only, exact leaf,
+# read only: the document's content is not granted.
+path "{{ openbao_config_mount }}/metadata/{{ openbao_deployment_kv_path }}" {
   capabilities = ["read"]
 }
 

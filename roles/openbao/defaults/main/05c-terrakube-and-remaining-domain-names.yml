@@ -75,6 +75,7 @@ openbao_terrakube_workspaces:
     # unifi/main/terrakube: the workspace's own UniFi controller credential on
     # its exact leaf, kept alongside infrastructure/unifi until a later cutover retires it.
     kv_read: [infrastructure/unifi, platform/object-storage, unifi/main/terrakube]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
   - name: "{{ openbao_terrakube_aws_workspace }}"
     api_update: ["aws/sts/{{ openbao_terrakube_aws_workspace }}"]
     # The webhook HMAC and Function URL use separate exposure-specific mounts.
@@ -84,6 +85,7 @@ openbao_terrakube_workspaces:
     api_update: [aws/sts/tofu-runs-on]
   - name: tofu-proxmox
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
     # Public ingress (Cloudflare): its grants live in the secrets arrangement
     # (read the API token, write the tunnel connector token).
     additional_policies:
@@ -119,6 +121,7 @@ openbao_terrakube_workspaces:
   # object-store credential that reads its private desired-state document.
   - name: tf-smarthome
     kv_read: [infrastructure/unifi, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
   - name: iac-platform-semaphore
     # Declares Semaphore's own project, repositories, inventories, templates
     # and schedules. Reads exactly one path, for exactly one field: the
@@ -145,6 +148,10 @@ openbao_terrakube_workspaces:
     # values map it plans from.
     kv_read_external: [slack/workspace/config]
     kv_read_config: [slack/apps]
+# The desired-state document (deployment.json) in the `config` mount. The
+# OpenTofu roots that plan from it read the data leaf; the ansible converge
+# identities read only the leaf's metadata, which carries its version.
+openbao_deployment_kv_path: iac/deployment
 openbao_ansible_converge_policy_name: ansible-converge
 openbao_ansible_converge_approle_name: ansible-converge
 # Seed plays use the same policy through a short-lived batch-token identity.
