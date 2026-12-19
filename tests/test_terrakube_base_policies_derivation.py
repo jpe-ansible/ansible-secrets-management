@@ -217,6 +217,7 @@ def test_homelab_apps_workspace_gets_provider_reads_and_arrangement_secret_grant
         "auth/token/lookup-self": ["read"],
         "auth/token/renew-self": ["update"],
         "auth/token/revoke-self": ["update"],
+        "config/data/iac/deployment": ["read"],
         "secret/data/infrastructure/proxmox": ["read"],
         "secret/data/platform/object-storage": ["read"],
     }

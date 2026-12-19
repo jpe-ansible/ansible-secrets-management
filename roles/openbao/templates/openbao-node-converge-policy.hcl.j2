@@ -20,6 +20,10 @@
 #     artifact from object storage. Call site: inventory/load_tofu.yml. Without
 #     it the play matches no hosts at all.
 #
+#   config/metadata/iac/deployment
+#     The same `inventory_resolve` run reads the desired-state document's
+#     version, to tell whether an apply is owed. Metadata only.
+#
 #   platform/ansible/env (both mounts)
 #     The run environment: the env-lookup values roles/openbao asserts on
 #     before it writes anything — the AppRole CIDR classes
@@ -58,6 +62,12 @@ path "{{ openbao_kv_mount }}/metadata/{{ kv_path }}" {
 }
 
 {% endfor %}
+# inventory_resolve compares the desired-state document's current version with
+# the fingerprint the published inventory carries. Metadata only, exact leaf.
+path "{{ openbao_config_mount }}/metadata/{{ openbao_deployment_kv_path }}" {
+  capabilities = ["read"]
+}
+
 {% for mount in [openbao_kv_mount, 'secrets-external'] %}
 path "{{ mount }}/data/platform/ansible/env" {
   capabilities = ["read"]
