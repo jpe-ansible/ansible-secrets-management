@@ -27,9 +27,19 @@ def _denied_keys(body):
     return set(re.findall(r'"([^"]+)"', match.group(1))) if match else set()
 
 
-def test_only_tf_smarthome_has_an_exact_pinned_workspace_role_grant(rendered_defaults):
+# Each allowlisted workspace and the complete policy list its role carries.
+EXPECTED_ROLE_POLICIES = {
+    "tf-homelab-apps-biz-docker": [
+        "arrangement-tf-homelab-apps-biz-docker",
+        "terrakube-tf-homelab-apps-biz-docker",
+    ],
+    "tf-smarthome": ["config-write", "terrakube-tf-smarthome"],
+}
+
+
+def test_only_allowlisted_workspaces_have_an_exact_pinned_role_grant(rendered_defaults):
     values, _approles, _policies = rendered_defaults
-    assert values["openbao_reconcile_terrakube_role_names"] == ["tf-smarthome"]
+    assert values["openbao_reconcile_terrakube_role_names"] == sorted(EXPECTED_ROLE_POLICIES)
 
     rendered = _render(RECONCILE, values)
     prefix = f"auth/{values['openbao_terrakube_jwt_auth_path']}/role/"
@@ -39,50 +49,50 @@ def test_only_tf_smarthome_has_an_exact_pinned_workspace_role_grant(rendered_def
         if path.startswith(prefix)
         and any(capability in _capabilities(body) for capability in ("create", "update"))
     }
-    path = f"{prefix}terrakube-tf-smarthome"
-    assert set(workspace_write_stanzas) == {path}
-
-    body = workspace_write_stanzas[path]
-    assert _capabilities(body) == ["create", "read", "update"]
-    allowed = _allowed_parameters(body)
-    expected_policies = ["config-write", "terrakube-tf-smarthome"]
-    workspace = next(
-        ws for ws in values["openbao_terrakube_workspaces"]
-        if ws["name"] == "tf-smarthome"
-    )
-    rendered_role = json.loads(
-        _render(WORKSPACE_ROLE_TEMPLATE, {**values, "terrakube_workspace": workspace})
-    )
-    assert "*" not in allowed
-    assert set(rendered_role) <= set(allowed)
-    for key, value in rendered_role.items():
-        assert allowed[key] == [value], key
-    assert set(allowed) == {
-        "role_type",
-        "bound_audiences",
-        "bound_claims",
-        "bound_claims_type",
-        "user_claim",
-        "policies",
-        "token_policies",
-        "token_ttl",
+    assert set(workspace_write_stanzas) == {
+        f"{prefix}terrakube-{name}" for name in EXPECTED_ROLE_POLICIES
     }
-    assert allowed["role_type"] == ["jwt"]
-    assert allowed["bound_audiences"] == [[values["openbao_terrakube_jwt_audience"]]]
-    assert allowed["bound_claims"] == [
-        {
-            "sub": (
-                f"organization:{values['openbao_terrakube_organization']}:"
-                "workspace:tf-smarthome"
-            )
+
+    for name, expected_policies in EXPECTED_ROLE_POLICIES.items():
+        body = workspace_write_stanzas[f"{prefix}terrakube-{name}"]
+        assert _capabilities(body) == ["create", "read", "update"]
+        allowed = _allowed_parameters(body)
+        workspace = next(
+            ws for ws in values["openbao_terrakube_workspaces"] if ws["name"] == name
+        )
+        rendered_role = json.loads(
+            _render(WORKSPACE_ROLE_TEMPLATE, {**values, "terrakube_workspace": workspace})
+        )
+        assert "*" not in allowed
+        assert set(rendered_role) <= set(allowed)
+        for key, value in rendered_role.items():
+            assert allowed[key] == [value], (name, key)
+        assert set(allowed) == {
+            "role_type",
+            "bound_audiences",
+            "bound_claims",
+            "bound_claims_type",
+            "user_claim",
+            "policies",
+            "token_policies",
+            "token_ttl",
         }
-    ]
-    assert allowed["bound_claims_type"] == ["string"]
-    assert allowed["user_claim"] == ["sub"]
-    assert allowed["policies"] == [expected_policies]
-    assert allowed["token_policies"] == [expected_policies]
-    assert allowed["token_ttl"] == [values["openbao_terrakube_jwt_token_ttl"]]
-    assert _denied_keys(body) == {"groups_claim", "claim_mappings"}
+        assert allowed["role_type"] == ["jwt"]
+        assert allowed["bound_audiences"] == [[values["openbao_terrakube_jwt_audience"]]]
+        assert allowed["bound_claims"] == [
+            {
+                "sub": (
+                    f"organization:{values['openbao_terrakube_organization']}:"
+                    f"workspace:{name}"
+                )
+            }
+        ]
+        assert allowed["bound_claims_type"] == ["string"]
+        assert allowed["user_claim"] == ["sub"]
+        assert allowed["policies"] == [expected_policies]
+        assert allowed["token_policies"] == [expected_policies]
+        assert allowed["token_ttl"] == [values["openbao_terrakube_jwt_token_ttl"]]
+        assert _denied_keys(body) == {"groups_claim", "claim_mappings"}
 
 
 def test_every_allowlisted_role_name_is_a_declared_workspace(rendered_defaults):
