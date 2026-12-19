@@ -208,6 +208,12 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
         "auth/approle/role/app-agent-youtrack-write",
         "auth/approle/role/app-agent-youtrack-write/policies",
         "auth/approle/role/app-agent-youtrack-write/role-id",
+        "auth/approle/role/app-agent-youtrack-clerk-write",
+        "auth/approle/role/app-agent-youtrack-clerk-write/policies",
+        "auth/approle/role/app-agent-youtrack-clerk-write/role-id",
+        "auth/approle/role/app-agent-youtrack-eval-write",
+        "auth/approle/role/app-agent-youtrack-eval-write/policies",
+        "auth/approle/role/app-agent-youtrack-eval-write/role-id",
         "int/data/llm-router/youtrack-clerk/rw",
         "int/data/youtrack/youtrack-clerk/rw",
         "int/metadata/youtrack/youtrack-clerk/rw",
@@ -217,6 +223,8 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
         "int/metadata/youtrack/admin-api/rw",
         "secret/data/apps/youtrack",
         "sys/policies/acl/app-agent-youtrack-write",
+        "sys/policies/acl/app-agent-youtrack-clerk-write",
+        "sys/policies/acl/app-agent-youtrack-eval-write",
     }
     assert {
         path for path in stanzas

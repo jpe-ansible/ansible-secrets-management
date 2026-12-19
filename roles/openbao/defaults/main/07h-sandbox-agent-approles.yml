@@ -75,7 +75,7 @@ openbao_sandbox_agent_approles:
 # rotated domain-identity lifecycle consumed by the router.
 openbao_app_agent_tier_reader_approles: >-
   {%- set _entries = [] -%}
-  {%- for reader in openbao_app_agent_tier_readers -%}
+  {%- for reader in openbao_app_agent_reader_identities -%}
   {%- set _name = 'app-agent-' ~ reader.tier -%}
   {%- set _ = _entries.append({
       'name': _name, 'policy': _name,

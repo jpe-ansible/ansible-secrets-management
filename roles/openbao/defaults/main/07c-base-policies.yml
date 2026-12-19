@@ -42,10 +42,13 @@ openbao_roster_owned_mcp_deny_policies: >-
 
 openbao_app_agent_tier_reader_policies: >-
   {%- set _entries = [] -%}
-  {%- for reader in openbao_app_agent_tier_readers -%}
+  {%- for reader in openbao_app_agent_reader_identities -%}
   {%- set _name = 'app-agent-' ~ reader.tier -%}
-  {%- set _ = _entries.append({'name': _name,
-      'template': 'app-agent-tier-reader-policy.hcl.j2', 'tier': reader.tier}) -%}
+  {%- set _ = _entries.append({'name': _name, 'tier': reader.tier,
+      'template': 'app-agent-int-leaf-reader-policy.hcl.j2' if reader.mount is defined
+                  else 'app-agent-tier-reader-policy.hcl.j2',
+      'mount': reader.mount | default(openbao_agent_tier_mount),
+      'path': reader.path | default(reader.tier)}) -%}
   {%- endfor -%}
   {{ _entries }}
 

@@ -136,7 +136,7 @@ openbao_approle_class_map: >-
   {%- for role in openbao_workstation_ssh_key_reader_approles -%}
   {%- set _ = _classes.update({role.name: 'service-runtime'}) -%}
   {%- endfor -%}
-  {%- for reader in openbao_app_agent_tier_readers -%}
+  {%- for reader in openbao_app_agent_reader_identities -%}
   {%- set _ = _classes.update({'app-agent-' ~ reader.tier: reader.trust_class}) -%}
   {%- endfor -%}
   {%- if openbao_agentgateway_openhands_mint_secret_id_cidr | length > 0 -%}

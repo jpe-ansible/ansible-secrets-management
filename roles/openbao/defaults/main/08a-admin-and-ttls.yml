@@ -153,11 +153,11 @@ openbao_approle_secret_id_ttl_overrides: >-
      | combine(dict(openbao_roster_agent_valid_names
                     | zip([openbao_rotated_domain_secret_id_ttl]
                          * (openbao_roster_agent_valid_names | length))))
-     | combine(dict(openbao_app_agent_tier_readers
+     | combine(dict(openbao_app_agent_reader_identities
                     | map(attribute='tier')
                     | map('regex_replace', '^', 'app-agent-') | list
                     | zip([openbao_rotated_domain_secret_id_ttl]
-                         * (openbao_app_agent_tier_readers | length))))
+                         * (openbao_app_agent_reader_identities | length))))
      | combine({openbao_dify_secret_id_issuer_approle_name:
                openbao_rotated_domain_secret_id_ttl}
               if openbao_dify_secret_id_issuer_targets | length > 0 else {})

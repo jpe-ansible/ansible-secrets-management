@@ -23,6 +23,7 @@ DERIVED_NAMES = (
     "openbao_app_agent_tier_readers",
     "openbao_app_agent_tier_paths",
     "openbao_app_agent_tier_login_paths",
+    "openbao_app_agent_reader_identities",
 )
 
 
