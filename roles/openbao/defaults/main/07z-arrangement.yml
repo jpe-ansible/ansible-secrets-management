@@ -4,15 +4,21 @@ openbao_arrangement: {}
 openbao_arrangement_kv_mount: config
 openbao_arrangement_kv_path: openbao/arrangement
 
-# One policy per arrangement identity. The prefix keeps it from replacing a hand-written
-# policy that carries the identity's own name.
+# One policy per arrangement identity that has at least one grant or raw grant. The prefix
+# keeps it from replacing a hand-written policy that carries the identity's own name.
 openbao_arrangement_policy_prefix: arrangement-
 openbao_arrangement_policies: >-
   {%- set out = [] -%}
+  {%- set grant_identities =
+      (openbao_arrangement.grants | default([]) | map(attribute='identity') | list)
+      + (openbao_arrangement.raw_grants | default([]) | map(attribute='identity') | list)
+  -%}
   {%- for identity in (openbao_arrangement.identities | default({})) | sort -%}
+  {%- if identity in grant_identities -%}
   {%- set _ = out.append({'name': openbao_arrangement_policy_prefix ~ identity,
                           'identity': identity,
                           'template': 'arrangement-policy.hcl.j2',
                           'arrangement': openbao_arrangement}) -%}
+  {%- endif -%}
   {%- endfor -%}
   {{ out }}
