@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.192.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.191.0...v0.192.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** grant exact reads of the desired-state document ([#1179](https://github.com/jpe-ansible/ansible-secrets-management/issues/1179)) ([8b1a774](https://github.com/jpe-ansible/ansible-secrets-management/commit/8b1a774ca2d3df989188f30bc3ef9c6a883419b6))
+* **openbao:** reconcile the biz-docker Terrakube workspace role by exact path ([#1176](https://github.com/jpe-ansible/ansible-secrets-management/issues/1176)) ([b64f023](https://github.com/jpe-ansible/ansible-secrets-management/commit/b64f0231a332a356d71923f82e17e2d175c57fae))
+
 ## [0.191.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.190.0...v0.191.0) (2026-12-19)
 
 
