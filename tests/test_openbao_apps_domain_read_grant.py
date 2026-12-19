@@ -117,15 +117,19 @@ def test_ingress_credential_mount_preserves_existing_root_reader():
 
 
 def _render_apps_policy(
-    read_apps: set[str], ext_slack_leaves: tuple[str, ...] = ()
+    read_apps: set[str],
+    ext_slack_leaves: tuple[str, ...] = (),
+    config_leaves: tuple[str, ...] = (),
 ) -> str:
     environment = jinja2.Environment()
     environment.filters["comment"] = str
     return environment.from_string(POLICY_TEMPLATE.read_text(encoding="utf-8")).render(
         ansible_managed="",
         openbao_kv_mount="secret",
+        openbao_config_mount=_yaml(HIERARCHY_DEFAULTS)["openbao_config_mount"],
         openbao_apps_read_apps=sorted(read_apps),
         openbao_apps_ext_slack_leaves=list(ext_slack_leaves),
+        openbao_apps_config_leaves=list(config_leaves),
     )
 
 
@@ -288,6 +292,36 @@ def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
     assert ext_slack_paths == expected
     assert all("*" not in path and "+" not in path for path in ext_slack_paths)
     assert ext_slack_grants == sorted((path, ("read",)) for path in expected)
+
+
+def test_apps_policy_renders_only_its_exact_config_leaves():
+    names = _yaml(NAMES_FILE)
+    leaves = names["openbao_apps_config_leaves"]
+    assert leaves == ["slack/youtrack"]
+
+    rendered = _render_apps_policy(_read_apps(names), config_leaves=tuple(leaves))
+    expected = [
+        ("config/data/slack/youtrack", ("read",)),
+        ("config/metadata/slack/youtrack", ("read",)),
+    ]
+    config_grants = sorted(
+        (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
+        for path, capabilities in PATH_BLOCK.findall(rendered)
+        if path.startswith("config/")
+    )
+    assert config_grants == sorted(expected)
+
+    other_policy_sources = [
+        path.read_text(encoding="utf-8")
+        for path in POLICY_TEMPLATE_DIR.glob("*policy.hcl.j2")
+        if path != POLICY_TEMPLATE
+    ]
+    assert all("openbao_apps_config_leaves" not in source for source in other_policy_sources)
+    assert all(
+        f'path "{path}"' not in source
+        for source in other_policy_sources
+        for path, _capabilities in expected
+    )
 
 
 @pytest.mark.parametrize("app,fields", [
