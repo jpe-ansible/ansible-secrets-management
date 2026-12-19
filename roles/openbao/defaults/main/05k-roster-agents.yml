@@ -334,9 +334,10 @@ openbao_roster_live_approle_conflicts: >-
   {%- set _data = _config.get('data', {}) -%}
   {%- set _policies = _data.get('token_policies', _data.get('policies',
       _config.get('token_policies', _config.get('policies', [])))) -%}
-  {#- An arrangement identity also carries its arrangement policy, as the AppRole reconcile composes it. -#}
+  {#- An identity with an arrangement grant or raw grant carries its policy
+      because the AppRole reconcile composes it. -#}
   {%- set _expected = ([agent] + ([openbao_arrangement_policy_prefix ~ agent]
-      if agent in (openbao_arrangement | default({})).get('identities', {}) else [])) | sort -%}
+      if agent in openbao_arrangement_grant_identities else [])) | sort -%}
   {%- if (_policies | sort) != _expected -%}
   {%- set _ = _conflicts.append(agent ~ ' (token_policies/policies=' ~ (_policies | to_json)
       ~ '; expected ' ~ (_expected | to_json) ~ ')') -%}
