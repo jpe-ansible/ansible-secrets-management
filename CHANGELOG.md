@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.193.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.192.2...v0.193.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** generate and read the Home Assistant router key on its grammar leaf ([#1188](https://github.com/jpe-ansible/ansible-secrets-management/issues/1188)) ([eadec06](https://github.com/jpe-ansible/ansible-secrets-management/commit/eadec06f3eb0d4bd05b410e033f96b770bad9c8e))
+
 ## [0.192.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.192.1...v0.192.2) (2026-12-19)
 
 
