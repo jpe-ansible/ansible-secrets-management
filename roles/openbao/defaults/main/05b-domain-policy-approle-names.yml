@@ -255,6 +255,7 @@ openbao_reconcile_read_leaves:
 # drive both the policy grants and the policy-sync path guard.
 openbao_reconcile_write_leaves:
   - "int:youtrack/youtrack-clerk/rw"
+  - "int:youtrack/admin-api/rw"
 openbao_tofu_state_admin_policy_name: tofu-state-admin
 openbao_github_mount_config_policy_name: github-mount-config
 openbao_reconcile_pinned_policy_names:
