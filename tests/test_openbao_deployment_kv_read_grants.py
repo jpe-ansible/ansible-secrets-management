@@ -31,6 +31,92 @@ def _config_stanzas(rendered_policy: str) -> dict[str, list[str]]:
     }
 
 
+OBJECT_STORAGE_LEAF = "secret/data/platform/object-storage"
+# Policies outside the Terrakube workspace set that also cover the leaf.
+PINNED_NON_WORKSPACE_GRANTS = {
+    "ai-admin": [("secret/*", ["create", "read", "update", "delete", "list", "patch"])],
+    "ai-global-read": [("secret/data/*", ["read"])],
+    "ansible-converge": [(OBJECT_STORAGE_LEAF, ["read"])],
+    "openbao-node-converge": [(OBJECT_STORAGE_LEAF, ["read"])],
+    "operator-human": [("secret/data/*", ["read"])],
+    "read-platform": [("secret/data/platform/*", ["read"])],
+    "window-youtrack": [(OBJECT_STORAGE_LEAF, ["read"])],
+}
+# Every policy whose paths cover the object-store credential, with the exact
+# covering stanzas. A new holder or a widened capability must be added here on
+# purpose, so an unreviewed grant fails this test.
+OBJECT_STORAGE_GRANTS = {
+    name: [(OBJECT_STORAGE_LEAF, ["read"])]
+    for name in (
+        # The network workspace, named by the fixture environment.
+        "terrakube-fixture-network",
+        "terrakube-tofu-proxmox",
+        "terrakube-tf-proxmox-logging",
+        "terrakube-tf-proxmox-media",
+        "terrakube-tf-proxmox-ai",
+        "terrakube-tf-proxmox-infrastructure",
+        "terrakube-tf-homelab-apps-biz-docker",
+        "terrakube-tf-smarthome",
+        "terrakube-iac-platform-semaphore",
+    )
+}
+OBJECT_STORAGE_GRANTS |= PINNED_NON_WORKSPACE_GRANTS
+
+
+def _renders(rendered_defaults, template: str | None = None) -> dict[str, str]:
+    values, _, policies = rendered_defaults
+    return {
+        policy["name"]: _render(TEMPLATES / policy["template"], dict(values, item=policy))
+        for policy in policies
+        if template is None or policy.get("template") == template
+    }
+
+
+def _workspace_renders(rendered_defaults) -> dict[str, str]:
+    return _renders(rendered_defaults, "terrakube-workspace-policy.hcl.j2")
+
+
+def _covers(pattern: str, path: str) -> bool:
+    """Whether an OpenBao policy path (with + and a trailing * glob) covers path."""
+    regex = "".join(
+        "[^/]+" if part == "+" else ".*" if part == "*" else re.escape(part)
+        for part in re.split(r"(\+|\*)", pattern)
+    )
+    return re.fullmatch(regex, path) is not None
+
+
+def test_only_the_declared_policies_cover_the_object_store_credential(rendered_defaults):
+    grants = {
+        name: [
+            (path, _capabilities(body))
+            for path, body in _stanzas(rendered)
+            if _covers(path, OBJECT_STORAGE_LEAF)
+        ]
+        for name, rendered in _renders(rendered_defaults).items()
+    }
+    assert {name: found for name, found in grants.items() if found} == OBJECT_STORAGE_GRANTS
+
+
+def test_policy_path_matching_covers_globs():
+    assert _covers("secret/data/platform/*", OBJECT_STORAGE_LEAF)
+    assert _covers("secret/data/+/object-storage", OBJECT_STORAGE_LEAF)
+    assert not _covers("secret/data/apps/*", OBJECT_STORAGE_LEAF)
+    assert not _covers("secret/data/platform/object-storage/*", OBJECT_STORAGE_LEAF)
+
+
+def test_semaphore_workspace_reads_exactly_its_token_and_the_object_store(rendered_defaults):
+    rendered = _workspace_renders(rendered_defaults)["terrakube-iac-platform-semaphore"]
+    secret_stanzas = {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered)
+        if path.startswith("secret/")
+    }
+    assert secret_stanzas == {
+        "secret/data/apps/semaphore": ["read"],
+        OBJECT_STORAGE_LEAF: ["read"],
+    }
+
+
 def test_the_root_without_config_write_reads_exactly_the_data_leaf(rendered_defaults):
     values, _, policies = rendered_defaults
     policy = next(p for p in policies if p["name"] == "terrakube-tf-homelab-apps-biz-docker")
