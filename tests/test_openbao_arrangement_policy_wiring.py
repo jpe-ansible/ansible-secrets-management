@@ -3,13 +3,16 @@
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from openbao_reconcile_bounds_helpers import (  # noqa: F401
     RECONCILE,
+    _capabilities,
     _named_task,
     _render,
     _render_value,
+    _stanzas,
     _writable_policy_names,
     rendered_defaults,
 )
@@ -20,6 +23,9 @@ FIXTURE = Path(__file__).parent / "fixtures" / "secrets_arrangement.json"
 COMPOSITION = ROOT / "roles/openbao/defaults/main/07c-policy-composition.yml"
 APPROLE_DEFAULTS = ROOT / "roles/openbao/defaults/main/08b-cidr-and-unlock.yml"
 RBAC_WRITES = ROOT / "roles/openbao/tasks/init/08b-rbac-policy-writes.yml"
+# Classes whose policy has no stanza without a grant, and classes whose policy always denies.
+EMPTY_CLASSES = ("sudo", "automation", "restricted")
+GUARDED_CLASSES = ("everyday", "service", "sandbox")
 
 
 def _declared_policies(values, arrangement):
@@ -54,11 +60,12 @@ def test_each_arrangement_identity_with_a_grant_is_declared_and_renders(rendered
     assert 'path "admin/*"' not in rendered["arrangement-example-operator"]
 
 
-def test_arrangement_policy_requires_a_grant_or_raw_grant(rendered_defaults):
+@pytest.mark.parametrize("klass", EMPTY_CLASSES)
+def test_arrangement_policy_requires_a_grant_or_raw_grant(rendered_defaults, klass):
     values, _, _ = rendered_defaults
     arrangement = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    arrangement["identities"]["example-no-grants"] = {"class": "service", "login": "jwt"}
-    arrangement["identities"]["example-raw-only"] = {"class": "service", "login": "jwt"}
+    arrangement["identities"]["example-no-grants"] = {"class": klass, "login": "jwt"}
+    arrangement["identities"]["example-raw-only"] = {"class": klass, "login": "jwt"}
     arrangement["raw_grants"].append(
         dict(arrangement["raw_grants"][0], identity="example-raw-only")
     )
@@ -86,11 +93,33 @@ def test_arrangement_policy_requires_a_grant_or_raw_grant(rendered_defaults):
     assert "arrangement-example-raw-only" in names
 
 
-def test_grantless_policy_names_include_only_identities_without_grants(rendered_defaults):
+@pytest.mark.parametrize("klass", GUARDED_CLASSES)
+def test_grantless_restricted_class_identity_keeps_its_deny_only_policy(rendered_defaults, klass):
     values, _, _ = rendered_defaults
     arrangement = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    arrangement["identities"]["example-no-grants"] = {"class": "service", "login": "jwt"}
-    arrangement["identities"]["example-raw-only"] = {"class": "service", "login": "jwt"}
+    arrangement["identities"]["example-guard-only"] = {"class": klass, "login": "jwt"}
+    restricted_zones = {zone["name"] for zone in arrangement["zones"] if zone.get("restricted")}
+
+    declared = [
+        p for p in _declared_policies(values, arrangement)
+        if p["name"] == "arrangement-example-guard-only"
+    ]
+    rendered = {pair["key"]: pair["value"] for pair in render(declared)}
+
+    assert len(declared) == 1
+    assert {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered["arrangement-example-guard-only"])
+    } == {"admin/*": ["deny"], **{f"{zone}/*": ["deny"] for zone in restricted_zones}}
+    assert restricted_zones
+
+
+def test_grantless_policy_names_include_only_identities_without_a_policy(rendered_defaults):
+    values, _, _ = rendered_defaults
+    arrangement = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    arrangement["identities"]["example-no-grants"] = {"class": "automation", "login": "jwt"}
+    arrangement["identities"]["example-guard-only"] = {"class": "service", "login": "jwt"}
+    arrangement["identities"]["example-raw-only"] = {"class": "automation", "login": "jwt"}
     arrangement["raw_grants"].append(
         dict(arrangement["raw_grants"][0], identity="example-raw-only")
     )
@@ -103,16 +132,22 @@ def test_grantless_policy_names_include_only_identities_without_grants(rendered_
 
     assert "arrangement-example-no-grants" in policy_names
     assert "arrangement-example-everyday" not in policy_names
+    assert "arrangement-example-guard-only" not in policy_names
     assert "arrangement-example-raw-only" not in policy_names
 
 
-def test_approle_token_policies_attach_arrangement_policy_only_for_grants(rendered_defaults):
+def test_approle_token_policies_attach_arrangement_policy_only_when_it_exists(rendered_defaults):
     values, _, _ = rendered_defaults
-    identities = ("example-no-grants", "example-granted")
+    classes = {
+        "example-no-grants": "automation",
+        "example-guard-only": "service",
+        "example-granted": "automation",
+    }
+    identities = tuple(classes)
     arrangement = {
         "identities": {
-            identity: {"class": "service", "login": "approle"}
-            for identity in identities
+            identity: {"class": klass, "login": "approle"}
+            for identity, klass in classes.items()
         },
         "grants": [{"identity": "example-granted"}],
         "raw_grants": [],
@@ -139,6 +174,10 @@ def test_approle_token_policies_attach_arrangement_policy_only_for_grants(render
     )
 
     assert parameters["example-no-grants"]["token_policies"] == "example-no-grants"
+    assert parameters["example-guard-only"]["token_policies"].split(",") == [
+        "example-guard-only",
+        "arrangement-example-guard-only",
+    ]
     assert parameters["example-granted"]["token_policies"].split(",") == [
         "example-granted",
         "arrangement-example-granted",
@@ -169,13 +208,19 @@ def test_live_grantless_arrangement_policy_is_retired_only_outside_reconcile_mod
     delete = _named_task(RBAC_WRITES, "Delete retired RBAC policies that still exist")
     arrangement = {
         "identities": {
-            name: {"class": "service", "login": "approle"}
+            name: {"class": "automation", "login": "approle"}
             for name in ("example-no-grants", "example-granted", "example-not-live")
-        },
+        }
+        | {"example-guard-only": {"class": "service", "login": "approle"}},
         "grants": [{"identity": "example-granted"}],
         "raw_grants": [],
     }
-    live = ["arrangement-example-no-grants", "arrangement-example-granted", "unrelated"]
+    live = [
+        "arrangement-example-no-grants",
+        "arrangement-example-granted",
+        "arrangement-example-guard-only",
+        "unrelated",
+    ]
 
     def retired(expression, reconcile):
         return _render_value(
