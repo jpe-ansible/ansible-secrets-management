@@ -104,6 +104,13 @@ openbao_terrakube_workspaces:
     kv_read: [infrastructure/proxmox, platform/object-storage]
   - name: tf-proxmox-infrastructure
     kv_read: [infrastructure/proxmox, platform/object-storage]
+  # The app deployment root reads the same provider credentials as the other
+  # deployment workspaces and receives app secret grants through its
+  # arrangement-derived identity policy.
+  - name: tf-homelab-apps-biz-docker
+    kv_read: [infrastructure/proxmox, platform/object-storage]
+    additional_policies:
+      - "{{ openbao_arrangement_policy_prefix }}tf-homelab-apps-biz-docker"
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox]
   - name: tofu-proxmox-servarr-config
@@ -410,7 +417,8 @@ openbao_config_write_policy_name: config-write
 # producer and consumer use path-scoped config grants instead; the org-secrets
 # workspace has no config access. slack-apps has read-only grants. The
 # tf-cloudflare has one read grant and one scoped write grant on its own mount.
-# The per-tier Proxmox state units (tf-proxmox-*) write nothing to OpenBao.
+# The per-tier Proxmox state units (tf-proxmox-*) and the app deployment root
+# write no values to the general config mount.
 openbao_config_write_terrakube_workspaces: >-
   {{ openbao_terrakube_workspaces
      | rejectattr('name', 'equalto', openbao_terrakube_org_secrets_workspace_name)
@@ -418,6 +426,7 @@ openbao_config_write_terrakube_workspaces: >-
      | rejectattr('name', 'equalto', 'slack-apps')
      | rejectattr('name', 'equalto', 'tf-cloudflare')
      | rejectattr('name', 'match', '^tf-proxmox-')
+     | rejectattr('name', 'equalto', 'tf-homelab-apps-biz-docker')
      | rejectattr('name', 'equalto', openbao_terrakube_aws_workspace | default('', true))
      | map(attribute='name') | list }}
 # ai-public: the fabric-brain runtime domain (secret/ai/public/*, field

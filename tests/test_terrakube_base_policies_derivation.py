@@ -173,5 +173,85 @@ def test_tf_cloudflare_workspace_attaches_exact_ingress_policy(rendered_defaults
     }
 
 
+def test_homelab_apps_workspace_gets_provider_reads_and_arrangement_secret_grant(
+    rendered_defaults,
+):
+    values, _, policies = rendered_defaults
+    workspace_name = "tf-homelab-apps-biz-docker"
+    arrangement_policy_name = values["openbao_arrangement_policy_prefix"] + workspace_name
+    workspace_policy = next(
+        policy for policy in policies
+        if policy["name"] == "terrakube-" + workspace_name
+    )
+    workspace = workspace_policy["workspace"]
+
+    assert workspace["kv_read"] == ["infrastructure/proxmox", "platform/object-storage"]
+    assert workspace["additional_policies"] == [arrangement_policy_name]
+    assert workspace_name not in _render_value(
+        values, values["openbao_config_write_terrakube_workspaces"]
+    )
+
+    role = json.loads(
+        _render(
+            TEMPLATES / "terrakube-workspace-jwt-role.json.j2",
+            dict(values, terrakube_workspace=workspace),
+        )
+    )
+    assert role["bound_audiences"] == [values["openbao_terrakube_jwt_audience"]]
+    assert role["bound_claims"] == {
+        "sub": "organization:dryvist:workspace:" + workspace_name,
+    }
+    assert role["token_ttl"] == values["openbao_terrakube_jwt_token_ttl"]
+    assert role["policies"] == sorted(
+        ["terrakube-" + workspace_name, arrangement_policy_name]
+    )
+
+    rendered_base_policy = _render(
+        TEMPLATES / workspace_policy["template"],
+        dict(values, item=workspace_policy),
+    )
+    assert {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered_base_policy)
+    } == {
+        "auth/token/lookup-self": ["read"],
+        "auth/token/renew-self": ["update"],
+        "auth/token/revoke-self": ["update"],
+        "secret/data/infrastructure/proxmox": ["read"],
+        "secret/data/platform/object-storage": ["read"],
+    }
+
+    arrangement = {
+        "zones": [{"name": "int"}],
+        "identities": {workspace_name: {"class": "automation"}},
+        "grants": [
+            {
+                "identity": workspace_name,
+                "path": "int/twenty/main/rw",
+                "capabilities": ["create", "update"],
+            }
+        ],
+        "raw_grants": [],
+    }
+    arrangement_policies = _render_value(
+        values, "{{ openbao_arrangement_policies }}", openbao_arrangement=arrangement
+    )
+    arrangement_policy = next(
+        policy for policy in arrangement_policies
+        if policy["name"] == arrangement_policy_name
+    )
+    assert arrangement_policy["identity"] == workspace_name
+    rendered_arrangement_policy = _render(
+        TEMPLATES / arrangement_policy["template"],
+        dict(values, item=arrangement_policy),
+    )
+    assert {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered_arrangement_policy)
+    } == {
+        "int/data/twenty/main/rw": ["create", "update"],
+    }
+
+
 if __name__ == "__main__":
     unittest.main()

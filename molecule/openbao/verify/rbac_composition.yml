@@ -53,6 +53,22 @@
   ansible.builtin.include_vars:
     dir: "{{ playbook_dir }}/../../roles/openbao/defaults/main"
 
+- name: Set the synthetic app workspace arrangement grant after loading role defaults
+  ansible.builtin.set_fact:
+    openbao_arrangement:
+      zones:
+        - name: int
+      services: []
+      identities:
+        tf-homelab-apps-biz-docker:
+          class: automation
+          login: jwt
+      grants:
+        - identity: tf-homelab-apps-biz-docker
+          path: int/twenty/main/rw
+          capabilities: [create, update]
+      raw_grants: []
+
 - name: Render every generated base capability policy (read-/write-/github-mint)
   ansible.builtin.template:
     src: "{{ playbook_dir }}/../../roles/openbao/templates/{{ item.template }}"
@@ -358,3 +374,36 @@
         | map(attribute='name', default='') | reject('equalto', '') | list)
     fail_msg: "Missing Terrakube JWT workspace declaration: {{ item }}"
   loop: "{{ openbao_terrakube_workspace_names }}"
+
+- name: Assert the Biz Docker workspace attaches its exact arrangement policy
+  vars:
+    workspace_name: tf-homelab-apps-biz-docker
+    workspace: >-
+      {{ openbao_terrakube_workspaces
+         | selectattr('name', 'equalto', workspace_name) | first }}
+    arrangement_policy: >-
+      {{ openbao_arrangement_policies
+         | selectattr('identity', 'equalto', workspace_name) | first }}
+    jwt_role: >-
+      {{ lookup('ansible.builtin.template',
+         playbook_dir ~ '/../../roles/openbao/templates/terrakube-workspace-jwt-role.json.j2',
+         template_vars={'terrakube_workspace': workspace}) | from_json }}
+    rendered_arrangement_policy: >-
+      {{ lookup('ansible.builtin.template',
+         playbook_dir ~ '/../../roles/openbao/templates/' ~ arrangement_policy.template,
+         template_vars={'item': arrangement_policy}) }}
+    data_grant: >-
+      {{ rendered_arrangement_policy
+         | regex_search('path "int/data/twenty/main/rw" \{[^}]*\}') }}
+  ansible.builtin.assert:
+    that:
+      - workspace.kv_read == ['infrastructure/proxmox', 'platform/object-storage']
+      - workspace.additional_policies == [openbao_arrangement_policy_prefix ~ workspace_name]
+      - arrangement_policy.name == (openbao_arrangement_policy_prefix ~ workspace_name)
+      - jwt_role.policies == (['terrakube-' ~ workspace_name, arrangement_policy.name] | sort)
+      - data_grant is not none
+      - "'capabilities = [\"create\", \"update\"]' in data_grant"
+      - rendered_arrangement_policy | regex_findall('(?m)^path ') | length == 1
+    fail_msg: >-
+      The Biz Docker JWT role must attach its arrangement policy, which grants
+      create/update on the exact Twenty rw leaf and no neighboring path.
