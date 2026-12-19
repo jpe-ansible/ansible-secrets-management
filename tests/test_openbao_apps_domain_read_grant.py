@@ -19,6 +19,7 @@ from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
 
 from _agent_app_logins import AGENT_APP_LOGINS, agent_tier_values
+from _apps_domain_entries import entry_path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main"
@@ -64,19 +65,10 @@ def _read_apps(names: dict) -> set[str]:
     return set(templar.template(trust_as_template(names["openbao_apps_read_apps"])))
 
 
-def _entry_path(entry) -> str:
-    # A named entry ({service, instance, access}) reads the leaf <service>/<instance>/<access>.
-    if not isinstance(entry, dict):
-        return entry
-    if "path" in entry:
-        return entry["path"]
-    return "/".join((entry["service"], entry["instance"], entry["access"]))
-
-
 def _apps_domain_paths() -> list[str]:
     for domain in _yaml(DOMAINS_FILE)["openbao_secrets_domains"]:
         if domain["name"] == "apps":
-            return [_entry_path(p) for p in domain["paths"]]
+            return [entry_path(p) for p in domain["paths"]]
     raise AssertionError("no `apps` domain in openbao_secrets_domains")
 
 
@@ -475,9 +467,9 @@ def test_app_minted_tier_reader_generates_no_field(tier: str):
 def test_idrac_console_user_paths_are_not_prefetched_and_have_exact_reads():
     paths = _domain("apps")["paths"]
     console_paths = {
-        _entry_path(item): item
+        entry_path(item): item
         for item in paths
-        if _entry_path(item).startswith("apps/idrac-kvm-")
+        if entry_path(item).startswith("apps/idrac-kvm-")
     }
     assert console_paths == {}
 
