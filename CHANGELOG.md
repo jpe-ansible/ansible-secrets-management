@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.196.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.195.0...v0.196.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** add router reader identities for the YouTrack clerk and eval int leaves ([#1199](https://github.com/jpe-ansible/ansible-secrets-management/issues/1199)) ([3e769b5](https://github.com/jpe-ansible/ansible-secrets-management/commit/3e769b596a7001c951dcb862c9a169e292866349))
+
 ## [0.195.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.194.0...v0.195.0) (2026-12-19)
 
 
