@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.188.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.187.0...v0.188.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** add scoped apps-biz secret policy ([#1163](https://github.com/jpe-ansible/ansible-secrets-management/issues/1163)) ([c36f58e](https://github.com/jpe-ansible/ansible-secrets-management/commit/c36f58e200ea360752c3d5638818fe9b59a3fbd2))
+* **openbao:** grant Hermes exact config reads ([#1165](https://github.com/jpe-ansible/ansible-secrets-management/issues/1165)) ([f94f5b5](https://github.com/jpe-ansible/ansible-secrets-management/commit/f94f5b57d86d5375e7fc7bab129825adc293a674))
+
 ## [0.187.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.186.1...v0.187.0) (2026-12-15)
 
 

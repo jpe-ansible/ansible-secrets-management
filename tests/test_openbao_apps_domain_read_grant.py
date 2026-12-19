@@ -32,6 +32,7 @@ DOMAINS_FILE = ROOT / "playbooks" / "group_vars" / "all" / "openbao_secrets.yml"
 POLICY_TEMPLATE = ROOT / "roles" / "openbao" / "templates" / "apps-policy.hcl.j2"
 HERMES_NAMES_FILE = DEFAULTS / "05c-ai-agent-names.yml"
 HERMES_POLICY_TEMPLATE = ROOT / "roles" / "openbao" / "templates" / "hermes-policy.hcl.j2"
+POLICY_TEMPLATE_DIR = ROOT / "roles" / "openbao" / "templates"
 MEDIA_POLICY_TEMPLATE = ROOT / "roles" / "openbao" / "templates" / "media-policy.hcl.j2"
 PATH_BLOCK = re.compile(
     r'(?m)^path "([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^]]*)\]'
@@ -129,7 +130,9 @@ def _render_apps_policy(
 
 
 def _render_hermes_policy(
-    ext_slack_leaves: tuple[str, ...], int_leaves: tuple[str, ...] = ()
+    ext_slack_leaves: tuple[str, ...],
+    int_leaves: tuple[str, ...] = (),
+    config_leaves: tuple[str, ...] = (),
 ) -> str:
     names = _yaml(HERMES_NAMES_FILE)
     environment = jinja2.Environment()
@@ -139,9 +142,11 @@ def _render_hermes_policy(
     ).render(
         ansible_managed="",
         openbao_kv_mount="secret",
+        openbao_config_mount=_yaml(HIERARCHY_DEFAULTS)["openbao_config_mount"],
         openbao_hermes_router_key_apps=names["openbao_hermes_router_key_apps"],
         openbao_hermes_ext_slack_leaves=list(ext_slack_leaves),
         openbao_hermes_int_leaves=list(int_leaves),
+        openbao_hermes_config_leaves=list(config_leaves),
     )
 
 
@@ -223,6 +228,42 @@ def test_hermes_policy_renders_only_its_exact_ext_slack_bot_token_leaf():
         ("int/data/youtrack/youtrack-clerk/rw", ("read",)),
         ("int/metadata/youtrack/youtrack-clerk/rw", ("read",)),
     } <= _policy_grants(rendered)
+
+
+def test_hermes_policy_renders_only_its_exact_config_leaves():
+    names = _yaml(HERMES_NAMES_FILE)
+    leaves = names["openbao_hermes_config_leaves"]
+    assert leaves == ["slack/youtrack-clerk", "youtrack/main"]
+
+    rendered = _render_hermes_policy(
+        tuple(names["openbao_hermes_ext_slack_leaves"]),
+        tuple(names["openbao_hermes_int_leaves"]),
+        tuple(leaves),
+    )
+    expected = [
+        ("config/data/slack/youtrack-clerk", ("read",)),
+        ("config/data/youtrack/main", ("read",)),
+        ("config/metadata/slack/youtrack-clerk", ("read",)),
+        ("config/metadata/youtrack/main", ("read",)),
+    ]
+    config_grants = sorted(
+        (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
+        for path, capabilities in PATH_BLOCK.findall(rendered)
+        if path.startswith("config/")
+    )
+    assert config_grants == sorted(expected)
+
+    other_policy_sources = [
+        path.read_text(encoding="utf-8")
+        for path in POLICY_TEMPLATE_DIR.glob("*policy.hcl.j2")
+        if path != HERMES_POLICY_TEMPLATE
+    ]
+    assert all("openbao_hermes_config_leaves" not in source for source in other_policy_sources)
+    assert all(
+        f'path "{path}"' not in source
+        for source in other_policy_sources
+        for path, _capabilities in expected
+    )
 
 
 def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
