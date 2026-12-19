@@ -31,43 +31,51 @@ def _config_stanzas(rendered_policy: str) -> dict[str, list[str]]:
     }
 
 
-def test_semaphore_workspace_adds_only_the_inventory_object_read(rendered_defaults):
+OBJECT_STORAGE_LEAF = "secret/data/platform/object-storage"
+# Every Terrakube workspace allowed to read the object-store credential. A new
+# holder must be added here on purpose, so an unreviewed grant fails this test.
+OBJECT_STORAGE_READERS = {
+    # The network workspace, named by the fixture environment.
+    "terrakube-fixture-network",
+    "terrakube-tofu-proxmox",
+    "terrakube-tf-proxmox-logging",
+    "terrakube-tf-proxmox-media",
+    "terrakube-tf-proxmox-ai",
+    "terrakube-tf-proxmox-infrastructure",
+    "terrakube-tf-homelab-apps-biz-docker",
+    "terrakube-tf-smarthome",
+    "terrakube-iac-platform-semaphore",
+}
+
+
+def _workspace_renders(rendered_defaults) -> dict[str, str]:
     values, _, policies = rendered_defaults
-    workspace_policies = [
-        policy
+    return {
+        policy["name"]: _render(TEMPLATES / policy["template"], dict(values, item=policy))
         for policy in policies
         if policy.get("template") == "terrakube-workspace-policy.hcl.j2"
-    ]
-    target_name = "terrakube-iac-platform-semaphore"
-    rendered = {
-        policy["name"]: _render(TEMPLATES / policy["template"], dict(values, item=policy))
-        for policy in workspace_policies
     }
 
-    baseline = {}
-    for policy in workspace_policies:
-        baseline_policy = policy
-        if policy["name"] == target_name:
-            baseline_policy = dict(
-                policy,
-                workspace=dict(policy["workspace"], kv_read=["apps/semaphore"]),
-            )
-        baseline[policy["name"]] = _render(
-            TEMPLATES / policy["template"], dict(values, item=baseline_policy)
-        )
 
-    changed = {name for name in rendered if rendered[name] != baseline[name]}
-    assert changed == {target_name}
-    target_stanzas = {
-        path: _capabilities(body)
-        for path, body in _stanzas(rendered[target_name])
+def test_only_the_declared_workspaces_read_the_object_store_credential(rendered_defaults):
+    readers = {
+        name
+        for name, rendered in _workspace_renders(rendered_defaults).items()
+        if any(path == OBJECT_STORAGE_LEAF for path, _ in _stanzas(rendered))
     }
-    baseline_stanzas = {
+    assert readers == OBJECT_STORAGE_READERS
+
+
+def test_semaphore_workspace_reads_exactly_its_token_and_the_object_store(rendered_defaults):
+    rendered = _workspace_renders(rendered_defaults)["terrakube-iac-platform-semaphore"]
+    secret_stanzas = {
         path: _capabilities(body)
-        for path, body in _stanzas(baseline[target_name])
+        for path, body in _stanzas(rendered)
+        if path.startswith("secret/")
     }
-    assert target_stanzas == baseline_stanzas | {
-        "secret/data/platform/object-storage": ["read"],
+    assert secret_stanzas == {
+        "secret/data/apps/semaphore": ["read"],
+        OBJECT_STORAGE_LEAF: ["read"],
     }
 
 
