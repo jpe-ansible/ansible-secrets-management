@@ -7,6 +7,7 @@ import yaml
 
 from openbao_reconcile_bounds_helpers import (  # noqa: F401
     RECONCILE,
+    _named_task,
     _render,
     _render_value,
     _writable_policy_names,
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = Path(__file__).parent / "fixtures" / "secrets_arrangement.json"
 COMPOSITION = ROOT / "roles/openbao/defaults/main/07c-policy-composition.yml"
 APPROLE_DEFAULTS = ROOT / "roles/openbao/defaults/main/08b-cidr-and-unlock.yml"
+RBAC_WRITES = ROOT / "roles/openbao/tasks/init/08b-rbac-policy-writes.yml"
 
 
 def _declared_policies(values, arrangement):
@@ -159,3 +161,32 @@ def test_reconcile_render_grants_every_loaded_arrangement_policy(rendered_defaul
     expected = {f"arrangement-{name}" for name in grant_identities}
     assert expected <= writable
     assert len(expected) > 0
+
+
+def test_live_grantless_arrangement_policy_is_retired_only_outside_reconcile_mode(rendered_defaults):
+    values, _, _ = rendered_defaults
+    report = _named_task(RBAC_WRITES, "Report retired RBAC policies that would be deleted in check mode")
+    delete = _named_task(RBAC_WRITES, "Delete retired RBAC policies that still exist")
+    arrangement = {
+        "identities": {
+            name: {"class": "service", "login": "approle"}
+            for name in ("example-no-grants", "example-granted", "example-not-live")
+        },
+        "grants": [{"identity": "example-granted"}],
+        "raw_grants": [],
+    }
+    live = ["arrangement-example-no-grants", "arrangement-example-granted", "unrelated"]
+
+    def retired(expression, reconcile):
+        return _render_value(
+            values,
+            expression,
+            openbao_arrangement=arrangement,
+            openbao_existing_policy_names=live,
+            openbao_retired_policies=[],
+            openbao_reconcile_mode=reconcile,
+        )
+
+    for expression in (report["vars"]["_retired"], delete["loop"]):
+        assert retired(expression, False) == ["arrangement-example-no-grants"]
+        assert retired(expression, True) == []
