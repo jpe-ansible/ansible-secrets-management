@@ -134,7 +134,39 @@ def test_reconcile_token_cannot_add_groups_claim(reconcile_role_write):
     assert status == 403, ("groups_claim must be refused", status, body)
 
 
-@pytest.mark.parametrize(("key", "value"), [("token_period", "1h"), ("token_max_ttl", "768h")])
+@pytest.mark.parametrize(
+    ("key", "widen"),
+    [
+        ("policies", lambda body: body["policies"] + ["admin"]),
+        ("policies", lambda body: ["root"]),
+        ("token_policies", lambda body: body["policies"] + ["admin"]),
+        ("bound_audiences", lambda body: body["bound_audiences"] + ["another-audience"]),
+        ("bound_claims", lambda body: {**body["bound_claims"], "email": "owner@example.com"}),
+    ],
+    ids=["policies-append", "policies-replace", "token-policies-append", "audiences-append",
+         "claims-extra-key"],
+)
+def test_reconcile_token_cannot_widen_a_pinned_value(reconcile_role_write, key, widen):
+    changed_body = copy.deepcopy(reconcile_role_write["role_body"])
+    changed_body[key] = widen(changed_body)
+    status, body = _write(reconcile_role_write, reconcile_role_write["role_path"], changed_body)
+    assert status == 403, (f"a widened {key} must be refused", status, body)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("token_period", "1h"),
+        ("token_max_ttl", "768h"),
+        ("token_explicit_max_ttl", "768h"),
+        ("token_num_uses", 0),
+        ("token_bound_cidrs", ["0.0.0.0/0"]),
+        ("token_no_default_policy", True),
+        ("token_type", "service"),
+        ("bound_subject", "organization:example:workspace:other"),
+        ("allowed_redirect_uris", ["https://example.com/callback"]),
+    ],
+)
 def test_reconcile_token_cannot_add_an_unlisted_key(reconcile_role_write, key, value):
     changed_body = copy.deepcopy(reconcile_role_write["role_body"])
     changed_body[key] = value

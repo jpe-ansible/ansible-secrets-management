@@ -88,7 +88,7 @@
         _terrakube_workspace_role_write_paths: >-
           {{ _reconcile_text
              | regex_findall('(?m)^path "([^"]+)" [{]\s*capabilities = \[[^]]*"(?:create|update)"[^]]*\]')
-             | select('match', '^auth/' ~ openbao_terrakube_jwt_auth_path ~ '/role/[^/*+]+$')
+             | select('match', '^auth/' ~ openbao_terrakube_jwt_auth_path ~ '/role/')
              | list }}
 
     - name: Assert the converge policy reads the environment document on every declared mount

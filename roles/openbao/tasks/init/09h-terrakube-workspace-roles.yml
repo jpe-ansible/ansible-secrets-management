@@ -54,6 +54,10 @@
     - >-
       (item.1.rc | default(1)) != 0
       or ((item.1.stdout | default('{}') | from_json).data
+          | default({}, true)).role_type | default('') != _terrakube_workspace_role.role_type
+      or ((item.1.stdout | default('{}') | from_json).data
+          | default({}, true)).user_claim | default('') != _terrakube_workspace_role.user_claim
+      or ((item.1.stdout | default('{}') | from_json).data
           | default({}, true)).bound_audiences | default([])
          != [openbao_terrakube_jwt_audience]
       or (((item.1.stdout | default('{}') | from_json).data

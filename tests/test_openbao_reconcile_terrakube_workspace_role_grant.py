@@ -106,6 +106,13 @@ def test_bounded_reconcile_imports_only_the_allowlisted_role_tasks():
     assert any("openbao_ai_admin_window_mode" in condition for condition in conditions)
     assert any("openbao_bounded_rbac_mode" in condition for condition in conditions)
 
+    # The unfiltered import lives in 09-auth, which bounded mode never runs.
+    unbounded = next(
+        task for task in init_tasks
+        if task.get("ansible.builtin.import_tasks") == "init/09-auth-methods-and-terrakube-jwt.yml"
+    )
+    assert "not (openbao_bounded_rbac_mode | default(false) | bool)" in unbounded["when"]
+
     auth_tasks = yaml.safe_load(AUTH_TASKS.read_text(encoding="utf-8"))
     bootstrap_import = next(
         task for task in auth_tasks
