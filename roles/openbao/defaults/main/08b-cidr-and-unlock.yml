@@ -318,7 +318,7 @@ openbao_approle_cli_parameters: >-
       Seed writers are excluded because the seed contract checks that their token carries
       exactly default and their own policy. -#}
   {%- set _arrangement_policy = [openbao_arrangement_policy_prefix ~ _approle.name]
-        if (_approle.name in (openbao_arrangement_grant_identities | default([]))
+        if (_approle.name in openbao_arrangement_grant_identities
             and _approle.name not in (openbao_seed_writer_approles | map(attribute='name') | list))
         else [] -%}
   {%- if _approle.name in openbao_loopback_client_approles
