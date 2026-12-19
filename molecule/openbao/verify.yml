@@ -15,19 +15,6 @@
     openbao_env_file: /etc/openbao/openbao.env
     openbao_ai_api_key_mount: test-external
     openbao_ai_api_key_path_prefix: test/provider-keys
-    openbao_arrangement:
-      zones:
-        - name: int
-      services: []
-      identities:
-        tf-homelab-apps-biz-docker:
-          class: automation
-          login: jwt
-      grants:
-        - identity: tf-homelab-apps-biz-docker
-          path: int/twenty/main/rw
-          capabilities: [create, update]
-      raw_grants: []
     openbao_terrakube_workspace_names:
       - iac-platform
       - tofu-github

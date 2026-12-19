@@ -53,6 +53,22 @@
   ansible.builtin.include_vars:
     dir: "{{ playbook_dir }}/../../roles/openbao/defaults/main"
 
+- name: Set the synthetic app workspace arrangement grant after loading role defaults
+  ansible.builtin.set_fact:
+    openbao_arrangement:
+      zones:
+        - name: int
+      services: []
+      identities:
+        tf-homelab-apps-biz-docker:
+          class: automation
+          login: jwt
+      grants:
+        - identity: tf-homelab-apps-biz-docker
+          path: int/twenty/main/rw
+          capabilities: [create, update]
+      raw_grants: []
+
 - name: Render every generated base capability policy (read-/write-/github-mint)
   ansible.builtin.template:
     src: "{{ playbook_dir }}/../../roles/openbao/templates/{{ item.template }}"
