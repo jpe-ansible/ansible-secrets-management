@@ -54,7 +54,7 @@
 {% set _ = restricted_zone_names.append(zone.name) %}
 {% endif %}
 {% endfor %}
-{% set restricted_classes = ['everyday', 'service', 'sandbox'] %}
+{% set restricted_classes = openbao_arrangement_restricted_classes %}
 
 {% for grant in _grants %}
 {% set grant_identity = identities.get(grant.identity) %}
