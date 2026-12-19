@@ -61,6 +61,16 @@ path "{{ openbao_kv_mount }}/metadata/apps/{{ app }}" {
 }
 {% endfor %}
 
+# Exact config KV-v2 leaves read by the Hermes agent.
+{% for leaf in openbao_hermes_config_leaves | default([]) %}
+path "{{ openbao_config_mount }}/data/{{ leaf }}" {
+  capabilities = ["read"]
+}
+path "{{ openbao_config_mount }}/metadata/{{ leaf }}" {
+  capabilities = ["read"]
+}
+{% endfor %}
+
 # Exact external Slack bot-token leaves for Hermes-owned integrations.
 {% for leaf in openbao_hermes_ext_slack_leaves | default([]) %}
 path "ext-slack/data/{{ leaf }}" {
