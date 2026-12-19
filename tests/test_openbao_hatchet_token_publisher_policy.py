@@ -76,5 +76,5 @@ def test_apps_domain_grants_the_leaf_without_prefetching_it():
 
     domains = yaml.safe_load(CATALOG.read_text(encoding="utf-8"))["openbao_secrets_domains"]
     apps_paths = next(domain for domain in domains if domain["name"] == "apps")["paths"]
-    declared = [item["path"] if isinstance(item, dict) else item for item in apps_paths]
+    declared = [item.get("path") if isinstance(item, dict) else item for item in apps_paths]
     assert LEAF not in declared

@@ -64,10 +64,19 @@ def _read_apps(names: dict) -> set[str]:
     return set(templar.template(trust_as_template(names["openbao_apps_read_apps"])))
 
 
+def _entry_path(entry) -> str:
+    # A named entry ({service, instance, access}) reads the leaf <service>/<instance>/<access>.
+    if not isinstance(entry, dict):
+        return entry
+    if "path" in entry:
+        return entry["path"]
+    return "/".join((entry["service"], entry["instance"], entry["access"]))
+
+
 def _apps_domain_paths() -> list[str]:
     for domain in _yaml(DOMAINS_FILE)["openbao_secrets_domains"]:
         if domain["name"] == "apps":
-            return [p["path"] if isinstance(p, dict) else p for p in domain["paths"]]
+            return [_entry_path(p) for p in domain["paths"]]
     raise AssertionError("no `apps` domain in openbao_secrets_domains")
 
 
@@ -466,9 +475,9 @@ def test_app_minted_tier_reader_generates_no_field(tier: str):
 def test_idrac_console_user_paths_are_not_prefetched_and_have_exact_reads():
     paths = _domain("apps")["paths"]
     console_paths = {
-        item["path"] if isinstance(item, dict) else item: item
+        _entry_path(item): item
         for item in paths
-        if (item["path"] if isinstance(item, dict) else item).startswith("apps/idrac-kvm-")
+        if _entry_path(item).startswith("apps/idrac-kvm-")
     }
     assert console_paths == {}
 
