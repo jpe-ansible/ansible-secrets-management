@@ -155,3 +155,13 @@ path "ext-slack/metadata/{{ leaf }}" {
   capabilities = ["read"]
 }
 {% endfor %}
+
+# Exact config KV-v2 leaves read by services in the apps domain.
+{% for leaf in openbao_apps_config_leaves | default([]) %}
+path "{{ openbao_config_mount }}/data/{{ leaf }}" {
+  capabilities = ["read"]
+}
+path "{{ openbao_config_mount }}/metadata/{{ leaf }}" {
+  capabilities = ["read"]
+}
+{% endfor %}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.190.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.189.0...v0.190.0) (2026-12-19)
+
+
+### Features
+
+* **openbao:** grant apps an exact YouTrack Slack config read ([#1172](https://github.com/jpe-ansible/ansible-secrets-management/issues/1172)) ([9309a78](https://github.com/jpe-ansible/ansible-secrets-management/commit/9309a78ec74dd2eee66dc2f64ebca65ffdf79430))
+
 ## [0.189.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.188.0...v0.189.0) (2026-12-19)
 
 
