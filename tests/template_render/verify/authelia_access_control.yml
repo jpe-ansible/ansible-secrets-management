@@ -17,7 +17,6 @@
     authelia_oidc_hmac_secret: x
     authelia_oidc_jwks_key: x
     authelia_oidc_hermes_client_id: x
-    authelia_oidc_hermes_redirect_uri: "https://x.example.test/cb"
     # Supplied by inventory/group_vars/all.yml at run time; the kiosk bypass
     # domains derive from it.
     wall_kiosk_route_names: [wall, glance]
@@ -300,6 +299,41 @@
              ['identity_providers']['oidc']['clients']
              | selectattr('client_id', 'eq', 'immich') | first }}
 
+    # set_fact outranks the include_vars-loaded role defaults; task vars do not.
+    - name: Point one OIDC client at a household domain
+      ansible.builtin.set_fact:
+        authelia_oidc_hermes_redirect_uri: "https://music.{{ authelia_cookie_domain }}/cb"
+        authelia_household_users:
+          - username: household-example
+            email: household-example@example.invalid
+            domains: ["music.{{ authelia_cookie_domain }}"]
+
+    - name: Render the config with a household OIDC redirect host
+      ansible.builtin.template:
+        src: "../../../roles/authelia/templates/configuration.yml.j2"
+        dest: "{{ render_tmp }}/authelia-configuration-household-oidc.yml"
+        mode: "0600"
+
+    - name: Read back the household OIDC render
+      ansible.builtin.slurp:
+        src: "{{ render_tmp }}/authelia-configuration-household-oidc.yml"
+      register: _authelia_household_oidc_raw
+
+    - name: Assert OIDC policy follows whether a redirect host is a household domain
+      ansible.builtin.assert:
+        that:
+          - _hermes_client.authorization_policy == 'two_factor'
+          - _donna_client.authorization_policy == 'deny_household'
+        fail_msg: >-
+          OIDC clients must use two_factor for a household redirect host and
+          deny_household for a redirect host outside household domains.
+      vars:
+        _oidc_clients: >-
+          {{ (_authelia_household_oidc_raw.content | b64decode | from_yaml)
+             .identity_providers.oidc.clients }}
+        _hermes_client: "{{ _oidc_clients | selectattr('client_id', 'eq', authelia_oidc_hermes_client_id) | first }}"
+        _donna_client: "{{ _oidc_clients | selectattr('client_id', 'eq', authelia_oidc_donna_client_id) | first }}"
+
     - name: Authelia access-control verification PASSED
       ansible.builtin.debug:
         msg: |
@@ -312,7 +346,7 @@
     - name: Assert standard OIDC clients use the household-aware policy
       ansible.builtin.assert:
         that:
-          - item.authorization_policy == 'deny_household'
+          - item.authorization_policy in ['two_factor', 'deny_household']
           - _oidc.authorization_policies.deny_household.default_policy == 'two_factor'
           - >-
             _oidc.authorization_policies.deny_household.rules
@@ -320,8 +354,8 @@
             | selectattr('subject', 'equalto', 'group:' ~ authelia_household_group)
             | list | length == 1
         fail_msg: >-
-          OIDC client {{ item.client_id }} does not use a policy that denies
-          the household group while retaining two-factor access for others.
+          OIDC client {{ item.client_id }} does not use a supported household-aware policy,
+          or the deny_household fallback does not block the household group.
       loop: "{{ _oidc.clients }}"
       loop_control:
         label: "{{ item.client_id }}"

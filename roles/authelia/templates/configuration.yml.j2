@@ -1,3 +1,10 @@
+{% macro oidc_authorization_policy(redirect_uris) -%}
+{%- set uris = [redirect_uris] if redirect_uris is string else redirect_uris -%}
+{%- set household_domains = authelia_household_users | default([], true)
+     | map(attribute='domains', default=[]) | flatten | map('lower') | list -%}
+{%- set redirect_hosts = uris | map('urlsplit', 'hostname') | map('lower') | list -%}
+{{- 'two_factor' if redirect_hosts | intersect(household_domains) | length > 0 else 'deny_household' -}}
+{%- endmacro %}
 {{ ansible_managed | comment }}
 # Authelia configuration — passkey-first SSO portal + Traefik forwardAuth
 # provider. Single instance: in-memory session provider (a restart re-prompts
@@ -111,7 +118,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_hermes_redirect_uri) }}
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: none
@@ -128,7 +135,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_donna_redirect_uri) }}
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: none
@@ -152,7 +159,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_homarr_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
         access_token_signed_response_alg: none
@@ -171,7 +178,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_langfuse_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_phoenix_client_id }}'
@@ -188,7 +195,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_phoenix_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       # Semaphore and terrakube-dex (Dex) both read `groups` from the id_token
@@ -209,7 +216,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_semaphore_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
         claims_policy: semaphore_claims_policy
@@ -229,7 +236,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_terrakube_dex_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
         claims_policy: semaphore_claims_policy
@@ -251,7 +258,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_grafana_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       # LiteLLM reads no groups claim and needs no custom claims policy; its
@@ -270,7 +277,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_litellm_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_youtrack_client_id }}'
@@ -287,7 +294,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_youtrack_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_vikunja_client_id }}'
@@ -304,7 +311,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_vikunja_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_nautobot_client_id }}'
@@ -322,7 +329,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_nautobot_redirect_uri) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       # Leantime only: client_secret_post and PKCE S256 per Authelia's Leantime guide, not client_secret_basic.
@@ -341,7 +348,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_leantime_redirect_uri) }}
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: client_secret_post
@@ -365,7 +372,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_immich_redirect_uris) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_post
 {% if authelia_oidc_openbao_ui_enabled | bool %}
@@ -387,7 +394,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: deny_household
+        authorization_policy: {{ oidc_authorization_policy([authelia_oidc_openbao_ui_redirect_uri, authelia_oidc_openbao_cli_redirect_uri]) }}
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: client_secret_basic
