@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.197.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.196.0...v0.197.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** generate a router key for the YouTrack clerk's medium eval shadow ([#1203](https://github.com/jpe-ansible/ansible-secrets-management/issues/1203)) ([4194444](https://github.com/jpe-ansible/ansible-secrets-management/commit/41944440a50ca61608cccb4b21cadd8fb98861af))
+
 ## [0.196.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.195.0...v0.196.0) (2026-12-19)
 
 
