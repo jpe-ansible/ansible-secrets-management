@@ -278,6 +278,36 @@ def test_hermes_policy_renders_only_its_exact_config_leaves():
     )
 
 
+def test_cribl_stream_reads_only_its_exact_splunk_hec_agent_evals_int_leaf():
+    leaf = "splunk/hec-agent-evals/rw"
+    apps_int_paths = [
+        path
+        for path in _domain("apps")["paths"]
+        if isinstance(path, dict)
+        and path.get("mount") == "int"
+        and path.get("path", "").startswith("splunk/")
+    ]
+    assert apps_int_paths == [{"mount": "int", "path": leaf, "optional": True}]
+
+    rendered = _render_apps_policy(_read_apps(_yaml(NAMES_FILE)))
+    data_path = f"int/data/{leaf}"
+    metadata_path = f"int/metadata/{leaf}"
+    grants = [
+        (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
+        for path, capabilities in PATH_BLOCK.findall(rendered)
+    ]
+    assert [(path, caps) for path, caps in grants if path == data_path] == [
+        (data_path, ("read",))
+    ]
+    assert [(path, caps) for path, caps in grants if path == metadata_path] == [
+        (metadata_path, ("read",))
+    ]
+    assert not any(
+        path.startswith("int/data/splunk/") and ("*" in path or "+" in path)
+        for path, _caps in grants
+    )
+
+
 def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
     names = _yaml(NAMES_FILE)
     leaves = names["openbao_apps_ext_slack_leaves"]

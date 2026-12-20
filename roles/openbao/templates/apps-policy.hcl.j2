@@ -145,6 +145,15 @@ path "int/metadata/llm-router/homeassistant/ro" {
   capabilities = ["read"]
 }
 
+# Exact-path read for Cribl Stream's generated Splunk HEC eval token.
+path "int/data/splunk/hec-agent-evals/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/splunk/hec-agent-evals/rw" {
+  capabilities = ["read"]
+}
+
 # Exact-path read for the Hermes YouTrack clerk's generated credentials.
 path "int/data/llm-router/youtrack-clerk/rw" {
   capabilities = ["read"]
