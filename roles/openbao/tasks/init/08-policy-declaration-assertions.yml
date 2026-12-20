@@ -1,4 +1,15 @@
 ---
+- name: Assert OpenHands repository allowlist contains exact unique repositories
+  ansible.builtin.assert:
+    that:
+      - openbao_github_openhands_repo_allowlist_valid | bool
+    fail_msg: >-
+      openbao_github_openhands_repo_allowlist must map quoted positive repository
+      IDs to unique canonical owner/repo names, without wildcards or selectors.
+  run_once: true
+  delegate_to: localhost
+  become: false
+
 # Each Terrakube workspace policy references its workspace BY LIST INDEX
 # (openbao_terrakube_workspaces[N]) while carrying the workspace's name in its
 # own `name`. Nothing structural keeps the two in step: inserting a workspace

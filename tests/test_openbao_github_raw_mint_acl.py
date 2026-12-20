@@ -39,6 +39,7 @@ POLICIES = {
     "github-org-admin": "github-org-admin-policy.hcl.j2",
     "github-admin": "github-admin-policy.hcl.j2",
     "github-exporter": "github-exporter-policy.hcl.j2",
+    "openhands-write-repo-12345": "openhands-repo-policy.hcl.j2",
 }
 EXPORTER_SETS = [
     {"mount": "github-admin", "name": "exporter-dryvist", "tier": "exporter"},
@@ -74,6 +75,10 @@ def _render_policies(personal_installation_id=""):
         "openbao_github_telemetry_permissions": DEFAULTS[
             "openbao_github_telemetry_permissions"
         ],
+        "openbao_github_openhands_write_permissions": DEFAULTS[
+            "openbao_github_write_permission_profiles"
+        ]["openhands-write"],
+        "item": {"org": "ExampleOrg", "repo": "fixture-repo"},
     }
     return {
         policy: environment.get_template(template).render(
@@ -262,6 +267,74 @@ def test_rendered_raw_grants_are_owner_neutral_and_parameter_pinned():
         r'"repositories"\s*=\s*\[\s*\]\s*\}',
         exporter,
     )
+
+
+def test_openhands_repository_post_json_is_allowed_by_real_acl(minter):
+    body = {
+        "org_name": "ExampleOrg",
+        "repositories": "fixture-repo",
+        "permissions": DEFAULTS["openbao_github_write_permission_profiles"]["openhands-write"],
+    }
+    # The fixture mounts KV v1, not a GitHub plugin: this exercises the real
+    # OpenBao POST ACL without issuing any GitHub installation token.
+    assert minter("openhands-write-repo-12345", "POST", "github/token", body)[0] == 204
+
+
+@pytest.mark.parametrize("change", [
+    {"repositories": "second-repo"},
+    {"repositories": "fixture-repo,second-repo"},
+    {"repositories": "second-repo,fixture-repo"},
+    {"repositories": ["fixture-repo"]},
+    {"repositories": ["fixture-repo", "second-repo"]},
+    {"repositories": ""},
+    {"repositories": None},
+    {"org_name": "OtherOrg"},
+    {"org_name": "ExampleOrg,OtherOrg"},
+    {"org_name": ["ExampleOrg"]},
+    {"installation_id": 12345},
+    {"repository_ids": [12345]},
+    {"permissions": {}},
+    {"permissions": {"contents": "write"}},
+    {"permissions": {**DEFAULTS["openbao_github_write_permission_profiles"]["openhands-write"], "actions": "write"}},
+    {"permissions": {**DEFAULTS["openbao_github_write_permission_profiles"]["openhands-write"], "statuses": "write"}},
+    {"permissions": "contents=write"},
+    {"unexpected": "value"},
+])
+def test_openhands_repository_post_rejects_alternate_selectors_and_permissions(minter, change):
+    body = {
+        "org_name": "ExampleOrg",
+        "repositories": "fixture-repo",
+        "permissions": DEFAULTS["openbao_github_write_permission_profiles"]["openhands-write"],
+        **change,
+    }
+    assert minter("openhands-write-repo-12345", "POST", "github/token", body)[0] == 403
+
+
+@pytest.mark.parametrize("missing", ["org_name", "repositories", "permissions"])
+def test_openhands_repository_post_requires_every_parameter(minter, missing):
+    body = {
+        "org_name": "ExampleOrg",
+        "repositories": "fixture-repo",
+        "permissions": DEFAULTS["openbao_github_write_permission_profiles"]["openhands-write"],
+    }
+    del body[missing]
+    assert minter("openhands-write-repo-12345", "POST", "github/token", body)[0] == 403
+
+
+@pytest.mark.parametrize("method,path", [
+    ("GET", "github/token"),
+    ("GET", "github/token?org_name=ExampleOrg&repositories=fixture-repo&permissions=contents%3Dwrite"),
+    ("POST", "github/token/openhands-write-exampleorg"),
+    ("POST", "github-admin/token"),
+    ("DELETE", "github/token"),
+])
+def test_openhands_repository_policy_grants_no_other_operation_or_path(minter, method, path):
+    body = {
+        "org_name": "ExampleOrg",
+        "repositories": "fixture-repo",
+        "permissions": DEFAULTS["openbao_github_write_permission_profiles"]["openhands-write"],
+    }
+    assert minter("openhands-write-repo-12345", method, path, body)[0] == 403
 
 
 def test_personal_write_raw_grant_is_pinned_only_when_installation_is_configured():

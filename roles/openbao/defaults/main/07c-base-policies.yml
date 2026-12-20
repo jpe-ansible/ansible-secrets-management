@@ -108,6 +108,7 @@ openbao_base_policies: >-
      + openbao_dify_agent_policies + openbao_window_service_policies
      + openbao_pr_reconcile_policies
      + openbao_github_write_policies
+     + openbao_github_openhands_repo_roles
      + openbao_agentgateway_openhands_mint_policies
      + openbao_ci_benchmark_lanes_policies }}
 

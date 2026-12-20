@@ -1,0 +1,31 @@
+---
+# Opt-in repository allowlist: quoted GitHub repository ID -> canonical owner/repo.
+# Both the policy and OIDC role derive from this one mapping. An empty mapping
+# declares nothing; retiring existing roles remains a separate operation.
+openbao_github_openhands_repo_allowlist: {}
+openbao_github_openhands_repo_allowlist_valid: >-
+  {%- set state = namespace(valid=openbao_github_openhands_repo_allowlist is mapping, repositories=[]) -%}
+  {%- if state.valid -%}
+  {%- for repository_id, repository in openbao_github_openhands_repo_allowlist.items() -%}
+  {%- if repository_id is not string or repository_id is not match('^[1-9][0-9]*$')
+      or repository is not string
+      or repository is not match('^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+$')
+      or repository.split('/')[-1] in ['.', '..'] -%}
+  {%- set state.valid = false -%}
+  {%- else -%}
+  {%- set _ = state.repositories.append(repository | lower) -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {%- endif -%}
+  {{ state.valid and state.repositories | unique | list | length == state.repositories | length }}
+openbao_github_openhands_repo_roles: >-
+  {%- set roles = [] -%}
+  {%- if openbao_github_openhands_repo_allowlist_valid | bool -%}
+  {%- for repository_id, repository in openbao_github_openhands_repo_allowlist | dictsort -%}
+  {%- set _ = roles.append({'name': 'openhands-write-repo-' ~ repository_id,
+      'repository_id': repository_id, 'repository': repository,
+      'org': repository.split('/')[0], 'repo': repository.split('/')[1],
+      'template': 'openhands-repo-policy.hcl.j2'}) -%}
+  {%- endfor -%}
+  {%- endif -%}
+  {{ roles }}
