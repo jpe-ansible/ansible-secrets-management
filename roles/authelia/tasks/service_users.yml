@@ -10,28 +10,71 @@
     authelia_service_user_document: "{{ authelia_service_users_raw.content | b64decode | from_yaml }}"
   no_log: true
 
+- name: Start reconciliation with the declared service users
+  ansible.builtin.set_fact:
+    authelia_service_users_to_reconcile: "{{ authelia_service_users }}"
+  no_log: true
+
+- name: Validate household users are not in admin groups
+  ansible.builtin.assert:
+    that:
+      - >-
+        (((authelia_household_users | default([], true)
+           | map(attribute='groups', default=[]) | flatten)
+          + ([authelia_household_group | default('household')]
+             if authelia_household_users | default([], true) | length > 0 else []))
+         | intersect((authelia_admin_groups | default([], true) | list)
+                     + ([authelia_terrakube_admin_group | default('', true)]
+                        | reject('equalto', '') | list))
+         | length) == 0
+    fail_msg: "Authelia household users must not be in an admin group."
+    quiet: true
+
+- name: Add household users with the household group
+  ansible.builtin.set_fact:
+    authelia_service_users_to_reconcile: >-
+      {{ authelia_service_users_to_reconcile + [
+           item | combine({
+             'groups': (((item.groups | default([], true))
+                         + [authelia_household_group | default('household')]) | unique | list)
+           })
+         ] }}
+  loop: "{{ authelia_household_users | default([]) }}"
+  loop_control:
+    label: household user
+  no_log: true
+
+- name: Validate declarative user names do not match the operator
+  ansible.builtin.assert:
+    that:
+      - >-
+        authelia_service_users_to_reconcile | map(attribute='username')
+        | select('equalto', authelia_admin_user) | list | length == 0
+    fail_msg: Authelia service and household usernames must not match the operator username.
+    quiet: true
+
 - name: Validate declarative service-user identities
   ansible.builtin.assert:
     that:
       - >-
-        authelia_service_users | map(attribute='username') | list | unique | length
-        == authelia_service_users | length
+        authelia_service_users_to_reconcile | map(attribute='username') | list | unique | length
+        == authelia_service_users_to_reconcile | length
       - >-
-        authelia_service_users | map(attribute='username')
+        authelia_service_users_to_reconcile | map(attribute='username')
         | select('match', '^[a-z0-9][a-z0-9-]*$') | list | length
-        == authelia_service_users | length
+        == authelia_service_users_to_reconcile | length
       - >-
-        authelia_service_users | map(attribute='password') | select('string') | select('ne', '')
-        | list | length == authelia_service_users | length
+        authelia_service_users_to_reconcile | map(attribute='password') | select('string') | select('ne', '')
+        | list | length == authelia_service_users_to_reconcile | length
     fail_msg: >-
-      Each Authelia service user must have a unique login-safe username and a
-      non-empty password supplied by its secret authority.
+      Each Authelia service or household user must have a unique login-safe
+      username and a non-empty password supplied by its secret authority.
     quiet: true
   no_log: true
 
 - name: Reconcile each declared service user
   ansible.builtin.include_tasks: service_user.yml
-  loop: "{{ authelia_service_users }}"
+  loop: "{{ authelia_service_users_to_reconcile }}"
   loop_control:
     loop_var: authelia_service_user
     label: "{{ authelia_service_user.username }}"

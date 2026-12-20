@@ -194,6 +194,11 @@ authelia_service_users:
     password: >-
       {{ (bao_apps_secrets.authelia_uicheck_password | default('', true))
          or undef(hint='authelia_uicheck_password missing from OpenBao secret/apps/authelia') }}
+# Non-admin household identities. Records use the service-user fields above
+# plus `domains`, a list of FQDNs under authelia_cookie_domain. Runtime values
+# are supplied by private config; this public role has no household identities.
+authelia_household_users: []
+authelia_household_group: household
 # Routine rotation-wise no-op (per seed_generated_app_secret.yml). To rotate:
 # ansible-playbook playbooks/rotate-key.yml -e rotate_domain=apps
 #   -e rotate_mount=secret -e rotate_path=apps/authelia

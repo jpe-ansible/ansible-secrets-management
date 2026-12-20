@@ -1,0 +1,42 @@
+---
+- name: Validate household usernames and emails before rendering
+  ansible.builtin.assert:
+    that:
+      - >-
+        authelia_household_user.username | default('', true) | string
+        is match('^[a-z0-9][a-z0-9-]*\Z')
+      - >-
+        authelia_household_user.email | default('', true) | string
+        is match('^[^@\s]+@[^@\s]+\.[^@\s]+\Z')
+    fail_msg: >-
+      Each Authelia household user must have a login-safe username and a valid
+      email address.
+    quiet: true
+  loop: "{{ authelia_household_users | default([]) }}"
+  loop_control:
+    loop_var: authelia_household_user
+    label: household user
+  no_log: true
+
+- name: Validate household user domains are non-empty FQDNs under the cookie domain
+  ansible.builtin.assert:
+    that:
+      - authelia_household_user.domains | default([]) | type_debug == 'list'
+      - authelia_household_user.domains | default([]) | length > 0
+      - >-
+        authelia_household_user.domains | default([]) | select('string') | list | length
+        == authelia_household_user.domains | default([]) | length
+      - >-
+        authelia_household_user.domains | default([])
+        | select('match', '(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+'
+          ~ (authelia_cookie_domain | regex_escape) ~ '\Z')
+        | list | length == authelia_household_user.domains | default([]) | length
+    fail_msg: >-
+      Each Authelia household user must list at least one valid FQDN beneath
+      authelia_cookie_domain.
+    quiet: true
+  loop: "{{ authelia_household_users | default([]) }}"
+  loop_control:
+    loop_var: authelia_household_user
+    label: household user
+  no_log: true
