@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.199.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.198.1...v0.199.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** grant roster agents their declared secret paths ([#1202](https://github.com/jpe-ansible/ansible-secrets-management/issues/1202)) ([108fde6](https://github.com/jpe-ansible/ansible-secrets-management/commit/108fde6e9d13e2f234fb9d297f730fe96a2533a4))
+
 ## [0.198.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.198.0...v0.198.1) (2026-12-20)
 
 
