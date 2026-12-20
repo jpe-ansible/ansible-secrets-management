@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.206.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.205.0...v0.206.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** declare dedicated gate review app route ([#1234](https://github.com/jpe-ansible/ansible-secrets-management/issues/1234)) ([681bda4](https://github.com/jpe-ansible/ansible-secrets-management/commit/681bda4eb9f13c89cb53d68eba10e935c5cc7db8))
+
 ## [0.205.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.204.0...v0.205.0) (2026-12-20)
 
 
