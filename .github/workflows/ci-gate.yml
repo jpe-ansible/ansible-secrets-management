@@ -58,6 +58,12 @@ jobs:
           - 'roles/openbao_voter_health/**'
           - 'molecule/openbao_voter_health/**'
           - '.github/workflows/ci-gate.yml'
+      # Root Python test modules run in the full pytest job below. Fixtures,
+      # helpers, and nested paths retain their existing scenario selection.
+      molecule_contract_filters: &molecule_contract_filters |
+        contract_only:
+          - 'tests/test_*.py'
+          - 'tests/*_test.py'
 
   changes:
     name: Detect Changes
@@ -65,6 +71,7 @@ jobs:
     with:
       molecule: false
       molecule_scenario_filters: *molecule_scenario_filters
+      molecule_contract_filters: *molecule_contract_filters
 
   molecule:
     name: Molecule
