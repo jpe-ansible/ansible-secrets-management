@@ -96,6 +96,34 @@ class RouterKeyPrefixRegeneration(unittest.TestCase):
 
 
 class AppFormatPatternRegeneration(unittest.TestCase):
+    def test_splunk_hec_agent_evals_token_uses_uuid_format(self):
+        import re
+
+        name = "SPLUNK_HEC_AGENT_EVALS_RW_TOKEN"
+        field = _field_declaration(name)
+        pattern = DEFAULTS["openbao_app_secret_valid_patterns"][name]
+        self.assertEqual(DEFAULTS["openbao_app_secret_formats"][name], "uuid")
+        self.assertEqual(
+            pattern,
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        )
+        self.assertEqual(field["valid_pattern"], pattern)
+        self.assertEqual(field["charset"], "hex")
+        self.assertEqual(field["length"], 32)
+        self.assertTrue(bool(re.fullmatch(pattern, field["value"])))
+
+    def test_unrelated_hermes_key_keeps_its_existing_declaration(self):
+        field = _field_declaration("hermes_youtrack_clerk_api_server_key")
+        self.assertEqual(
+            field,
+            {
+                "name": "hermes_youtrack_clerk_api_server_key",
+                "length": 40,
+                "charset": "alnum",
+                "prefix": "",
+            },
+        )
+
     def test_hatchet_admin_password_takes_its_app_pattern(self):
         field = _field_declaration("hatchet_admin_password")
         pattern = DEFAULTS["openbao_app_secret_valid_patterns"]["hatchet_admin_password"]
