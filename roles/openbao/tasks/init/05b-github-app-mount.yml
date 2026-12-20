@@ -207,6 +207,10 @@
       gate-checks:
         checks: write
         metadata: read
+      gate-review:
+        checks: write
+        metadata: read
+        pull_requests: write
       openhands-workflows:
         contents: write
         metadata: read

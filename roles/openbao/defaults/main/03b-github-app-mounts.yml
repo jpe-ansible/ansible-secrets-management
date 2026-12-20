@@ -240,6 +240,39 @@ openbao_github_claude_app_id: >-
   {{ lookup('env', 'OPENBAO_GITHUB_CLAUDE_APP_ID') | default('', true) }}
 openbao_github_claude_app_private_key: >-
   {{ lookup('env', 'OPENBAO_GITHUB_CLAUDE_APP_PRIVATE_KEY') | default('', true) }}
+openbao_github_gate_review_mount: github-gate-review
+openbao_github_gate_review_app_id: >-
+  {{ lookup('env', 'OPENBAO_GITHUB_GATE_REVIEW_APP_ID') | default('', true) | trim }}
+openbao_github_gate_review_app_private_key: >-
+  {{ lookup('env', 'OPENBAO_GITHUB_GATE_REVIEW_APP_PRIVATE_KEY') | default('', true) | trim }}
+openbao_github_gate_review_orgs: >-
+  {{ openbao_github_write_orgs_by_prefix[openbao_github_gate_review_set_prefix] }}
+openbao_github_gate_review_workflows: >-
+  {{ openbao_github_write_workflows_by_prefix[openbao_github_gate_review_set_prefix] }}
+# Compare numeric IDs so alternate spellings cannot reuse any configured App.
+openbao_github_gate_review_existing_app_ids: >-
+  {{ [openbao_github_app_id, openbao_github_everyday_app_id, openbao_github_claude_app_id,
+      openbao_github_openhands_app_id, openbao_github_personal_app_id,
+      openbao_github_pepper_app_id, openbao_github_runner_app_id,
+      lookup('env', 'OPENBAO_GITHUB_AGENTS_APP_ID') | default('', true),
+      lookup('env', 'OPENBAO_GITHUB_HERMES_APP_ID') | default('', true),
+      lookup('env', 'OPENBAO_GITHUB_ENTERPRISE_APP_ID') | default('', true),
+      lookup('env', 'OPENBAO_GITHUB_ENTERPRISE_READ_APP_ID') | default('', true),
+      lookup('env', 'OPENBAO_GITHUB_WORK_APP_ID') | default('', true)]
+     | map('int') | list }}
+# Only a complete, distinct App and explicit workflow allowlist declare objects.
+# Removing inputs does not revoke an existing installation or delete live objects.
+openbao_github_gate_review_enabled: >-
+  {{ openbao_github_gate_review_app_id is match('^[1-9][0-9]*$')
+     and openbao_github_gate_review_app_id | int not in openbao_github_gate_review_existing_app_ids
+     and openbao_github_gate_review_app_private_key | length > 0
+     and openbao_github_gate_review_orgs | length > 0
+     and openbao_github_gate_review_orgs
+         | reject('match', '^[A-Za-z0-9][A-Za-z0-9-]*$') | list | length == 0
+     and openbao_github_gate_review_workflows | length > 0
+     and openbao_github_gate_review_workflows
+         | reject('match', '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$')
+         | list | length == 0 }}
 # The approved permission profile keys define the suffixes used by the shared
 # org/workflow input parser below (for example, `openhands-write` maps to
 # OPENHANDS_WRITE).
@@ -403,6 +436,11 @@ openbao_github_app_mounts: >-
           'permission_sets': openbao_github_claude_write_permission_sets}]
         if openbao_github_claude_app_id | length > 0
            and openbao_github_claude_write_permission_sets | length > 0 else [])
+     + ([{'mount': openbao_github_gate_review_mount,
+          'app_id': openbao_github_gate_review_app_id,
+          'private_key': openbao_github_gate_review_app_private_key,
+          'permission_sets': openbao_github_gate_review_permission_sets}]
+        if openbao_github_gate_review_enabled | bool else [])
      + ([{'mount': openbao_github_pepper_mount,
           'app_id': openbao_github_pepper_app_id,
           'private_key': openbao_github_pepper_app_private_key,
@@ -424,7 +462,8 @@ openbao_github_app_mount_names_candidates: >-
       openbao_github_pepper_mount,
       openbao_github_enterprise_read_mount,
       openbao_github_enterprise_mount,
-      openbao_github_runner_mount] }}
+      openbao_github_runner_mount]
+     + ([openbao_github_gate_review_mount] if openbao_github_gate_review_enabled | bool else []) }}
 
 # Mount names must match this shape to reach the admin policy.
 openbao_github_app_mount_name_pattern: '^github(-[a-z0-9]+)*$'

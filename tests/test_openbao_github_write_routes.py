@@ -40,6 +40,19 @@ OPENHANDS_WORKFLOWS_PERMISSIONS = {
 }
 
 ROUTE_ENV = (
+    "OPENBAO_GITHUB_APP_ID",
+    "OPENBAO_GITHUB_PEPPER_APP_ID",
+    "OPENBAO_GITHUB_RUNNER_APP_ID",
+    "OPENBAO_GITHUB_ENTERPRISE_APP_ID",
+    "OPENBAO_GITHUB_ENTERPRISE_READ_APP_ID",
+    "OPENBAO_GITHUB_GATE_REVIEW_APP_ID",
+    "OPENBAO_GITHUB_GATE_REVIEW_APP_PRIVATE_KEY",
+    "OPENBAO_GITHUB_GATE_REVIEW_ORGS",
+    "OPENBAO_GITHUB_GATE_REVIEW_WORKFLOWS",
+    "OPENBAO_GITHUB_AGENTS_APP_ID",
+    "OPENBAO_GITHUB_HERMES_APP_ID",
+    "OPENBAO_GITHUB_WORK_APP_ID",
+    "OPENBAO_GITHUB_PERSONAL_APP_ID",
     "OPENBAO_GITHUB_OPENHANDS_APP_ID",
     "OPENBAO_GITHUB_OPENHANDS_APP_PRIVATE_KEY",
     "OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS",
@@ -152,6 +165,7 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
         "openhands-workflows",
         "claude-write",
         "gate-checks",
+        "gate-review",
     ]
 
     expected_set = {
@@ -366,6 +380,155 @@ def test_gate_checks_route_binds_main_and_release_tags_on_the_everyday_mount(
             ),
         )
         assert "gate-checks-" not in rendered
+
+
+GATE_REVIEW_INPUTS = {
+    "OPENBAO_GITHUB_GATE_REVIEW_APP_ID": "98765",
+    "OPENBAO_GITHUB_GATE_REVIEW_APP_PRIVATE_KEY": "fixture-only",
+    "OPENBAO_GITHUB_GATE_REVIEW_ORGS": "ExampleOrg",
+    "OPENBAO_GITHUB_GATE_REVIEW_WORKFLOWS": (
+        "example-org/shared-workflows/.github/workflows/gate.yml"
+    ),
+}
+
+
+@pytest.mark.parametrize("missing", [None, *GATE_REVIEW_INPUTS])
+def test_gate_review_missing_inputs_declare_no_objects(
+    write_route_defaults, monkeypatch, missing,
+):
+    inputs = dict(GATE_REVIEW_INPUTS) if missing else {}
+    if missing:
+        inputs[missing] = ""
+    _set_inputs(monkeypatch, **inputs)
+    defaults, _approles, _policies = write_route_defaults
+    output = _write_route_values(write_route_defaults)
+    for collection in ("sets", "policies", "roles", "permission_sets"):
+        assert not any(
+            item["name"].startswith("gate-review-") for item in output[collection]
+        )
+    assert not any(item["mount"] == "github-gate-review" for item in output["mounts"])
+    assert "github-gate-review" not in _rendered(
+        defaults, "{{ openbao_github_app_mount_names_declared }}"
+    )
+
+
+@pytest.mark.parametrize("existing_app_env", [
+    "OPENBAO_GITHUB_APP_ID", "OPENBAO_GITHUB_PEPPER_APP_ID",
+    "OPENBAO_GITHUB_RUNNER_APP_ID", "OPENBAO_GITHUB_ENTERPRISE_APP_ID",
+    "OPENBAO_GITHUB_ENTERPRISE_READ_APP_ID",
+    "OPENBAO_GITHUB_EVERYDAY_APP_ID", "OPENBAO_GITHUB_CLAUDE_APP_ID",
+    "OPENBAO_GITHUB_OPENHANDS_APP_ID", "OPENBAO_GITHUB_PERSONAL_APP_ID",
+    "OPENBAO_GITHUB_AGENTS_APP_ID", "OPENBAO_GITHUB_HERMES_APP_ID",
+    "OPENBAO_GITHUB_WORK_APP_ID",
+])
+def test_gate_review_cannot_reuse_any_configured_app(
+    write_route_defaults, monkeypatch, existing_app_env,
+):
+    _set_inputs(monkeypatch, **GATE_REVIEW_INPUTS, **{existing_app_env: "098765"})
+    output = _write_route_values(write_route_defaults)
+    assert not any(item["tier"] == "gate-review" for item in output["sets"])
+    assert not any(item["mount"] == "github-gate-review" for item in output["mounts"])
+    assert not any(item["name"].startswith("gate-review-") for item in output["roles"])
+    assert not any(item["name"].startswith("gate-review-") for item in output["policies"])
+
+
+@pytest.mark.parametrize("workflow", [
+    "*/*/.github/workflows/gate.yml",
+    "example-org/shared-workflows/.github/workflows/*.yml",
+    "example-org/shared-workflows/.github/workflows/gate.yml@refs/heads/topic",
+    "example-org/shared-workflows/.github/workflows/gate.yml@refs/pull/1/merge",
+])
+def test_gate_review_rejects_untrusted_workflow_paths(
+    write_route_defaults, monkeypatch, workflow,
+):
+    _set_inputs(monkeypatch, **{
+        **GATE_REVIEW_INPUTS, "OPENBAO_GITHUB_GATE_REVIEW_WORKFLOWS": workflow,
+    })
+    output = _write_route_values(write_route_defaults)
+    assert not any(item["tier"] == "gate-review" for item in output["sets"])
+    assert not any(item["mount"] == "github-gate-review" for item in output["mounts"])
+
+
+def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(
+    write_route_defaults, monkeypatch,
+):
+    _set_inputs(monkeypatch, **GATE_REVIEW_INPUTS)
+    defaults, _approles, _policies = write_route_defaults
+    output = _write_route_values(write_route_defaults)
+    route = next(item for item in output["routes"] if item["prefix"] == "gate-review")
+    permissions = {"checks": "write", "metadata": "read", "pull_requests": "write"}
+    assert route["permissions"] == permissions
+    assert route["token_ttl"] == route["token_max_ttl"] == "15m"
+    gate_set = {
+        "name": "gate-review-exampleorg", "tier": "gate-review",
+        "org_name": "ExampleOrg", "permissions": permissions,
+    }
+    assert [item for item in output["sets"] if item["tier"] == "gate-review"] == [gate_set]
+    mount = next(item for item in output["mounts"] if item["mount"] == "github-gate-review")
+    assert mount["app_id"] == "98765"
+    assert mount["permission_sets"] == [gate_set]
+    assert not mount.get("derive_read", False)
+    policy = next(item for item in output["policies"] if item["name"] == gate_set["name"])
+    assert _route_policy_paths(_render_route_policy(defaults, policy)) == [
+        ("github-gate-review/token/gate-review-exampleorg", '"create", "read", "update"')
+    ]
+    role = next(item for item in output["roles"] if item["name"] == gate_set["name"])
+    task = next(
+        item for item in yaml.safe_load(OIDC_TASKS.read_text())
+        if item.get("name") == "Reconcile each GitHub write OIDC role"
+    )
+    context = {"item": role, "_github_write_route": route}
+    claims = {
+        key: _rendered(defaults, expression, **context)
+        for key, expression in task["vars"]["_github_write_role_claims"].items()
+    }
+    assert claims == {
+        "repository_owner": ["ExampleOrg"],
+        "job_workflow_ref": [
+            GATE_REVIEW_INPUTS["OPENBAO_GITHUB_GATE_REVIEW_WORKFLOWS"] + suffix
+            for suffix in ("@refs/heads/main", "@refs/tags/v*")
+        ],
+    }
+    context["_github_write_role_claims"] = claims
+    context["_github_write_role_audiences"] = _rendered(
+        defaults, task["vars"]["_github_write_role_audiences"], **context
+    )
+    payload = json.loads(_rendered(defaults, task["ansible.builtin.command"]["stdin"], **context))
+    assert payload["bound_audiences"] == ["https://github.com/ExampleOrg"]
+    assert payload["bound_claims"] == claims
+    assert payload["token_policies"] == "gate-review-exampleorg"
+    assert payload["token_no_default_policy"] is True
+    assert payload["token_type"] == "batch"
+    assert payload["token_ttl"] == payload["token_max_ttl"] == "15m"
+    profiles = yaml.safe_load((DEFAULTS / "00-selection.yml").read_text())[
+        "openbao_select_profiles"
+    ]
+    assert {"name": "github-gate-review"} in _rendered(
+        defaults, profiles["github_app_mounts"]["candidates"]
+    )
+    assert role in _rendered(defaults, profiles["github_oidc_roles"]["candidates"])
+    for filename in ("05-github-permission-sets.yml", "05b-github-app-mount.yml"):
+        tasks = yaml.safe_load((OIDC_TASKS.parent / filename).read_text())
+        assertion = next(
+            item for item in tasks
+            if "_approved_write_permission_profiles" in item.get("vars", {})
+        )
+        approved = assertion["vars"]["_approved_write_permission_profiles"]["gate-review"]
+        assert approved == permissions
+        expression = assertion["ansible.builtin.assert"]["that"][1]
+        route_variable = "item" if filename == "05-github-permission-sets.yml" else "openbao_github_write_route"
+        for permission in ("contents", "actions", "administration", "statuses"):
+            context = {
+                **assertion["vars"],
+                route_variable: {**route, "permissions": {**permissions, permission: "write"}},
+            }
+            assert _rendered(defaults, "{{ " + expression + " }}", **context) is False
+    for template_name in ("ai-orchestrator-policy.hcl.j2", "openhands-policy.hcl.j2"):
+        rendered = render_template(TEMPLATES / template_name, dict(
+            defaults, openbao_kv_mount="secret", ansible_managed="test fixture",
+            openbao_github_permission_sets=output["permission_sets"],
+        ))
+        assert "gate-review" not in rendered
 
 
 def test_openhands_workflows_route_uses_the_shared_ref_suffix_fallback(
