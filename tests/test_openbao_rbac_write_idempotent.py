@@ -246,6 +246,7 @@ class SelectedPolicyLoops(unittest.TestCase):
         self.assertEqual(
             [task["name"] for task in tasks],
             [
+                "Assert OpenHands repository allowlist contains exact unique repositories",
                 "Assert every Terrakube workspace policy names the workspace it points at",
                 "Assert no AI domain name is a wildcard or the all rollup",
                 "Assert every KV rotation target renders only exact policy paths",

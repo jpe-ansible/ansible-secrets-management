@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.207.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.206.1...v0.207.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** declare repository-scoped fixer mint roles ([#1240](https://github.com/jpe-ansible/ansible-secrets-management/issues/1240)) ([f61d968](https://github.com/jpe-ansible/ansible-secrets-management/commit/f61d9687eddddc1c1c61da9e9537cdd8a3de02c4))
+
 ## [0.206.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.206.0...v0.206.1) (2026-12-20)
 
 

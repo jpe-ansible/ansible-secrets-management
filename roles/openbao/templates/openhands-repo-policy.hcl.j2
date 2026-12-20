@@ -1,0 +1,21 @@
+{{ ansible_managed | comment }}
+# POST a JSON body to the raw endpoint. Exact scalar repository matching
+# rejects comma-separated selections; the permissions object must match in full.
+path "{{ openbao_github_everyday_mount }}/token" {
+  capabilities = ["create", "update"]
+  required_parameters = ["org_name", "permissions", "repositories"]
+  allowed_parameters = {
+    "org_name" = ["{{ item.org }}"]
+    "permissions" = [{ "actions" = "read", "checks" = "read", "contents" = "write", "metadata" = "read", "pull_requests" = "write" }]
+    "repositories" = ["{{ item.repo }}"]
+  }
+  denied_parameters = {
+    "installation_id" = []
+    "repository_ids" = []
+  }
+}
+
+# The role omits the default policy; permit only its own token cleanup.
+path "auth/token/revoke-self" {
+  capabilities = ["update"]
+}

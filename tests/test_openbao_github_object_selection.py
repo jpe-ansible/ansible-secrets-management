@@ -134,6 +134,31 @@ def test_ci_oidc_names_resolve_through_the_real_selector(role_name, policy_name,
     assert selected["openbao_selected_objects"][OIDC_ROLES] == [{"name": name}]
 
 
+def test_repo_openhands_oidc_role_uses_the_native_selector_and_own_include_only():
+    from test_openbao_github_openhands_write import _repo_values
+    from openbao_reconcile_bounds_helpers import _render_value
+
+    roles = _render_value(
+        _repo_values({"12345": "ExampleOrg/fixture-repo", "67890": "OtherOrg/other"}),
+        "{{ openbao_github_openhands_repo_roles }}",
+    )
+    variables = {**_oidc_variables(), "openbao_github_openhands_repo_roles": roles}
+    node = task("Reconcile repository-scoped OpenHands OIDC roles", OIDC_TASKS)
+    for role in roles:
+        own = {**variables, "openbao_github_openhands_repo_role": role}
+        selected = _with_oidc_selection(own, [role["name"]])
+        assert selected["openbao_selected_objects"][OIDC_ROLES] == [{"name": role["name"]}]
+        assert _runs(node, selected)
+        assert _runs(node, _with_oidc_selection(own, []))
+        for other in [candidate["name"] for candidate in _oidc_candidates(own) if candidate["name"] != role["name"]]:
+            assert not _runs(node, _with_oidc_selection(own, [other]))
+        del own["openbao_bootstrap_token"]
+        assert not _runs(node, _with_oidc_selection(own, [role["name"]]))
+
+    variables["openbao_github_openhands_repo_roles"] = []
+    assert all(candidate["name"] not in [role["name"] for role in roles] for candidate in _oidc_candidates(variables))
+
+
 @pytest.mark.parametrize("name", ["ci-ai-review", "pr-reconcile-sweep", "unknown-role"])
 def test_unavailable_ci_oidc_roles_fail_the_selector_match_guard(name):
     variables = _oidc_variables()

@@ -1,0 +1,71 @@
+---
+- name: Read the repository-scoped OpenHands OIDC role
+  ansible.builtin.command:
+    cmd: >-
+      bao read -format=json
+      auth/{{ openbao_github_oidc_auth_path }}/role/{{ openbao_github_openhands_repo_role.name }}
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  register: openbao_github_openhands_repo_role_current
+  no_log: true
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Reconcile the repository-scoped OpenHands OIDC role
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+    _openhands_repo_claims:
+      repository: "{{ openbao_github_openhands_repo_role.repository }}"
+      repository_id: "{{ openbao_github_openhands_repo_role.repository_id }}"
+      repository_owner: "{{ openbao_github_openhands_repo_role.org }}"
+      # Literal claims keep role-only selections independent of configurable refs.
+      job_workflow_ref:
+        - JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/heads/main
+        - JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/tags/v4
+    _openhands_repo_audiences:
+      - "https://github.com/{{ openbao_github_openhands_repo_role.org }}"
+    _openhands_repo_live: >-
+      {{ (openbao_github_openhands_repo_role_current.stdout | default('{}') | from_json).data
+         | default({}, true) }}
+    _openhands_repo_ttl_s: 900
+  ansible.builtin.command:
+    cmd: >-
+      bao write
+      auth/{{ openbao_github_oidc_auth_path }}/role/{{ openbao_github_openhands_repo_role.name }} -
+    stdin: >-
+      {{ {'role_type': 'jwt',
+            'user_claim': 'job_workflow_ref',
+            'bound_audiences': _openhands_repo_audiences,
+            'bound_claims': _openhands_repo_claims,
+            'bound_claims_type': 'string',
+            'token_policies': openbao_github_openhands_repo_role.name,
+            'token_no_default_policy': true,
+            'token_type': 'service',
+            'token_ttl': _openhands_repo_ttl_s,
+            'token_max_ttl': _openhands_repo_ttl_s} | to_json }}
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  no_log: true
+  changed_when: true
+  when: >-
+    (openbao_github_openhands_repo_role_current.rc | default(1)) != 0
+    or (_openhands_repo_live.role_type | default('')) != 'jwt'
+    or (_openhands_repo_live.bound_audiences | default([])) != _openhands_repo_audiences
+    or (_openhands_repo_live.bound_claims | default({}, true)) != _openhands_repo_claims
+    or (_openhands_repo_live.bound_claims_type | default('')) != 'string'
+    or (_openhands_repo_live.user_claim | default('')) != 'job_workflow_ref'
+    or (_openhands_repo_live.token_policies | default([]) | sort)
+       != [openbao_github_openhands_repo_role.name]
+    or not (_openhands_repo_live.token_no_default_policy | default(false) | bool)
+    or (_openhands_repo_live.token_type | default('')) != 'service'
+    or (_openhands_repo_live.token_ttl | default(0) | int) != (_openhands_repo_ttl_s | int)
+    or (_openhands_repo_live.token_max_ttl | default(0) | int) != (_openhands_repo_ttl_s | int)
