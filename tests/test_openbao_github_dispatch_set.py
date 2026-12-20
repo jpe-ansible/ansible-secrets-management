@@ -25,6 +25,8 @@ def _policy(sets):
     return environment.get_template("semaphore-policy.hcl.j2").render(
         ansible_managed="managed",
         openbao_kv_mount="secret",
+        openbao_config_mount="config",
+        openbao_proxmox_inventory_kv_path="iac/proxmox",
         openbao_github_everyday_mount="github",
         openbao_github_mount="github-admin",
         openbao_semaphore_github_raw_read_permissions={},

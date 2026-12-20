@@ -55,6 +55,12 @@ path "{{ openbao_config_mount }}/data/{{ path }}" {
   capabilities = ["create", "read", "update"]
 }
 {% endfor %}
+{% for path in item.workspace.kv_read_config_metadata | default([]) %}
+
+path "{{ openbao_config_mount }}/metadata/{{ path }}" {
+  capabilities = ["read"]
+}
+{% endfor %}
 {% for path in item.workspace.api_update | default([]) %}
 
 path "{{ path }}" {

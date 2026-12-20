@@ -1,4 +1,4 @@
-"""The desired-state document (config/iac/deployment) is read on exact leaves only.
+"""Terrakube config reads and writes are limited to exact KV v2 leaves.
 
 A Terrakube root without config-write that plans from it reads the data leaf.
 The ansible converge identities read only the leaf's metadata, which carries the
@@ -21,6 +21,8 @@ from openbao_reconcile_bounds_helpers import (
 PATH_BLOCK = re.compile(r'path "([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^]]+)\]\s*\}', re.MULTILINE)
 DATA_LEAF = "config/data/iac/deployment"
 METADATA_LEAF = "config/metadata/iac/deployment"
+PROXMOX_DATA_LEAF = "config/data/iac/proxmox"
+PROXMOX_METADATA_LEAF = "config/metadata/iac/proxmox"
 
 
 def _config_stanzas(rendered_policy: str) -> dict[str, list[str]]:
@@ -124,7 +126,23 @@ def test_the_root_without_config_write_reads_exactly_the_data_leaf(rendered_defa
     assert _config_stanzas(rendered) == {DATA_LEAF: ["read"]}
 
 
-def test_only_that_workspace_policy_names_the_leaf(rendered_defaults):
+def test_tofu_proxmox_has_exact_deployment_and_inventory_config_grants(rendered_defaults):
+    rendered = _workspace_renders(rendered_defaults)["terrakube-tofu-proxmox"]
+    config_stanzas = [
+        path for path, _ in _stanzas(rendered) if path.startswith("config/")
+    ]
+
+    assert _config_stanzas(rendered) == {
+        DATA_LEAF: ["read"],
+        METADATA_LEAF: ["read"],
+        PROXMOX_DATA_LEAF: ["create", "read", "update"],
+        PROXMOX_METADATA_LEAF: ["read"],
+    }
+    assert len(config_stanzas) == 4
+    assert all("*" not in path and "+" not in path for path in config_stanzas)
+
+
+def test_only_the_two_declared_workspace_policies_name_the_deployment_leaf(rendered_defaults):
     values, _, policies = rendered_defaults
     naming_it = {
         policy["name"]
@@ -135,7 +153,10 @@ def test_only_that_workspace_policy_names_the_leaf(rendered_defaults):
             _render(TEMPLATES / policy["template"], dict(values, item=policy))
         )
     }
-    assert naming_it == {"terrakube-tf-homelab-apps-biz-docker"}
+    assert naming_it == {
+        "terrakube-tf-homelab-apps-biz-docker",
+        "terrakube-tofu-proxmox",
+    }
 
 
 def test_converge_policies_read_exactly_the_rendered_metadata_leaf(rendered_defaults):

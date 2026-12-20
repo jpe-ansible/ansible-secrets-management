@@ -49,6 +49,15 @@ path "{{ openbao_kv_mount }}/data/platform/splunk/main" {
   capabilities = ["read"]
 }
 
+# The shared inventory resolver reads the Proxmox inventory here.
+path "{{ openbao_config_mount }}/data/{{ openbao_proxmox_inventory_kv_path }}" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_config_mount }}/metadata/{{ openbao_proxmox_inventory_kv_path }}" {
+  capabilities = ["read"]
+}
+
 path "{{ openbao_kv_mount }}/metadata/platform/splunk/main" {
   capabilities = ["read", "list"]
 }
