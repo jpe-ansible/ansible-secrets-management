@@ -23,6 +23,7 @@ def _render(kv_mount: str, config_mount: str = "config") -> str:
         "openbao_semaphore_github_raw_read_permissions": {"contents": "read"},
         "openbao_semaphore_github_read_permission_sets": [],
         "openbao_github_dispatch_permission_sets": [],
+        "openbao_proxmox_inventory_kv_path": "iac/proxmox",
     }
     return templar.template(trust_as_template(POLICY.read_text(encoding="utf-8")))
 
@@ -86,12 +87,34 @@ def test_run_environment_document_is_declared_by_the_converge_policy_only():
     assert 'path "topology-config/data/*"' not in policy
 
 
+def test_shared_inventory_resolver_reads_only_the_proxmox_config_leaf():
+    policy = _render("secrets-store")
+    config_stanzas = [
+        (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
+        for path, capabilities in re.findall(
+            r'(?m)^path "([^"]+)"\s*\{\s*capabilities = \[([^]]+)\]\s*\}',
+            policy,
+        )
+        if path.startswith("config/")
+    ]
+    config_grants = {
+        path: capabilities for path, capabilities in config_stanzas
+    }
+
+    assert len(config_stanzas) == 2
+    assert config_grants == {
+        "config/data/iac/proxmox": ("read",),
+        "config/metadata/iac/proxmox": ("read",),
+    }
+
+
 def test_raw_github_mint_allows_the_read_map_and_the_census_map_only():
     templar = Templar(loader=DataLoader())
     templar.available_variables = {
         "ansible_managed": "Ansible managed",
         "openbao_kv_mount": "secret",
         "openbao_config_mount": "config",
+        "openbao_proxmox_inventory_kv_path": "iac/proxmox",
         "openbao_github_everyday_mount": "github",
         "openbao_semaphore_github_raw_read_permissions": {"contents": "read", "metadata": "read"},
         "openbao_semaphore_github_census_read_permissions": {

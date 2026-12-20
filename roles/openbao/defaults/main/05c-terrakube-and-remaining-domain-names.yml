@@ -84,6 +84,11 @@ openbao_terrakube_workspaces:
     api_update: [aws/sts/tofu-runs-on]
   - name: tofu-proxmox
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: ["{{ openbao_proxmox_inventory_kv_path }}"]
+    kv_read_config_metadata:
+      - "{{ openbao_deployment_kv_path }}"
+      - "{{ openbao_proxmox_inventory_kv_path }}"
     # Public ingress (Cloudflare): its grants live in the secrets arrangement
     # (read the API token, write the tunnel connector token).
     additional_policies:
@@ -151,6 +156,8 @@ openbao_terrakube_workspaces:
 # without config-write that plans from it reads the data leaf; the ansible
 # converge identities read only the leaf's metadata, which carries its version.
 openbao_deployment_kv_path: iac/deployment
+# The inventory document published by the tofu-proxmox workspace.
+openbao_proxmox_inventory_kv_path: iac/proxmox
 openbao_ansible_converge_policy_name: ansible-converge
 openbao_ansible_converge_approle_name: ansible-converge
 # Seed plays use the same policy through a short-lived batch-token identity.
@@ -427,13 +434,15 @@ openbao_config_write_policy_name: config-write
 # workspace has no config access. slack-apps has read-only grants. The
 # tf-cloudflare has one read grant and one scoped write grant on its own mount.
 # The per-tier Proxmox state units (tf-proxmox-*) and the app deployment root
-# write no values to the general config mount.
+# write no values to the general config mount. tofu-proxmox uses exact path
+# grants there rather than the mount-wide config-write policy.
 openbao_config_write_terrakube_workspaces: >-
   {{ openbao_terrakube_workspaces
      | rejectattr('name', 'equalto', openbao_terrakube_org_secrets_workspace_name)
      | rejectattr('name', 'equalto', 'tofu-github')
      | rejectattr('name', 'equalto', 'slack-apps')
      | rejectattr('name', 'equalto', 'tf-cloudflare')
+     | rejectattr('name', 'equalto', 'tofu-proxmox')
      | rejectattr('name', 'match', '^tf-proxmox-')
      | rejectattr('name', 'equalto', 'tf-homelab-apps-biz-docker')
      | rejectattr('name', 'equalto', openbao_terrakube_aws_workspace | default('', true))
