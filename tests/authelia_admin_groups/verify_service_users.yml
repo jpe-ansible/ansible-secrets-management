@@ -172,8 +172,8 @@
             path: "{{ authelia_config_file }}"
             state: absent
 
-        - name: Reconcile household record without domains
-          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+        - name: Validate household record without domains
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
           vars:
             authelia_household_users:
               - username: missing-domain
@@ -182,6 +182,8 @@
                 groups: []
                 domains: []
                 password: test-household-password-not-a-secret
+        - name: Render config after household domain validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
         - name: Fail if an empty domain list was accepted
           ansible.builtin.fail:
             msg: household user without domains was accepted.
@@ -206,8 +208,8 @@
             path: "{{ authelia_config_file }}"
             state: absent
 
-        - name: Reconcile household record outside the cookie domain
-          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+        - name: Validate household record outside the cookie domain
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
           vars:
             authelia_household_users:
               - username: outside-domain
@@ -216,6 +218,8 @@
                 groups: []
                 domains: [other.example.test]
                 password: test-household-password-not-a-secret
+        - name: Render config after household domain validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
         - name: Fail if an outside domain was accepted
           ansible.builtin.fail:
             msg: household user outside cookie domain was accepted.
@@ -232,6 +236,82 @@
                 ansible_failed_task.name ==
                 'Validate household user domains are non-empty FQDNs under the cookie domain'
               - not authelia_outside_domain_config.stat.exists
+
+    - name: Reject a household username containing a quote before rendering
+      block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
+        - name: Validate a household username containing a quote
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+          vars:
+            authelia_household_users:
+              - username: "household'example"
+                display_name: Household Example
+                email: household-example@example.invalid
+                groups: []
+                domains: [music.household-example.test]
+                password: test-household-password-not-a-secret
+
+        - name: Render config after household username validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+
+        - name: Fail if a quoted household username was accepted
+          ansible.builtin.fail:
+            msg: a household username containing a quote was accepted.
+      rescue:
+        - name: Check whether the quoted-username config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_quoted_username_config
+
+        - name: Assert the quoted username failed before config rendering
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household usernames and emails before rendering'
+              - not authelia_quoted_username_config.stat.exists
+
+    - name: Reject a household username containing a newline before rendering
+      block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
+        - name: Validate a household username containing a newline
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+          vars:
+            authelia_household_users:
+              - username: "household-example\n"
+                display_name: Household Example
+                email: household-example@example.invalid
+                groups: []
+                domains: [music.household-example.test]
+                password: test-household-password-not-a-secret
+
+        - name: Render config after household username validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+
+        - name: Fail if a newline household username was accepted
+          ansible.builtin.fail:
+            msg: a household username containing a newline was accepted.
+      rescue:
+        - name: Check whether the newline-username config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_newline_username_config
+
+        - name: Assert the newline username failed before config rendering
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household usernames and emails before rendering'
+              - not authelia_newline_username_config.stat.exists
 
     - name: Reject service usernames that match the operator
       block:

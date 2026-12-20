@@ -4,6 +4,9 @@
 # GitHub), extracts the single binary, and copies it to the target — same
 # controller-staging pattern as roles/vikunja and roles/openbao.
 
+- name: Validate household users before any templates render
+  ansible.builtin.import_tasks: validate_household_users.yml
+
 - name: Create authelia system group
   ansible.builtin.group:
     name: "{{ authelia_group }}"
