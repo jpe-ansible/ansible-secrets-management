@@ -26,7 +26,7 @@
         src: "{{ _fixture_dir }}/claude-code-router-key-policy.hcl"
       register: _policy_raw
 
-    - name: Assert the policy grants only read on the two exact Claude Code paths
+    - name: Assert the policy grants only read on its four exact router-key paths
       vars:
         _policy: "{{ _policy_raw.content | b64decode }}"
         _paths: "{{ _policy | regex_findall('(?m)^path \"([^\"]+)\"') }}"
@@ -35,8 +35,10 @@
         that:
           - >-
             _paths == [openbao_kv_mount ~ '/data/apps/claude-code',
-                       openbao_kv_mount ~ '/metadata/apps/claude-code']
-          - _capabilities == ['read', 'read']
+                       openbao_kv_mount ~ '/metadata/apps/claude-code',
+                       openbao_kv_mount ~ '/data/apps/local-cli',
+                       openbao_kv_mount ~ '/metadata/apps/local-cli']
+          - _capabilities == ['read', 'read', 'read', 'read']
           - _policy is not search('[*]')
           - _policy is not search('apps/[*]')
           - _policy is not search('(?i)write|update|delete')
