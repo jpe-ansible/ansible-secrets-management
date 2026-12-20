@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.205.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.204.0...v0.205.0) (2026-12-20)
+
+
+### Features
+
+* **authelia:** add OIDC clients for Hermes agents ([#1231](https://github.com/jpe-ansible/ansible-secrets-management/issues/1231)) ([96c8b73](https://github.com/jpe-ansible/ansible-secrets-management/commit/96c8b735ddc8504fcac88b37674cab0df2337c2d))
+
 ## [0.204.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.203.0...v0.204.0) (2026-12-20)
 
 
