@@ -132,6 +132,8 @@ def _matches_apps_reader_contract(policy: str, apps: set[str]) -> bool:
         ("int/metadata/llm-router/youtrack-clerk/rw", ("read",)),
         ("int/data/llm-router/youtrack-clerk-eval-medium/rw", ("read",)),
         ("int/metadata/llm-router/youtrack-clerk-eval-medium/rw", ("read",)),
+        ("int/data/splunk/hec-agent-evals/rw", ("read",)),
+        ("int/metadata/splunk/hec-agent-evals/rw", ("read",)),
     }
     return sorted(_grants(policy)) == sorted(expected)
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.203.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.202.0...v0.203.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** let the gateway key reader read the agent-evals caller key ([#1225](https://github.com/jpe-ansible/ansible-secrets-management/issues/1225)) ([66fb840](https://github.com/jpe-ansible/ansible-secrets-management/commit/66fb840a3f97e27cf81047620ba0ec8a42e58d10))
+
+## [0.202.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.201.0...v0.202.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** let apps read the agent-evals HEC token leaf ([#1221](https://github.com/jpe-ansible/ansible-secrets-management/issues/1221)) ([0a52b92](https://github.com/jpe-ansible/ansible-secrets-management/commit/0a52b92ae0b1e24d09f5c69cab0d5aeb255cef60))
+* **openbao:** scope tofu-proxmox config grants to exact paths ([2095ae1](https://github.com/jpe-ansible/ansible-secrets-management/commit/2095ae1b01a562d7ee22262f6a944451e88560f4))
+* **openbao:** scope tofu-proxmox to its inventory and deployment config keys ([#1218](https://github.com/jpe-ansible/ansible-secrets-management/issues/1218)) ([2095ae1](https://github.com/jpe-ansible/ansible-secrets-management/commit/2095ae1b01a562d7ee22262f6a944451e88560f4))
+
 ## [0.201.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.200.0...v0.201.0) (2026-12-20)
 
 

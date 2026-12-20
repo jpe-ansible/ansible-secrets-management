@@ -9,6 +9,15 @@ path "{{ openbao_kv_mount }}/metadata/apps/{{ agent }}-gw" {
   capabilities = ["read", "list"]
 }
 {% endfor %}
+
+# The router converge reads the agent-evals gateway caller key.
+path "int/data/agentgateway/agent-evals/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/agentgateway/agent-evals/rw" {
+  capabilities = ["read", "list"]
+}
 {% for caller in openbao_agent_caller_ids %}
 path "{{ openbao_kv_mount }}/data/apps/{{ caller }}-gw" {
   capabilities = ["read"]
@@ -18,3 +27,12 @@ path "{{ openbao_kv_mount }}/metadata/apps/{{ caller }}-gw" {
   capabilities = ["read", "list"]
 }
 {% endfor %}
+
+# agent-evals' gateway key is its own int-zone leaf.
+path "int/data/agentgateway/agent-evals/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/agentgateway/agent-evals/rw" {
+  capabilities = ["read", "list"]
+}
