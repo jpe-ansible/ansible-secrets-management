@@ -90,3 +90,27 @@
   run_once: true
   delegate_to: localhost
   become: false
+
+- name: Assert roster secret paths avoid admin access and use configured zones
+  ansible.builtin.assert:
+    that:
+      - _openbao_roster_invalid_secret_paths | length == 0
+    fail_msg: >-
+      Roster secret_paths must not request admin access and must use a
+      configured KV zone. Invalid agent entries: {{ _openbao_roster_invalid_secret_paths }}.
+    success_msg: "Roster secret_paths use configured zones and non-admin access."
+  vars:
+    _openbao_roster_invalid_secret_paths: >-
+      {%- set invalid = [] -%}
+      {%- set zones = openbao_kv_zone_mounts | map(attribute='path') | list -%}
+      {%- for agent, roster_entry in openbao_ai_agents.items() -%}
+      {%- for secret_path in roster_entry.get('secret_paths', []) -%}
+      {%- if secret_path.get('access') == 'admin' or secret_path.get('zone') not in zones -%}
+      {%- set _ = invalid.append({'agent': agent, 'entry': secret_path}) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ invalid }}
+  run_once: true
+  delegate_to: localhost
+  become: false

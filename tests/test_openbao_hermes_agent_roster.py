@@ -20,11 +20,15 @@ from openbao_reconcile_bounds_helpers import (
     DEFAULTS,
     ROOT,
     TEMPLATES,
+    _named_task,
     _render,
     _render_value,
     _stanzas,
 )
+
 from _agent_app_logins import agent_tier_values
+
+ROSTER_POLICY_TASKS = ROOT / "roles/openbao/tasks/init/08-policy-declaration-assertions.yml"
 
 GOLDEN = json.loads(
     (ROOT / "tests/fixtures/hermes_agent_roster_golden.json").read_text(encoding="utf-8")
@@ -238,3 +242,115 @@ def test_a_new_roster_entry_drives_the_derived_identity_facts():
     )
     classes = _render_value(values, "{{ openbao_approle_class_map }}")
     assert classes["jarvis"] == "trusted-agent-read"
+
+
+def test_roster_policy_renders_exact_secret_path_data_and_metadata_stanzas():
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    agent = "example-agent"
+    secret_path = {
+        "zone": "ext-saas",
+        "service": "notion",
+        "instance": "example",
+        "access": "ro",
+    }
+    rendered = _render(
+        TEMPLATES / "roster-agent-policy.hcl.j2",
+        dict(
+            values,
+            openbao_ai_agents={agent: {"secret_paths": [secret_path]}},
+            item={"agent": agent},
+        ),
+    )
+
+    stanzas = dict(_stanzas(rendered))
+    assert stanzas["ext-saas/data/notion/example/ro"].strip() == 'capabilities = ["read"]'
+    assert stanzas["ext-saas/metadata/notion/example/ro"].strip() == (
+        'capabilities = ["read", "list"]'
+    )
+
+
+def test_roster_policy_without_secret_paths_keeps_its_existing_grants():
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    agent = "example-agent"
+    rendered = _render(
+        TEMPLATES / "roster-agent-policy.hcl.j2",
+        dict(values, openbao_ai_agents={agent: {}}, item={"agent": agent}),
+    )
+
+    assert [path for path, _body in _stanzas(rendered)] == [
+        "secret/data/ai/example-agent",
+        "secret/metadata/ai/example-agent",
+        "secret/data/apps/example-agent",
+        "secret/metadata/apps/example-agent",
+        "secret/data/apps/example-agent-gw",
+        "secret/metadata/apps/example-agent-gw",
+    ]
+
+
+def test_roster_secret_path_guard_accepts_configured_non_admin_leaf():
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    task = _named_task(
+        ROSTER_POLICY_TASKS,
+        "Assert roster secret paths avoid admin access and use configured zones",
+    )
+    invalid_paths = _render_value(
+        values,
+        task["vars"]["_openbao_roster_invalid_secret_paths"],
+        openbao_ai_agents={
+            "example-agent": {
+                "secret_paths": [
+                    {
+                        "zone": "ext-saas",
+                        "service": "notion",
+                        "instance": "example",
+                        "access": "ro",
+                    }
+                ]
+            }
+        },
+    )
+    context = dict(values, _openbao_roster_invalid_secret_paths=invalid_paths)
+    assertion = task["ansible.builtin.assert"]
+
+    assert invalid_paths == []
+    assert _render_value(context, "{{ " + assertion["that"][0] + " }}") is True
+
+
+@pytest.mark.parametrize(
+    ("secret_path", "reason"),
+    [
+        (
+            {"zone": "ext-saas", "service": "notion", "instance": "example", "access": "admin"},
+            "admin access",
+        ),
+        (
+            {"zone": "unknown-zone", "service": "notion", "instance": "example", "access": "ro"},
+            "configured KV zone",
+        ),
+    ],
+    ids=["admin-access", "unknown-zone"],
+)
+def test_roster_secret_path_guard_rejects_admin_and_unknown_zones(secret_path, reason):
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    task = _named_task(
+        ROSTER_POLICY_TASKS,
+        "Assert roster secret paths avoid admin access and use configured zones",
+    )
+    invalid_paths = _render_value(
+        values,
+        task["vars"]["_openbao_roster_invalid_secret_paths"],
+        openbao_ai_agents={"example-agent": {"secret_paths": [secret_path]}},
+    )
+    context = dict(
+        values,
+        openbao_ai_agents={"example-agent": {"secret_paths": [secret_path]}},
+        _openbao_roster_invalid_secret_paths=invalid_paths,
+    )
+    assertion = task["ansible.builtin.assert"]
+    passes = _render_value(context, "{{ " + assertion["that"][0] + " }}")
+    failure = _render_value(context, assertion["fail_msg"])
+
+    assert passes is False
+    assert "example-agent" in failure
+    assert reason in failure
+    assert "notion" in failure

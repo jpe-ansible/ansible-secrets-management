@@ -29,3 +29,12 @@ path "{{ openbao_kv_mount }}/metadata/ai/mcp/{{ slug }}" {
   capabilities = ["read", "list"]
 }
 {% endfor %}
+
+{% for secret_path in openbao_ai_agents[item.agent].get('secret_paths', []) %}
+path "{{ secret_path.zone }}/data/{{ secret_path.service }}/{{ secret_path.instance }}/{{ secret_path.access }}" {
+  capabilities = ["read"]
+}
+path "{{ secret_path.zone }}/metadata/{{ secret_path.service }}/{{ secret_path.instance }}/{{ secret_path.access }}" {
+  capabilities = ["read", "list"]
+}
+{% endfor %}
