@@ -51,6 +51,8 @@ openbao_terrakube_workspaces:
             | map('regex_replace', '^', 'infrastructure/tofu-github/private-overrides-') | list) }}
     kv_read_external: ["{{ openbao_hermes_webhook_kv_path }}"]
     kv_read_config: ["{{ openbao_hermes_webhook_kv_path }}"]
+  - name: tofu-github-jpe-cribl-packs
+    github_mint: [jpe-cribl-pack-repo-create]
   - name: "{{ openbao_terrakube_org_secrets_workspace_name }}"
     # This dedicated workspace reads the scoped organization-secret source
     # policy and only the configured org-secret and org-variable

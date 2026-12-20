@@ -90,6 +90,10 @@ openbao_github_read_permissions:
 # one) — asserted verbatim in tasks/init/05-github-engine.yml.
 openbao_github_repo_create_permissions:
   administration: write
+# Create repositories from a template with the narrower GitHub permission pair.
+openbao_github_template_repo_create_permissions:
+  contents: read
+  repository_creation: write
 # Personal-account write tier: a fixed App permission set, pinned to the
 # personal App's installation. It is declared only when that installation ID
 # is configured; the App's own grant remains the ceiling.
@@ -565,6 +569,15 @@ openbao_github_base_permission_sets:
     tier: repo-create
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
     permissions: "{{ openbao_github_repo_create_permissions }}"
+  # Only the jpe-cribl template repository is readable; repository creation
+  # remains organization-scoped to the jpe-cribl App installation. GitHub's
+  # installation-token endpoint fixes expiry at one hour for this and the
+  # existing repo-create set.
+  - name: jpe-cribl-pack-repo-create
+    tier: template-repo-create
+    installation_id: "{{ openbao_github_jpe_cribl_installation_id }}"
+    repositories: [cc-stream-pack-template]
+    permissions: "{{ openbao_github_template_repo_create_permissions }}"
   - name: dryvist-org-admin
     tier: org-admin
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
