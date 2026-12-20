@@ -4,17 +4,27 @@
 # a single main.yml grew past the repo's per-file token gate.
 # Subject: OIDC relying parties (client ids, redirect URIs, secrets).
 
-# Hermes Dashboard is a public PKCE client. It has no client secret; its exact
-# HTTPS callback is the client credential and is intentionally declarative.
-authelia_oidc_hermes_client_id: hermes-dashboard
-authelia_oidc_hermes_redirect_uri: "https://hermes.{{ authelia_cookie_domain }}/auth/callback"
-
-# Donna is a second, independently-identified Hermes agent instance with its
-# own Dashboard at its own vhost, so it needs its own OIDC client — sharing
-# Hermes's would let either dashboard's callback redeem the other's PKCE flow.
-# Same public-PKCE, no-client-secret shape as above.
-authelia_oidc_donna_client_id: hermes-donna-dashboard
-authelia_oidc_donna_redirect_uri: "https://hermes-donna.{{ authelia_cookie_domain }}/auth/callback"
+# Hermes Dashboard clients are public PKCE clients with no client secret. Keep
+# this explicit list in sync with the hermes_agents keys published by the
+# OpenTofu inventory in dryvist/ansible-proxmox-ai. That Authelia play does not
+# consume tofu_data.hermes_agents. Its hermes_agent role maps the `hermes`
+# identity to hostname `hermes`, and named identities to `hermes-<identity>`
+# (roles/hermes_agent/defaults/main/50-webhook-persona-api.yml).
+# Each host gets a distinct callback so PKCE authorization codes cannot be
+# redeemed by another Dashboard instance.
+authelia_oidc_hermes_agents:
+  - client_id: hermes-dashboard
+    host: hermes
+  - client_id: hermes-donna-dashboard
+    host: hermes-donna
+  - client_id: hermes-j-vizzy-dashboard
+    host: hermes-j-vizzy
+  - client_id: hermes-jarvis-dashboard
+    host: hermes-jarvis
+  - client_id: hermes-pepper-dashboard
+    host: hermes-pepper
+  - client_id: hermes-private-dashboard
+    host: hermes-private
 
 # Homarr and Langfuse are confidential clients (server-side NextAuth apps that
 # can hold a secret), unlike Hermes/Donna's public-PKCE pattern — per
