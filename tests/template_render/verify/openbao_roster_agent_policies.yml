@@ -157,7 +157,8 @@
           {{ _empty_gateway_hcl | regex_findall('(?m)^path \"([^\"]+)\"') | sort }}
         _empty_gateway_capabilities: >-
           {{ _empty_gateway_hcl | regex_findall(
-            '(?ms)^path \"int/[^\"]+\" \\{\\s*capabilities = \\[(.*?)\\]') }}
+            '(?ms)^path \"int/.*?capabilities = (.*?)$')
+            | map('replace', '[', '') | map('replace', ']', '') | list }}
       ansible.builtin.assert:
         that:
           - _empty_gateway_paths == ['int/data/agentgateway/agent-evals/rw', 'int/metadata/agentgateway/agent-evals/rw']
@@ -1071,7 +1072,8 @@
         _gateway_reader_int_paths: "{{ _gateway_reader_hcl | regex_findall('(?m)^path \"(int/[^\"]+)\"') | sort }}"
         _gateway_reader_int_capabilities: >-
           {{ _gateway_reader_hcl | regex_findall(
-            '(?ms)^path \"int/[^\"]+\" \\{\\s*capabilities = \\[(.*?)\\]') }}
+            '(?ms)^path \"int/.*?capabilities = (.*?)$')
+            | map('replace', '[', '') | map('replace', ']', '') | list }}
         _expected_gateway_reader_paths: "{{ ((openbao_roster_agent_valid_names | map('regex_replace', '$', '-gw')
                 | map('regex_replace', '^', openbao_kv_mount ~ '/data/apps/') | list)
               + (openbao_roster_agent_valid_names | map('regex_replace', '$', '-gw')
