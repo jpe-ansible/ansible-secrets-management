@@ -1,11 +1,15 @@
 """OpenHands org-scoped GitHub write sets and OIDC role stay narrowly bound."""
 
+import json
 import re
 from pathlib import Path
 
 import yaml
+import pytest
 from jinja2 import Environment, FileSystemLoader
 from jinja2.nativetypes import NativeEnvironment
+
+from openbao_reconcile_bounds_helpers import _render_value as render_value
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -443,7 +447,176 @@ def test_preexisting_oidc_tasks_are_gated_before_register_dependencies():
 
     for task in tasks[:first_openhands_task]:
         name = task["name"]
+        if name == "Assert legacy OpenHands roles exclude the repository-scoped workflow":
+            assert "when" not in task  # Also guards scoped role-only selections.
+            continue
         assert task["when"][0] == selection_guards.get(name, full_run_guard), name
 
     enable = _find_task("Enable the GitHub Actions OIDC auth method")
     assert enable["when"][0] == full_run_guard
+
+
+@pytest.mark.parametrize("workflow", [
+    "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml",
+    "jacobpevans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml",
+    "JacobPEvans/.GitHub-AI/.github/workflows/openhands-pr-fix-scoped.yml",
+    "jacobpevans/.GITHUB-AI/.github/workflows/openhands-pr-fix-scoped.yml",
+    "JacobPEvans/.github-ai/.github/workflows/*.yml",
+    "*/*/.github/workflows/openhands-pr-fix.yml",
+    "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@refs/tags/v4",
+])
+def test_legacy_openhands_oidc_rejects_scoped_and_wildcard_workflows_before_writes(workflow):
+    tasks = yaml.safe_load(TASKS.read_text())
+    guard = tasks[0]
+    assert guard["name"] == "Assert legacy OpenHands roles exclude the repository-scoped workflow"
+    assert "when" not in guard
+    conditions = guard["ansible.builtin.assert"]["that"]
+    values = {"openbao_legacy_openhands_route": {"workflows": [workflow]}}
+    assert not all(render_value(values, "{{ " + condition + " }}") for condition in conditions)
+    values["openbao_legacy_openhands_route"]["workflows"] = [
+        "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml",
+        "example-org/shared/.github/workflows/other.yaml",
+    ]
+    assert all(render_value(values, "{{ " + condition + " }}") for condition in conditions)
+    mount_tasks = yaml.safe_load((TASKS.parent / "05b-github-app-mount.yml").read_text())
+    mount_guard = next(task for task in mount_tasks if task.get("name", "").startswith("Assert GitHub write route inputs"))
+    assert any(conditions[3].split("| reject", 1)[1] in expression for expression in mount_guard["ansible.builtin.assert"]["that"])
+
+
+@pytest.mark.parametrize("workflow", [
+    "*", "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@refs/tags/v4",
+    "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/heads/topic",
+])
+def test_repo_workflow_and_permission_overrides_cannot_widen_literal_boundaries(workflow):
+    values = _repo_values({"12345": "ExampleOrg/fixture-repo"})
+    values.update(
+        openbao_github_openhands_repo_workflow_refs=[workflow],
+        openbao_github_openhands_write_permissions={**OPENHANDS_PERMISSIONS, "statuses": "write"},
+    )
+    role = render_value(values, "{{ openbao_github_openhands_repo_roles }}")[0]
+    write = yaml.safe_load((TASKS.parent / "reconcile-openhands-repo-oidc.yml").read_text())[1]
+    values.update(write["vars"], openbao_github_openhands_repo_role=role)
+    payload = json.loads(render_value(values, write["ansible.builtin.command"]["stdin"]))
+    assert payload["bound_claims"]["job_workflow_ref"] == [
+        "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/heads/main",
+        "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/tags/v4",
+    ]
+    environment = Environment(loader=FileSystemLoader(TEMPLATES))
+    environment.filters["comment"] = lambda value: "# " + str(value)
+    policy = environment.get_template(role["template"]).render(
+        **{**values, "item": role, "ansible_managed": "managed", "openbao_github_everyday_mount": "github"}
+    )
+    permissions = re.search(r'"permissions" = \[\{ (.*?) \}\]', policy).group(1)
+    actual = dict(re.findall(r'"([a-z_]+)" = "(read|write)"', permissions))
+    assert actual == OPENHANDS_PERMISSIONS
+    assert actual == _defaults("03-github-engine.yml")["openbao_github_write_permission_profiles"]["openhands-write"]
+
+
+def _repo_values(allowlist):
+    return {
+        **_defaults("03-github-engine.yml"),
+        **_defaults("05f-pr-reconcile.yml"),
+        **_defaults("05f-openhands-repositories.yml"),
+        "openbao_github_openhands_repo_allowlist": allowlist,
+    }
+
+
+@pytest.mark.parametrize("allowlist", [
+    None, [], "12345", {12345: "ExampleOrg/fixture-repo"},
+    {"0": "ExampleOrg/fixture-repo"}, {"001": "ExampleOrg/fixture-repo"},
+    {"12345": "ExampleOrg/*"}, {"12345": "ExampleOrg/repo,other"},
+    {"12345": "ExampleOrg"}, {"12345": "ExampleOrg/.."},
+    {"12345": ["ExampleOrg/fixture-repo"]},
+    {"12345": "ExampleOrg/repo", "67890": "exampleorg/REPO"},
+    {"12345": "ExampleOrg/repo", "67890": "OtherOrg/*"},
+])
+def test_invalid_repo_allowlist_declares_no_role_or_policy(allowlist):
+    values = _repo_values(allowlist)
+    assert render_value(values, "{{ openbao_github_openhands_repo_allowlist_valid }}") is False
+    assert render_value(values, "{{ openbao_github_openhands_repo_roles }}") == []
+
+
+def test_shipped_repo_allowlist_declares_only_the_approved_fixture():
+    allowlist = _defaults("05f-openhands-repositories.yml")["openbao_github_openhands_repo_allowlist"]
+    assert allowlist == {"1453413294": "JacobPEvans-ai/pr-automation-fixture"}
+    assert "1458573687" not in allowlist
+    assert "JacobPEvans-ai/merge-flow-fixture" not in allowlist.values()
+    assert render_value(_repo_values(allowlist), "{{ openbao_github_openhands_repo_roles }}") == [{
+        "name": "openhands-write-repo-1453413294", "repository_id": "1453413294",
+        "repository": "JacobPEvans-ai/pr-automation-fixture", "org": "JacobPEvans-ai",
+        "repo": "pr-automation-fixture", "template": "openhands-repo-policy.hcl.j2",
+    }]
+
+
+def test_repo_allowlist_is_the_single_role_and_policy_catalog_and_empty_override_disables_it():
+    assert render_value(_repo_values({}), "{{ openbao_github_openhands_repo_roles }}") == []
+    values = _repo_values({"12345": "ExampleOrg/fixture-repo", "67890": "OtherOrg/other"})
+    roles = render_value(values, "{{ openbao_github_openhands_repo_roles }}")
+    assert [role["name"] for role in roles] == ["openhands-write-repo-12345", "openhands-write-repo-67890"]
+    assert roles[0] == {
+        "name": "openhands-write-repo-12345", "repository_id": "12345",
+        "repository": "ExampleOrg/fixture-repo", "org": "ExampleOrg",
+        "repo": "fixture-repo", "template": "openhands-repo-policy.hcl.j2",
+    }
+    assert "+ openbao_github_openhands_repo_roles" in _defaults("07c-base-policies.yml")["openbao_base_policies"]
+    assert "openbao_github_openhands_repo_roles" in _defaults("00-selection.yml")["openbao_select_profiles"]["github_oidc_roles"]["candidates"]
+    assert "openbao_github_openhands_repo_roles" in _defaults("07a-derived-rollups-and-ttls.yml")["openbao_ai_admin_window_oidc_role_policies"]
+    assert render_value(values, "{{ openbao_github_openhands_write_permissions }}") == OPENHANDS_PERMISSIONS
+    for filename in ("07c-approle-undeclared-exceptions.yml", "03-github-engine.yml"):
+        assert "openbao_github_openhands_repo_roles" not in (DEFAULTS / filename).read_text()
+
+
+@pytest.mark.parametrize("shipped, repository_id, org, repo", [
+    (False, "12345", "ExampleOrg", "fixture-repo"),
+    (True, "1453413294", "JacobPEvans-ai", "pr-automation-fixture"),
+])
+def test_repo_oidc_payload_binds_repository_id_owner_audience_and_exact_scoped_workflow(
+    shipped, repository_id, org, repo,
+):
+    allowlist = (
+        _defaults("05f-openhands-repositories.yml")["openbao_github_openhands_repo_allowlist"]
+        if shipped else {repository_id: f"{org}/{repo}"}
+    )
+    values = _repo_values(allowlist)
+    role = render_value(values, "{{ openbao_github_openhands_repo_roles }}")[0]
+    tasks = yaml.safe_load((TASKS.parent / "reconcile-openhands-repo-oidc.yml").read_text())
+    read, write = tasks
+    values.update(write["vars"], openbao_github_openhands_repo_role=role)
+    payload = json.loads(render_value(values, write["ansible.builtin.command"]["stdin"]))
+    assert payload == {
+        "role_type": "jwt", "user_claim": "job_workflow_ref",
+        "bound_audiences": [f"https://github.com/{org}"],
+        "bound_claims": {
+            "repository": f"{org}/{repo}", "repository_id": repository_id,
+            "repository_owner": org,
+            "job_workflow_ref": [
+                "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/heads/main",
+                "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/tags/v4",
+            ],
+        },
+        "bound_claims_type": "string", "token_policies": f"openhands-write-repo-{repository_id}",
+        "token_no_default_policy": True, "token_type": "service",
+        "token_ttl": 900, "token_max_ttl": 900,
+    }
+    assert read["check_mode"] is False
+    assert read["no_log"] is True and write["no_log"] is True
+    assert "bao delete" not in json.dumps(tasks)
+    include = _find_task("Reconcile repository-scoped OpenHands OIDC roles")
+    assert include["loop"] == "{{ openbao_github_openhands_repo_roles }}"
+    assert "github_oidc_roles" in include["when"][1]
+    assert "openbao_github_openhands_repo_role.name" in include["when"][1]
+    for field in payload:
+        assert field in write["when"], field
+
+    live = {**payload, "token_policies": [role["name"]]}
+    values["openbao_github_openhands_repo_role_current"] = {"rc": 0, "stdout": json.dumps({"data": live})}
+    assert render_value(values, "{{ " + write["when"] + " }}") is False
+    for field, changed in {
+        "role_type": "oidc", "user_claim": "repository",
+        "bound_claims_type": "glob", "bound_audiences": ["https://github.com/OtherOrg"],
+        "bound_claims": {**payload["bound_claims"], "repository_id": "67890"},
+        "token_policies": [role["name"], "github-write"], "token_no_default_policy": False,
+        "token_type": "batch", "token_ttl": 7200, "token_max_ttl": 7200,
+    }.items():
+        values["openbao_github_openhands_repo_role_current"]["stdout"] = json.dumps({"data": {**live, field: changed}})
+        assert render_value(values, "{{ " + write["when"] + " }}") is True, field

@@ -14,6 +14,30 @@
 # OIDC-role grant limits token_policies by string value, and OpenBao compares a
 # list value as a whole.
 
+# Mount selections validate these workflow paths too. Repeat the same grammar
+# here because role-only selections do not enter the App-mount assertion.
+- name: Assert legacy OpenHands roles exclude the repository-scoped workflow
+  ansible.builtin.assert:
+    that:
+      - openbao_legacy_openhands_route.workflows is sequence
+      - openbao_legacy_openhands_route.workflows is not string
+      - openbao_legacy_openhands_route.workflows is not mapping
+      - >-
+        openbao_legacy_openhands_route.workflows
+        | reject('match', '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$')
+        | list | length == 0
+      - >-
+        'jacobpevans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml'
+        not in (openbao_legacy_openhands_route.workflows | map('lower') | list)
+    fail_msg: >-
+      Legacy OpenHands roles require exact repo-qualified workflow YAML paths
+      and cannot admit openhands-pr-fix-scoped.yml. Use its repository-scoped role.
+    quiet: true
+  loop: "{{ openbao_github_write_routes | selectattr('prefix', 'equalto', 'openhands-write') | list }}"
+  loop_control:
+    loop_var: openbao_legacy_openhands_route
+    label: "{{ openbao_legacy_openhands_route.prefix }}"
+
 - name: Enable the GitHub Actions OIDC auth method
   ansible.builtin.command:
     cmd: "bao auth enable -path={{ openbao_github_oidc_auth_path }} jwt"
@@ -900,3 +924,17 @@
   loop_control:
     index_var: openbao_github_write_role_index
     label: "{{ item.name }}"
+
+- name: Reconcile repository-scoped OpenHands OIDC roles
+  ansible.builtin.include_tasks: reconcile-openhands-repo-oidc.yml
+  loop: "{{ openbao_github_openhands_repo_roles }}"
+  loop_control:
+    loop_var: openbao_github_openhands_repo_role
+    label: "{{ openbao_github_openhands_repo_role.name }}"
+  when:
+    - openbao_bootstrap_token is defined
+    - >-
+      openbao_select | default({}) | length == 0
+      or openbao_github_openhands_repo_role.name
+         in ((openbao_selected_objects | default({})).get('github_oidc_roles', [])
+             | map(attribute='name') | list)
