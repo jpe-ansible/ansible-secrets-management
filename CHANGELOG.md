@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.203.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.202.0...v0.203.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** let the gateway key reader read the agent-evals caller key ([#1225](https://github.com/jpe-ansible/ansible-secrets-management/issues/1225)) ([66fb840](https://github.com/jpe-ansible/ansible-secrets-management/commit/66fb840a3f97e27cf81047620ba0ec8a42e58d10))
+
 ## [0.202.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.201.0...v0.202.0) (2026-12-20)
 
 
