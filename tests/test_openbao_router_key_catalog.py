@@ -234,7 +234,7 @@ def test_jarvis_router_and_api_server_keys_are_declared_in_its_bucket():
     ) == "apps/jarvis"
 
 
-def test_youtrack_clerk_seed_uses_int_leaf_without_moving_other_hermes_apps():
+def test_generated_int_leaves_use_exact_paths_without_moving_other_apps():
     zone_mounts = PATH_DEFAULTS_DATA["openbao_generated_app_secret_zone_mounts"]
     mounts = _render(
         PATH_DEFAULTS_DATA["openbao_generated_app_secret_mounts"],
@@ -260,10 +260,20 @@ def test_youtrack_clerk_seed_uses_int_leaf_without_moving_other_hermes_apps():
         )
 
     assert zone_mounts == {
+        "agent-evals": "int",
+        "splunk-hec-agent-evals": "int",
         "hermes-youtrack-clerk": "int",
         "hermes-youtrack-clerk-eval-medium": "int",
         "llm-router-homeassistant": "int",
     }
+    assert DEFAULTS_DATA["openbao_generated_app_secrets"]["agent-evals"] == [
+        "AGENTGATEWAY_AGENT_EVALS_RW_API_KEY",
+    ]
+    assert DEFAULTS_DATA["openbao_generated_app_secrets"]["splunk-hec-agent-evals"] == [
+        "SPLUNK_HEC_AGENT_EVALS_RW_TOKEN",
+    ]
+    assert target("agent-evals") == ("int", "agentgateway/agent-evals/rw")
+    assert target("splunk-hec-agent-evals") == ("int", "splunk/hec-agent-evals/rw")
     assert target("hermes-youtrack-clerk-eval-medium") == (
         "int",
         "llm-router/youtrack-clerk-eval-medium/rw",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.201.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.200.0...v0.201.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** give the nightly agent-eval run exact reads to its own leaves ([#1216](https://github.com/jpe-ansible/ansible-secrets-management/issues/1216)) ([dad4f1e](https://github.com/jpe-ansible/ansible-secrets-management/commit/dad4f1e95da4fa889eaf28a5d86b6bdc64360f0e))
+
 ## [0.200.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.199.0...v0.200.0) (2026-12-20)
 
 

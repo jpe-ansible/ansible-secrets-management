@@ -1,7 +1,21 @@
 """The semaphore execution role keeps its intended policy union."""
 
 from openbao_reconcile_bounds_helpers import (
-    _attached_stanzas, _effective_policy_union, _role_policies, rendered_defaults
+    TEMPLATES,
+    _attached_stanzas,
+    _capabilities,
+    _effective_policy_union,
+    _render,
+    _role_policies,
+    _stanzas,
+    rendered_defaults,
+)
+
+
+AGENT_EVAL_LEAVES = (
+    "youtrack/youtrack-eval/rw",
+    "agentgateway/agent-evals/rw",
+    "splunk/hec-agent-evals/rw",
 )
 
 
@@ -59,3 +73,13 @@ def test_execution_role_inherits_the_reconcile_reads_it_attaches(rendered_defaul
     assert _effective_policy_union(
         attached_stanzas, f"{kv_mount}/data/platform/terrakube/main"
     ) == {"read"}
+
+
+def test_agent_eval_reads_are_exact_int_leaf_grants(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    policy = _render(TEMPLATES / "semaphore-policy.hcl.j2", values)
+    grants = {path: _capabilities(body) for path, body in _stanzas(policy)}
+    for leaf in AGENT_EVAL_LEAVES:
+        assert grants[f"int/data/{leaf}"] == ["read"]
+        assert grants[f"int/metadata/{leaf}"] == ["read", "list"]
+    assert not [path for path in grants if path.startswith("int/") and ("*" in path or "+" in path)]
