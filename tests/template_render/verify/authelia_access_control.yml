@@ -16,7 +16,6 @@
           authelia_portal: 9091
     authelia_oidc_hmac_secret: x
     authelia_oidc_jwks_key: x
-    authelia_oidc_hermes_client_id: x
     # Supplied by inventory/group_vars/all.yml at run time; the kiosk bypass
     # domains derive from it.
     wall_kiosk_route_names: [wall, glance]
@@ -61,6 +60,10 @@
       ansible.builtin.include_vars:
         dir: "../../../roles/authelia/defaults/main"
 
+    - name: Set the Hermes operator group fixture
+      ansible.builtin.set_fact:
+        authelia_operator_group: openbao-operators-test
+
     - name: Render the Authelia configuration
       ansible.builtin.template:
         src: "../../../roles/authelia/templates/configuration.yml.j2"
@@ -76,6 +79,71 @@
       ansible.builtin.set_fact:
         _authelia_rules: >-
           {{ (_authelia_raw.content | b64decode | from_yaml)['access_control']['rules'] }}
+
+    - name: Assert Hermes OIDC defaults match the six-agent roster
+      ansible.builtin.assert:
+        that:
+          - authelia_oidc_hermes_agents == _expected_hermes_agents
+        fail_msg: the Hermes OIDC defaults must cover every live identity and hostname.
+      vars:
+        _expected_hermes_agents:
+          - client_id: hermes-dashboard
+            host: hermes
+          - client_id: hermes-donna-dashboard
+            host: hermes-donna
+          - client_id: hermes-j-vizzy-dashboard
+            host: hermes-j-vizzy
+          - client_id: hermes-jarvis-dashboard
+            host: hermes-jarvis
+          - client_id: hermes-pepper-dashboard
+            host: hermes-pepper
+          - client_id: hermes-private-dashboard
+            host: hermes-private
+
+    - name: Assert every Hermes client uses the operator-only public PKCE refresh contract
+      ansible.builtin.assert:
+        that:
+          - _matches | length == 1
+          - _hermes_client.client_id == item.client_id
+          - _hermes_client.public | bool
+          - _hermes_client.client_secret is not defined
+          - >-
+            _hermes_client.redirect_uris ==
+            ['https://' ~ item.host ~ '.' ~ authelia_cookie_domain ~ '/auth/callback']
+          - _hermes_client.grant_types == ['authorization_code', 'refresh_token']
+          - _hermes_client.response_types == ['code']
+          - _hermes_client.scopes == ['openid', 'profile', 'email', 'offline_access']
+          - _hermes_client.authorization_policy == 'hermes_operator_only'
+          - _hermes_client.require_pkce | bool
+          - _hermes_client.pkce_challenge_method == 'S256'
+          - _hermes_client.token_endpoint_auth_method == 'none'
+          - _hermes_client.consent_mode == 'pre-configured'
+          - _hermes_client.pre_configured_consent_duration == '1 week'
+          - _hermes_client.id_token_signed_response_alg == 'RS256'
+        fail_msg: >-
+          Hermes OIDC client {{ item.client_id }} is missing its callback or public PKCE,
+          refresh, remembered-consent, signing or operator-only contract.
+      loop: "{{ authelia_oidc_hermes_agents }}"
+      loop_control:
+        label: "{{ item.client_id }}"
+      vars:
+        _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
+        _matches: "{{ _oidc.clients | selectattr('client_id', 'eq', item.client_id) | list }}"
+        _hermes_client: "{{ _matches | first }}"
+
+    - name: Assert the default-deny Hermes policy allows only the operator group
+      ansible.builtin.assert:
+        that:
+          - _hermes_policy.default_policy == 'deny'
+          - _hermes_policy.rules | length == 1
+          - _hermes_policy.rules[0].policy == 'two_factor'
+          - _hermes_policy.rules[0].subject == 'group:' ~ authelia_operator_group
+        fail_msg: >-
+          Hermes callbacks must be preserved and the operator group must be the
+          only subject allowed through the default-deny Hermes policy.
+      vars:
+        _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
+        _hermes_policy: "{{ _oidc.authorization_policies.hermes_operator_only }}"
 
     - name: Assert every bypass rule is scoped to a machine-API prefix, never the whole host
       ansible.builtin.assert:
@@ -300,9 +368,9 @@
              | selectattr('client_id', 'eq', 'immich') | first }}
 
     # set_fact outranks the include_vars-loaded role defaults; task vars do not.
-    - name: Point one OIDC client at one household user's domain
+    - name: Point one standard OIDC client at one household user's domain
       ansible.builtin.set_fact:
-        authelia_oidc_hermes_redirect_uri: "https://music.{{ authelia_cookie_domain }}/cb"
+        authelia_oidc_homarr_redirect_uri: "https://music.{{ authelia_cookie_domain }}/cb"
         authelia_household_users:
           - username: household-example
             email: household-example@example.invalid
@@ -322,32 +390,30 @@
         src: "{{ render_tmp }}/authelia-configuration-household-oidc.yml"
       register: _authelia_household_oidc_raw
 
-    - name: Assert OIDC policies allow only household users whose domains match
+    - name: Assert standard OIDC policies allow only household users whose domains match
       ansible.builtin.assert:
         that:
-          - _hermes_client.authorization_policy == 'household_hermes_dashboard'
-          - _donna_client.authorization_policy == 'deny_household'
-          - _hermes_policy.default_policy == 'two_factor'
-          - _hermes_policy.rules | length == 2
-          - _hermes_policy.rules[0].policy == 'two_factor'
-          - _hermes_policy.rules[0].subject == 'user:household-example'
-          - _hermes_policy.rules[1].policy == 'deny'
-          - _hermes_policy.rules[1].subject == 'group:' ~ authelia_household_group
+          - _homarr_client.authorization_policy == 'household_homarr'
+          - _homarr_policy.default_policy == 'two_factor'
+          - _homarr_policy.rules | length == 2
+          - _homarr_policy.rules[0].policy == 'two_factor'
+          - _homarr_policy.rules[0].subject == 'user:household-example'
+          - _homarr_policy.rules[1].policy == 'deny'
+          - _homarr_policy.rules[1].subject == 'group:' ~ authelia_household_group
           - >-
-            _hermes_policy.rules
+            _homarr_policy.rules
             | selectattr('subject', 'equalto', 'user:household-other')
             | list | length == 0
         fail_msg: >-
-          the household OIDC policy must allow only matching household users
+          the standard OIDC policy must allow only matching household users
           before denying the rest of the household group.
       vars:
         _oidc: >-
           {{ (_authelia_household_oidc_raw.content | b64decode | from_yaml)
              .identity_providers.oidc }}
         _oidc_clients: "{{ _oidc.clients }}"
-        _hermes_client: "{{ _oidc_clients | selectattr('client_id', 'eq', authelia_oidc_hermes_client_id) | first }}"
-        _donna_client: "{{ _oidc_clients | selectattr('client_id', 'eq', authelia_oidc_donna_client_id) | first }}"
-        _hermes_policy: "{{ _oidc.authorization_policies[_hermes_client.authorization_policy] }}"
+        _homarr_client: "{{ _oidc_clients | selectattr('client_id', 'eq', authelia_oidc_homarr_client_id) | first }}"
+        _homarr_policy: "{{ _oidc.authorization_policies[_homarr_client.authorization_policy] }}"
 
     - name: Assert every household OIDC client references a rendered or built-in policy
       ansible.builtin.assert:
@@ -388,7 +454,10 @@
         fail_msg: >-
           OIDC client {{ item.client_id }} does not use a supported household-aware policy,
           or the deny_household fallback does not block the household group.
-      loop: "{{ _oidc.clients }}"
+      loop: >-
+        {{ _oidc.clients
+           | rejectattr('client_id', 'in', (authelia_oidc_hermes_agents | map(attribute='client_id') | list))
+           | list }}
       loop_control:
         label: "{{ item.client_id }}"
       vars:

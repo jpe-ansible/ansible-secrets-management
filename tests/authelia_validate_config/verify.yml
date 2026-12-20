@@ -42,6 +42,7 @@
             authelia_approve_subject: user:ci
             authelia_approve_networks: [192.0.2.0/24]
             authelia_wall_kiosk_networks: [192.0.2.10/32]
+            authelia_operator_group: test-hermes-operators
             bao_apps_secrets:
               authelia_oidc_youtrack_auth_module_id: test-auth-module
             authelia_oidc_hmac_secret: ci-only-dummy-hmac-secret-0123456789abcdef0123456789abcdef0123456789abcdef
@@ -70,7 +71,7 @@
                     displayname: CI
                     password: "{{ _authelia_test_client_secret_hash }}"
                     email: ci@example.test
-                    groups: [admins]
+                    groups: [admins, test-hermes-operators]
             - path: "{{ authelia_notification_file }}"
               content: ""
           loop_control:
