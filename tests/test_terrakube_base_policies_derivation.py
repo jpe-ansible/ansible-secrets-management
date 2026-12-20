@@ -116,6 +116,28 @@ def test_tf_cloudflare_is_not_in_config_write_workspaces(rendered_defaults):
     )
 
 
+def test_tofu_proxmox_is_not_granted_broad_config_write(rendered_defaults):
+    values, _, policies = rendered_defaults
+    workspace = next(
+        policy["workspace"] for policy in policies
+        if policy["name"] == "terrakube-tofu-proxmox"
+    )
+    config_write_workspaces = _render_value(
+        values, values["openbao_config_write_terrakube_workspaces"]
+    )
+
+    assert workspace["name"] not in config_write_workspaces
+    role = json.loads(
+        _render(
+            TEMPLATES / "terrakube-workspace-jwt-role.json.j2",
+            dict(values, terrakube_workspace=workspace),
+        )
+    )
+    assert role["policies"] == sorted(
+        ["terrakube-tofu-proxmox", *workspace.get("additional_policies", [])]
+    )
+
+
 def test_tf_cloudflare_jwt_role_has_exactly_its_two_policies(rendered_defaults):
     values, _, policies = rendered_defaults
     workspace = next(p["workspace"] for p in policies
