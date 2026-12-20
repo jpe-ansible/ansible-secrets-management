@@ -2,8 +2,6 @@
 {{- 'household_' ~ (client_id | string | regex_replace('[^A-Za-z0-9]', '_')) -}}
 {%- endmacro %}
 {% set oidc_household_clients = [
-  (authelia_oidc_hermes_client_id, authelia_oidc_hermes_redirect_uri),
-  (authelia_oidc_donna_client_id, authelia_oidc_donna_redirect_uri),
   (authelia_oidc_homarr_client_id, authelia_oidc_homarr_redirect_uri),
   (authelia_oidc_langfuse_client_id, authelia_oidc_langfuse_redirect_uri),
   (authelia_oidc_phoenix_client_id, authelia_oidc_phoenix_redirect_uri),
@@ -115,6 +113,15 @@ identity_providers:
         rules:
           - policy: deny
             subject: 'group:{{ authelia_household_group }}'
+      hermes_operator_only:
+        default_policy: deny
+        rules:
+          - policy: deny
+            subject: 'group:{{ authelia_household_group }}'
+{% if authelia_operator_group | default('', true) | trim | length > 0 %}
+          - policy: two_factor
+            subject: 'group:{{ authelia_operator_group | trim }}'
+{% endif %}
 {% for client_id, client_redirect_uris in oidc_household_clients %}
 {% if client_redirect_uris is string %}
 {% set client_redirect_uris = [client_redirect_uris] %}
@@ -157,40 +164,32 @@ identity_providers:
 {% endfor %}
 {% endif %}
     clients:
-      - client_id: '{{ authelia_oidc_hermes_client_id }}'
-        client_name: Hermes Dashboard
+{% for client in authelia_oidc_hermes_agents %}
+      - client_id: '{{ client.client_id }}'
+        client_name: >-
+          {{ 'Hermes' if client.host == 'hermes'
+             else client.host | regex_replace('^hermes-', '') | title }} Dashboard
         public: true
         redirect_uris:
-          - '{{ authelia_oidc_hermes_redirect_uri }}'
+          - 'https://{{ client.host }}.{{ authelia_cookie_domain }}/auth/callback'
         scopes:
           - openid
           - profile
           - email
+          - offline_access
         grant_types:
           - authorization_code
+          - refresh_token
         response_types:
           - code
-        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_hermes_client_id, authelia_oidc_hermes_redirect_uri) }}
+        authorization_policy: hermes_operator_only
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: none
-      - client_id: '{{ authelia_oidc_donna_client_id }}'
-        client_name: Donna Dashboard
-        public: true
-        redirect_uris:
-          - '{{ authelia_oidc_donna_redirect_uri }}'
-        scopes:
-          - openid
-          - profile
-          - email
-        grant_types:
-          - authorization_code
-        response_types:
-          - code
-        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_donna_client_id, authelia_oidc_donna_redirect_uri) }}
-        require_pkce: true
-        pkce_challenge_method: S256
-        token_endpoint_auth_method: none
+        consent_mode: pre-configured
+        pre_configured_consent_duration: 1 week
+        id_token_signed_response_alg: RS256
+{% endfor %}
       # Homarr, Langfuse, Semaphore, and terrakube-dex are confidential clients
       # (server-side apps that can hold a secret), so client_secret carries a
       # pbkdf2-sha512 digest (never plaintext) and there is no PKCE. Homarr
