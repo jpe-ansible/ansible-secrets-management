@@ -95,6 +95,31 @@ path "{{ openbao_kv_mount }}/data/apps/nautobot/pipeline" {
   capabilities = ["read"]
 }
 
+# Nightly agent-evals reads its exact YouTrack, caller, and HEC credentials.
+path "int/data/youtrack/youtrack-eval/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/youtrack/youtrack-eval/rw" {
+  capabilities = ["read", "list"]
+}
+
+path "int/data/agentgateway/agent-evals/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/agentgateway/agent-evals/rw" {
+  capabilities = ["read", "list"]
+}
+
+path "int/data/splunk/hec-agent-evals/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/splunk/hec-agent-evals/rw" {
+  capabilities = ["read", "list"]
+}
+
 # Cribl pack discovery and the pull-request census select an org through the
 # App installation. Pin each raw request to one of its exact read maps and
 # forbid repository or installation selectors.
