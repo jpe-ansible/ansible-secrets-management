@@ -1,8 +1,9 @@
 ---
-# Opt-in repository allowlist: quoted GitHub repository ID -> canonical owner/repo.
+# Repository allowlist: quoted GitHub repository ID -> canonical owner/repo.
 # Both the policy and OIDC role derive from this one mapping. An empty mapping
 # declares nothing; retiring existing roles remains a separate operation.
-openbao_github_openhands_repo_allowlist: {}
+openbao_github_openhands_repo_allowlist:
+  "1453413294": JacobPEvans-ai/pr-automation-fixture
 openbao_github_openhands_repo_allowlist_valid: >-
   {%- set state = namespace(valid=openbao_github_openhands_repo_allowlist is mapping, repositories=[]) -%}
   {%- if state.valid -%}

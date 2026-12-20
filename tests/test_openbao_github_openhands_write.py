@@ -536,8 +536,19 @@ def test_invalid_repo_allowlist_declares_no_role_or_policy(allowlist):
     assert render_value(values, "{{ openbao_github_openhands_repo_roles }}") == []
 
 
-def test_repo_allowlist_is_the_single_disabled_by_default_role_and_policy_catalog():
-    assert _defaults("05f-openhands-repositories.yml")["openbao_github_openhands_repo_allowlist"] == {}
+def test_shipped_repo_allowlist_declares_only_the_approved_fixture():
+    allowlist = _defaults("05f-openhands-repositories.yml")["openbao_github_openhands_repo_allowlist"]
+    assert allowlist == {"1453413294": "JacobPEvans-ai/pr-automation-fixture"}
+    assert "1458573687" not in allowlist
+    assert "JacobPEvans-ai/merge-flow-fixture" not in allowlist.values()
+    assert render_value(_repo_values(allowlist), "{{ openbao_github_openhands_repo_roles }}") == [{
+        "name": "openhands-write-repo-1453413294", "repository_id": "1453413294",
+        "repository": "JacobPEvans-ai/pr-automation-fixture", "org": "JacobPEvans-ai",
+        "repo": "pr-automation-fixture", "template": "openhands-repo-policy.hcl.j2",
+    }]
+
+
+def test_repo_allowlist_is_the_single_role_and_policy_catalog_and_empty_override_disables_it():
     assert render_value(_repo_values({}), "{{ openbao_github_openhands_repo_roles }}") == []
     values = _repo_values({"12345": "ExampleOrg/fixture-repo", "67890": "OtherOrg/other"})
     roles = render_value(values, "{{ openbao_github_openhands_repo_roles }}")
@@ -555,8 +566,18 @@ def test_repo_allowlist_is_the_single_disabled_by_default_role_and_policy_catalo
         assert "openbao_github_openhands_repo_roles" not in (DEFAULTS / filename).read_text()
 
 
-def test_repo_oidc_payload_binds_repository_id_owner_audience_and_exact_scoped_workflow():
-    values = _repo_values({"12345": "ExampleOrg/fixture-repo"})
+@pytest.mark.parametrize("shipped, repository_id, org, repo", [
+    (False, "12345", "ExampleOrg", "fixture-repo"),
+    (True, "1453413294", "JacobPEvans-ai", "pr-automation-fixture"),
+])
+def test_repo_oidc_payload_binds_repository_id_owner_audience_and_exact_scoped_workflow(
+    shipped, repository_id, org, repo,
+):
+    allowlist = (
+        _defaults("05f-openhands-repositories.yml")["openbao_github_openhands_repo_allowlist"]
+        if shipped else {repository_id: f"{org}/{repo}"}
+    )
+    values = _repo_values(allowlist)
     role = render_value(values, "{{ openbao_github_openhands_repo_roles }}")[0]
     tasks = yaml.safe_load((TASKS.parent / "reconcile-openhands-repo-oidc.yml").read_text())
     read, write = tasks
@@ -564,16 +585,16 @@ def test_repo_oidc_payload_binds_repository_id_owner_audience_and_exact_scoped_w
     payload = json.loads(render_value(values, write["ansible.builtin.command"]["stdin"]))
     assert payload == {
         "role_type": "jwt", "user_claim": "job_workflow_ref",
-        "bound_audiences": ["https://github.com/ExampleOrg"],
+        "bound_audiences": [f"https://github.com/{org}"],
         "bound_claims": {
-            "repository": "ExampleOrg/fixture-repo", "repository_id": "12345",
-            "repository_owner": "ExampleOrg",
+            "repository": f"{org}/{repo}", "repository_id": repository_id,
+            "repository_owner": org,
             "job_workflow_ref": [
                 "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/heads/main",
                 "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/tags/v4",
             ],
         },
-        "bound_claims_type": "string", "token_policies": "openhands-write-repo-12345",
+        "bound_claims_type": "string", "token_policies": f"openhands-write-repo-{repository_id}",
         "token_no_default_policy": True, "token_type": "batch",
         "token_ttl": "60m", "token_max_ttl": "60m",
     }
