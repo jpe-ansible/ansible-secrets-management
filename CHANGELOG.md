@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.198.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.198.0...v0.198.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **openbao:** set sandbox per-job AppRole token_max_ttl to 255m ([#1209](https://github.com/jpe-ansible/ansible-secrets-management/issues/1209)) ([21d6870](https://github.com/jpe-ansible/ansible-secrets-management/commit/21d687001d6d243338b3e084c271b722d1c5ca3c))
+
 ## [0.198.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.197.0...v0.198.0) (2026-12-20)
 
 
