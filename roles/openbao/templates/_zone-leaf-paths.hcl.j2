@@ -1,0 +1,43 @@
+{% set _zone_mount_paths = openbao_kv_zone_mounts | map(attribute='path') | list %}
+{% for _zone_leaf in _zone_leaf_paths %}
+{% if _zone_leaf is not mapping %}
+{% set _leaf_error = _zone_leaf_paths_error_prefix
+  ~ ' entry must be a mapping, got ' ~ (_zone_leaf | string) %}
+{{ undef(hint=_leaf_error) | mandatory(_leaf_error) }}
+{% endif %}
+{# Hermes roster leaves name the mount `mount`; deployment roster leaves name it `zone`. #}
+{% set _leaf_mount = _zone_leaf.mount | default(_zone_leaf.zone | default(none)) %}
+{% set _leaf_service = _zone_leaf.service | default(none) %}
+{% set _leaf_instance = _zone_leaf.instance | default('main') %}
+{% set _leaf_access = _zone_leaf.access | default(none) %}
+{% if _leaf_mount is not string or _leaf_mount not in _zone_mount_paths or _leaf_mount == 'admin' %}
+{% set _leaf_error = _zone_leaf_paths_error_prefix
+  ~ ' mount must be a declared non-admin zone mount, got ' ~ (_leaf_mount | string) %}
+{{ undef(hint=_leaf_error) | mandatory(_leaf_error) }}
+{% endif %}
+{% if 'path' in _zone_leaf %}
+{% set _leaf_error = _zone_leaf_paths_error_prefix
+  ~ ' no longer accepts path; use service, instance (default main), and access' %}
+{{ undef(hint=_leaf_error) | mandatory(_leaf_error) }}
+{% endif %}
+{% if _leaf_service is not string
+      or _leaf_service is not regex('^[a-z0-9][a-z0-9-]*$', match_type='fullmatch')
+      or _leaf_instance is not string
+      or _leaf_instance is not regex('^[a-z0-9][a-z0-9-]*$', match_type='fullmatch')
+      or _leaf_access not in ['ro', 'rw', 'self'] %}
+{% set _leaf_error = _zone_leaf_paths_error_prefix
+  ~ ' path must be <service>/<instance>/<access> with service and instance matching '
+  ~ '^[a-z0-9][a-z0-9-]*$ and access ro|rw|self, got service=' ~ (_leaf_service | string)
+  ~ ', instance=' ~ (_leaf_instance | string) ~ ', access=' ~ (_leaf_access | string) %}
+{{ undef(hint=_leaf_error) | mandatory(_leaf_error) }}
+{% endif %}
+{% set _leaf_path = _leaf_service ~ '/' ~ _leaf_instance ~ '/' ~ _leaf_access %}
+path "{{ _leaf_mount ~ '/data/' ~ _leaf_path }}" {
+  capabilities = ["read"]
+}
+{% if _zone_leaf_metadata_capabilities is defined %}
+path "{{ _leaf_mount ~ '/metadata/' ~ _leaf_path }}" {
+  capabilities = {{ _zone_leaf_metadata_capabilities | to_json }}
+}
+{% endif %}
+{% endfor %}
