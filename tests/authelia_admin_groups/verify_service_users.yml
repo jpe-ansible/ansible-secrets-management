@@ -11,6 +11,8 @@
     authelia_binary_path: "{{ playbook_dir }}/fake-authelia-hash"
     authelia_service_users_rotate_passwords: false
     authelia_admin_user: operator
+    authelia_admin_groups: [admins]
+    authelia_terrakube_admin_group: example-org:terrakube-admins
     authelia_cookie_domain: household-example.test
     authelia_household_group: household
     authelia_config_file: /tmp/authelia_config_validation_must_not_write.yml
@@ -52,6 +54,13 @@
                 credentials:
                   - id: example-credential
                     name: example-passkey
+            household-example:
+              displayname: Stored Household Example
+              password: $argon2id$v=19$m=65536,t=3,p=4$aHVtYW4$aHVtYW4
+              email: household-example@example.invalid
+              groups:
+                - admins
+                - stale-stored-group
         dest: "{{ authelia_users_file }}"
         mode: "0640"
 
@@ -71,6 +80,10 @@
           - authelia_service_users_after.users.operator.webauthn.credentials[0].name == 'example-passkey'
           - authelia_service_users_after.users['svc-uicheck'].groups == ['uicheck']
           - authelia_service_users_after.users['household-example'].groups | sort == ['household', 'media']
+          - >-
+            authelia_service_users_after.users['household-example'].groups
+            | intersect(authelia_admin_groups + [authelia_terrakube_admin_group])
+            | length == 0
           - authelia_service_users_after.users['svc-uicheck'].email == 'svc-uicheck@example.invalid'
           - authelia_service_users_after.users['household-example'].email == 'household-example@example.invalid'
           - authelia_service_users_after.users['household-example'].password is match('^\$argon2')

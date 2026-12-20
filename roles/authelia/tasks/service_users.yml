@@ -19,8 +19,10 @@
   ansible.builtin.assert:
     that:
       - >-
-        (authelia_household_users | default([], true)
-         | map(attribute='groups', default=[]) | flatten
+        (((authelia_household_users | default([], true)
+           | map(attribute='groups', default=[]) | flatten)
+          + ([authelia_household_group | default('household')]
+             if authelia_household_users | default([], true) | length > 0 else []))
          | intersect((authelia_admin_groups | default([], true) | list)
                      + ([authelia_terrakube_admin_group | default('', true)]
                         | reject('equalto', '') | list))
