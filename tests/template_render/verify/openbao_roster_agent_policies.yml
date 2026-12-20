@@ -136,14 +136,34 @@
         - agentgateway-agent-keys
       register: _empty_key_reader_policies
 
-    - name: Assert empty-roster key reader policies have no paths
+    - name: Assert the empty router key reader has no paths
       vars:
-        _empty_hcl: "{{ item.content | b64decode }}"
+        _empty_hcl: >-
+          {{ (_empty_key_reader_policies.results
+              | selectattr('item', 'equalto', 'llm-router-agent-keys')
+              | first).content | b64decode }}
       ansible.builtin.assert:
         that:
           - _empty_hcl | regex_findall('(?m)^path ') | length == 0
         quiet: true
-      loop: "{{ _empty_key_reader_policies.results }}"
+
+    - name: Assert exact grants on the empty gateway reader
+      vars:
+        _empty_gateway_hcl: >-
+          {{ (_empty_key_reader_policies.results
+              | selectattr('item', 'equalto', 'agentgateway-agent-keys')
+              | first).content | b64decode }}
+        _empty_gateway_paths: >-
+          {{ _empty_gateway_hcl | regex_findall('(?m)^path \"([^\"]+)\"') | sort }}
+        _empty_gateway_capabilities: >-
+          {{ _empty_gateway_hcl | regex_findall(
+            '(?ms)^path \"int/[^\"]+\" \\{\\s*capabilities = \\[(.*?)\\]') }}
+      ansible.builtin.assert:
+        that:
+          - _empty_gateway_paths == ['int/data/agentgateway/agent-evals/rw', 'int/metadata/agentgateway/agent-evals/rw']
+          - _empty_gateway_capabilities == ['"read"', '"read", "list"']
+          - "'*' not in _empty_gateway_hcl"
+        quiet: true
 
     - name: Set a fixture roster with one owner and one agent without owned systems
       ansible.builtin.set_fact:
@@ -1048,6 +1068,10 @@
         # Double-quoted so each value stays a list: a folded scalar is a string,
         # and its length is a character count.
         _gateway_reader_paths: "{{ _gateway_reader_hcl | regex_findall('(?m)^path \"([^\"]+)\"') | sort }}"
+        _gateway_reader_int_paths: "{{ _gateway_reader_hcl | regex_findall('(?m)^path \"(int/[^\"]+)\"') | sort }}"
+        _gateway_reader_int_capabilities: >-
+          {{ _gateway_reader_hcl | regex_findall(
+            '(?ms)^path \"int/[^\"]+\" \\{\\s*capabilities = \\[(.*?)\\]') }}
         _expected_gateway_reader_paths: "{{ ((openbao_roster_agent_valid_names | map('regex_replace', '$', '-gw')
                 | map('regex_replace', '^', openbao_kv_mount ~ '/data/apps/') | list)
               + (openbao_roster_agent_valid_names | map('regex_replace', '$', '-gw')
@@ -1055,14 +1079,20 @@
               + (openbao_agent_caller_ids | map('regex_replace', '$', '-gw')
                  | map('regex_replace', '^', openbao_kv_mount ~ '/data/apps/') | list)
               + (openbao_agent_caller_ids | map('regex_replace', '$', '-gw')
-                 | map('regex_replace', '^', openbao_kv_mount ~ '/metadata/apps/') | list)) | sort }}"
+                 | map('regex_replace', '^', openbao_kv_mount ~ '/metadata/apps/') | list)
+              + ['int/data/agentgateway/agent-evals/rw',
+                 'int/metadata/agentgateway/agent-evals/rw']) | sort }}"
         _gateway_reader_capabilities: "{{ _gateway_reader_hcl | regex_findall('(?m)^  capabilities = \\[(.*)\\]$') }}"
       ansible.builtin.assert:
         that:
           - _gateway_reader_paths == _expected_gateway_reader_paths
           - >-
+            _gateway_reader_int_paths
+            == ['int/data/agentgateway/agent-evals/rw', 'int/metadata/agentgateway/agent-evals/rw']
+          - _gateway_reader_int_capabilities == ['"read"', '"read", "list"']
+          - >-
             _gateway_reader_capabilities | length
-            == 2 * (openbao_agent_caller_ids | length + openbao_roster_agent_valid_names | length)
+            == 2 * (openbao_agent_caller_ids | length + openbao_roster_agent_valid_names | length) + 2
           - _gateway_reader_capabilities | reject('in', ['"read"', '"read", "list"']) | list == []
           - "'*' not in _gateway_reader_hcl"
           - openbao_roster_agent_valid_names == ['gateway-reader']
