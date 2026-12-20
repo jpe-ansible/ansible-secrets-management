@@ -237,6 +237,9 @@
                 'Validate household user domains are non-empty FQDNs under the cookie domain'
               - not authelia_outside_domain_config.stat.exists
 
+    - name: Accept a valid household user in the pre-render validation
+      ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+
     - name: Reject a household username containing a quote before rendering
       block:
         - name: Remove the previous config-validation test output

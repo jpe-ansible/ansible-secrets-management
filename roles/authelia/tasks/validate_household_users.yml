@@ -4,10 +4,10 @@
     that:
       - >-
         authelia_household_user.username | default('', true) | string
-        is match('^[a-z0-9][a-z0-9-]*\\Z')
+        is match('^[a-z0-9][a-z0-9-]*\Z')
       - >-
         authelia_household_user.email | default('', true) | string
-        is match('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z')
+        is match('^[^@\s]+@[^@\s]+\.[^@\s]+\Z')
     fail_msg: >-
       Each Authelia household user must have a login-safe username and a valid
       email address.
@@ -28,8 +28,8 @@
         == authelia_household_user.domains | default([]) | length
       - >-
         authelia_household_user.domains | default([])
-        | select('match', '(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+'
-          ~ (authelia_cookie_domain | regex_escape) ~ '\\Z')
+        | select('match', '(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+'
+          ~ (authelia_cookie_domain | regex_escape) ~ '\Z')
         | list | length == authelia_household_user.domains | default([]) | length
     fail_msg: >-
       Each Authelia household user must list at least one valid FQDN beneath
