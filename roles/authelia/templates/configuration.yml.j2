@@ -74,15 +74,22 @@ identity_providers:
     # matches the final one-hour approval link the unlock helper sends.
     lifespans:
       device_code: 1h
-{% if authelia_bao_elevation_enabled %}
-    # OpenBao login approval. Only the device-code clients below use this policy.
-    # Deny by default; the one rule admits the operator, from the approval
-    # networks only. The rule has no fallback, so an empty network list must be
-    # refused before render (see tasks/oidc_client_secrets.yml).
     authorization_policies:
+      deny_household:
+        default_policy: two_factor
+        rules:
+          - policy: deny
+            subject: 'group:{{ authelia_household_group }}'
+{% if authelia_bao_elevation_enabled %}
+      # OpenBao login approval. Only the device-code clients below use this policy.
+      # Deny by default; the rules first deny the household group, then admit
+      # the operator from the approval networks only. The rule has no fallback,
+      # so an empty network list must be refused before render.
       elevate:
         default_policy: deny
         rules:
+          - policy: deny
+            subject: 'group:{{ authelia_household_group }}'
           - policy: two_factor
             subject: '{{ authelia_approve_subject }}'
             networks:
@@ -104,7 +111,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: none
@@ -121,7 +128,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: none
@@ -145,7 +152,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
         access_token_signed_response_alg: none
@@ -164,7 +171,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_phoenix_client_id }}'
@@ -181,7 +188,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       # Semaphore and terrakube-dex (Dex) both read `groups` from the id_token
@@ -202,7 +209,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
         claims_policy: semaphore_claims_policy
@@ -222,7 +229,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
         claims_policy: semaphore_claims_policy
@@ -244,7 +251,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       # LiteLLM reads no groups claim and needs no custom claims policy; its
@@ -263,7 +270,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_youtrack_client_id }}'
@@ -280,7 +287,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_vikunja_client_id }}'
@@ -297,7 +304,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       - client_id: '{{ authelia_oidc_nautobot_client_id }}'
@@ -315,7 +322,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_basic
       # Leantime only: client_secret_post and PKCE S256 per Authelia's Leantime guide, not client_secret_basic.
@@ -334,7 +341,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: client_secret_post
@@ -358,7 +365,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: false
         token_endpoint_auth_method: client_secret_post
 {% if authelia_oidc_openbao_ui_enabled | bool %}
@@ -380,7 +387,7 @@ identity_providers:
           - authorization_code
         response_types:
           - code
-        authorization_policy: two_factor
+        authorization_policy: deny_household
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: client_secret_basic

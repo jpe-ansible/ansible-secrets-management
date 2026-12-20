@@ -252,7 +252,7 @@
           - _litellm_client.client_name == 'LiteLLM'
           - _litellm_client.public == false
           - _litellm_client.redirect_uris == ['https://llm.example.test/sso/callback']
-          - _litellm_client.authorization_policy == 'two_factor'
+          - _litellm_client.authorization_policy == 'deny_household'
           - _litellm_client.token_endpoint_auth_method == 'client_secret_basic'
         fail_msg: >-
           the LiteLLM OIDC client is missing or malformed in the rendered
@@ -289,7 +289,7 @@
           - _immich_client.redirect_uris | length == 3
           - _immich_client.redirect_uris | select('search', '/api/oauth/mobile-redirect$') | list | length == 1
           - _immich_client.scopes == ['openid', 'profile', 'email']
-          - _immich_client.authorization_policy == 'two_factor'
+          - _immich_client.authorization_policy == 'deny_household'
           - _immich_client.token_endpoint_auth_method == 'client_secret_post'
         fail_msg: >-
           the Immich OIDC client is missing or malformed in the rendered
@@ -309,12 +309,32 @@
           - Semaphore's allowlist covers its API paths without exposing /api/auth
           - entries omitting `resource` keep the previous default
 
-    - name: Assert the OpenBao elevation clients and policy are absent while the feature is off
+    - name: Assert standard OIDC clients use the household-aware policy
+      ansible.builtin.assert:
+        that:
+          - item.authorization_policy == 'deny_household'
+          - _oidc.authorization_policies.deny_household.default_policy == 'two_factor'
+          - >-
+            _oidc.authorization_policies.deny_household.rules
+            | selectattr('policy', 'equalto', 'deny')
+            | selectattr('subject', 'equalto', 'group:' ~ authelia_household_group)
+            | list | length == 1
+        fail_msg: >-
+          OIDC client {{ item.client_id }} does not use a policy that denies
+          the household group while retaining two-factor access for others.
+      loop: "{{ _oidc.clients }}"
+      loop_control:
+        label: "{{ item.client_id }}"
+      vars:
+        _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
+
+    - name: Assert the OpenBao elevation clients and custom policy are absent while the feature is off
       ansible.builtin.assert:
         that:
           - not (authelia_bao_elevation_enabled | bool)
           - _clients | selectattr('client_id', 'match', '^bao-elevate-') | list | length == 0
-          - "'authorization_policies' not in _oidc"
+          - "'elevate' not in _oidc.authorization_policies"
+          - "'deny_household' in _oidc.authorization_policies"
         fail_msg: an OpenBao elevation client or policy rendered with authelia_bao_elevation_enabled false
       vars:
         _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
