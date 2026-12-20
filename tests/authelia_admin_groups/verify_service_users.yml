@@ -274,17 +274,18 @@
         authelia_empty_household_rules: >-
           {{ (lookup('file', '/tmp/authelia_access_control_empty_household.yml') | from_yaml).access_control.rules }}
 
-    - name: Assert an empty household list preserves the prior access-control rules
+    - name: Assert an empty household list still denies the household group
       ansible.builtin.assert:
         that:
           - >-
             authelia_empty_household_rules == [
               {'domain': 'api.household-example.test', 'policy': 'bypass', 'resources': ['^/api/']},
+              {'domain': '*.household-example.test', 'subject': 'group:household', 'policy': 'deny'},
               {'domain': '*.household-example.test', 'policy': 'two_factor'}
             ]
           - >-
             authelia_empty_household_rules
             | selectattr('subject', 'defined')
-            | selectattr('subject', 'match', '^(user:|group:household$)')
+            | selectattr('subject', 'match', '^user:')
             | list | length == 0
-        fail_msg: an empty household list changed the existing access-control output.
+        fail_msg: an empty household list must keep only the household deny before the wildcard rule.
