@@ -457,6 +457,18 @@ access_control:
         - "{{ n }}"
 {% endfor %}
 {% endif %}
+{% if authelia_household_users | default([]) | length > 0 %}
+{% for household_user in authelia_household_users %}
+{% for domain in household_user.domains %}
+    - domain: "{{ domain }}"
+      subject: "user:{{ household_user.username }}"
+      policy: two_factor
+{% endfor %}
+{% endfor %}
+    - domain: "*.{{ authelia_cookie_domain }}"
+      subject: "group:{{ authelia_household_group }}"
+      policy: deny
+{% endif %}
     # Every Traefik-fronted UI under the ingress base domain. two_factor is
     # required so Authelia exposes passkey/WebAuthn enrolment at all (it hides
     # it when nothing needs a second factor); a UV passkey satisfies it in one

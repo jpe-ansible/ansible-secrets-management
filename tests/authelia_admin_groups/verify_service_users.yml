@@ -10,12 +10,27 @@
     authelia_group: "{{ lookup('ansible.builtin.pipe', 'id -gn') }}"
     authelia_binary_path: "{{ playbook_dir }}/fake-authelia-hash"
     authelia_service_users_rotate_passwords: false
+    authelia_cookie_domain: household-example.test
+    authelia_household_group: household
     authelia_service_users:
       - username: svc-uicheck
         display_name: UI Check
         email: svc-uicheck@example.invalid
         groups: [uicheck]
         password: test-password-not-a-secret
+    authelia_household_users:
+      - username: household-example
+        display_name: Household Example
+        email: household-example@example.invalid
+        groups: [media]
+        domains:
+          - music.household-example.test
+          - photos.household-example.test
+        password: test-household-password-not-a-secret
+    authelia_api_bypass_domains:
+      - domain: api.household-example.test
+        resource: ^/api/
+    authelia_wall_kiosk_networks: []
   handlers:
     - name: Restart authelia
       ansible.builtin.debug:
@@ -31,6 +46,10 @@
               email: operator@example.invalid
               groups:
                 - admins
+              webauthn:
+                credentials:
+                  - id: example-credential
+                    name: example-passkey
         dest: "{{ authelia_users_file }}"
         mode: "0640"
 
@@ -46,8 +65,13 @@
         that:
           - authelia_service_users_after.users.operator.password == '$argon2id$v=19$m=65536,t=3,p=4$aHVtYW4$aHVtYW4'
           - authelia_service_users_after.users.operator.groups == ['admins']
+          - authelia_service_users_after.users.operator.webauthn.credentials[0].id == 'example-credential'
+          - authelia_service_users_after.users.operator.webauthn.credentials[0].name == 'example-passkey'
           - authelia_service_users_after.users['svc-uicheck'].groups == ['uicheck']
+          - authelia_service_users_after.users['household-example'].groups | sort == ['household', 'media']
           - authelia_service_users_after.users['svc-uicheck'].email == 'svc-uicheck@example.invalid'
+          - authelia_service_users_after.users['household-example'].email == 'household-example@example.invalid'
+          - authelia_service_users_after.users['household-example'].password is match('^\$argon2')
           - authelia_service_users_after.users['svc-uicheck'].password is match('^\$argon2')
         fail_msg: service-user reconciliation changed a human record or omitted the uicheck user.
 
@@ -94,3 +118,137 @@
             (lookup('file', authelia_users_file) | from_yaml).users.operator.password
             == '$argon2id$v=19$m=65536,t=3,p=4$aHVtYW4$aHVtYW4'
         fail_msg: a service-user password without a leading '$' was not repaired.
+
+    - name: Reject household users with no domains
+      block:
+        - name: Reconcile household record without domains
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          vars:
+            authelia_household_users:
+              - username: missing-domain
+                display_name: Missing Domain
+                email: missing-domain@example.invalid
+                groups: []
+                domains: []
+                password: test-household-password-not-a-secret
+        - name: Fail if an empty domain list was accepted
+          ansible.builtin.fail:
+            msg: household user without domains was accepted.
+      rescue:
+        - name: Assert the empty domain list failed validation
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household user domains are non-empty FQDNs under the cookie domain'
+
+    - name: Reject household domains outside the cookie domain
+      block:
+        - name: Reconcile household record outside the cookie domain
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          vars:
+            authelia_household_users:
+              - username: outside-domain
+                display_name: Outside Domain
+                email: outside-domain@example.invalid
+                groups: []
+                domains: [other.example.test]
+                password: test-household-password-not-a-secret
+        - name: Fail if an outside domain was accepted
+          ansible.builtin.fail:
+            msg: household user outside cookie domain was accepted.
+      rescue:
+        - name: Assert the outside domain failed validation
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household user domains are non-empty FQDNs under the cookie domain'
+
+    - name: Extract the access-control template for local render assertions
+      ansible.builtin.set_fact:
+        authelia_access_control_template: >-
+          {{ 'access_control:' ~ (
+               lookup('file', playbook_dir ~ '/../../roles/authelia/templates/configuration.yml.j2')
+               .split('access_control:')[-1].split('session:')[0]
+             ) }}
+
+    - name: Write the access-control template fixture
+      ansible.builtin.copy:
+        content: "{{ authelia_access_control_template }}"
+        dest: /tmp/authelia_access_control_under_test.yml.j2
+        mode: "0600"
+
+    - name: Render access control for household users
+      ansible.builtin.template:
+        src: /tmp/authelia_access_control_under_test.yml.j2
+        dest: /tmp/authelia_access_control_with_household.yml
+        mode: "0600"
+
+    - name: Read the rendered household access-control rules
+      ansible.builtin.set_fact:
+        authelia_household_access_rules: >-
+          {{ (lookup('file', '/tmp/authelia_access_control_with_household.yml') | from_yaml).access_control.rules }}
+
+    - name: Assert household access rules are ordered before the wildcard gate
+      ansible.builtin.assert:
+        that:
+          - >-
+            authelia_household_access_rules | map(attribute='domain') | list
+            == [
+              'api.household-example.test',
+              'music.household-example.test',
+              'photos.household-example.test',
+              '*.household-example.test',
+              '*.household-example.test'
+            ]
+          - authelia_household_access_rules[0].policy == 'bypass'
+          - authelia_household_access_rules[1].subject == 'user:household-example'
+          - authelia_household_access_rules[1].policy == 'two_factor'
+          - authelia_household_access_rules[2].subject == 'user:household-example'
+          - authelia_household_access_rules[2].policy == 'two_factor'
+          - authelia_household_access_rules[3].subject == 'group:household'
+          - authelia_household_access_rules[3].policy == 'deny'
+          - authelia_household_access_rules[4].policy == 'two_factor'
+        fail_msg: household access rules were not rendered before the wildcard two_factor rule.
+
+    - name: Render access control for the empty household list
+      ansible.builtin.template:
+        src: /tmp/authelia_access_control_under_test.yml.j2
+        dest: /tmp/authelia_access_control_empty_household.yml
+        mode: "0600"
+      vars:
+        authelia_household_users: []
+
+    - name: Assert an empty household list preserves the prior access-control bytes
+      ansible.builtin.assert:
+        that:
+          - >-
+            (lookup('file', '/tmp/authelia_access_control_empty_household.yml') | trim)
+            == (authelia_access_control_empty_expected | trim)
+          - >-
+            (lookup('file', '/tmp/authelia_access_control_empty_household.yml') | from_yaml).access_control.rules
+            == [
+              {'domain': 'api.household-example.test', 'policy': 'bypass', 'resources': ['^/api/']},
+              {'domain': '*.household-example.test', 'policy': 'two_factor'}
+            ]
+        fail_msg: an empty household list changed the existing access-control output.
+      vars:
+        authelia_access_control_empty_expected: |
+          access_control:
+            default_policy: deny
+            rules:
+              # api.household-example.test authenticates this path prefix itself (per-request
+              # token); the portal cannot satisfy a non-browser client. UI paths stay
+              # gated below. The prefix is per-entry: an app that serves its browser auth
+              # routes under /api must narrow it so the bypass does not expose them.
+              - domain: "api.household-example.test"
+                policy: bypass
+                resources:
+                  - "^/api/"
+              # Every Traefik-fronted UI under the ingress base domain. two_factor is
+              # required so Authelia exposes passkey/WebAuthn enrolment at all (it hides
+              # it when nothing needs a second factor); a UV passkey satisfies it in one
+              # Touch ID gesture via webauthn.experimental_enable_passkey_uv_two_factors.
+              - domain: "*.household-example.test"
+                policy: two_factor

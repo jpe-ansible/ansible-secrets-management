@@ -299,9 +299,9 @@
 - name: Reconcile the operator's group membership
   ansible.builtin.include_tasks: admin_groups.yml
 
-- name: Reconcile declarative service users
+- name: Reconcile declarative service and household users
   ansible.builtin.include_tasks: service_users.yml
-  when: authelia_service_users | length > 0
+  when: (authelia_service_users | length > 0) or (authelia_household_users | length > 0)
 
 - name: Install the authelia systemd unit
   ansible.builtin.template:
