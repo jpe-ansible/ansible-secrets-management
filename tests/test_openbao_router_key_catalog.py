@@ -259,7 +259,15 @@ def test_youtrack_clerk_seed_uses_int_leaf_without_moving_other_hermes_apps():
             _render(PATH_DEFAULTS_DATA["openbao_seed_app_path"], variables),
         )
 
-    assert zone_mounts == {"hermes-youtrack-clerk": "int", "llm-router-homeassistant": "int"}
+    assert zone_mounts == {
+        "hermes-youtrack-clerk": "int",
+        "hermes-youtrack-clerk-eval-medium": "int",
+        "llm-router-homeassistant": "int",
+    }
+    assert target("hermes-youtrack-clerk-eval-medium") == (
+        "int",
+        "llm-router/youtrack-clerk-eval-medium/rw",
+    )
     assert target("llm-router-homeassistant") == ("int", "llm-router/homeassistant/ro")
     assert target("hermes-youtrack-clerk") == (
         "int",

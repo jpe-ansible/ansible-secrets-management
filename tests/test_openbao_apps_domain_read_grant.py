@@ -182,9 +182,14 @@ def test_every_apps_domain_path_is_granted_to_the_apps_reader():
     )
 
 
-def test_hermes_youtrack_clerk_reads_only_its_exact_int_leaf():
-    app = "hermes-youtrack-clerk"
-    leaf = "llm-router/youtrack-clerk/rw"
+@pytest.mark.parametrize(
+    ("app", "leaf"),
+    [
+        ("hermes-youtrack-clerk", "llm-router/youtrack-clerk/rw"),
+        ("hermes-youtrack-clerk-eval-medium", "llm-router/youtrack-clerk-eval-medium/rw"),
+    ],
+)
+def test_hermes_youtrack_clerk_reads_only_its_exact_int_leaf(app, leaf):
     app_paths = [
         path
         for path in _domain("apps")["paths"]
