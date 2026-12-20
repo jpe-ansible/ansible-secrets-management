@@ -135,9 +135,11 @@
       ansible.builtin.assert:
         that:
           - _hermes_policy.default_policy == 'deny'
-          - _hermes_policy.rules | length == 1
-          - _hermes_policy.rules[0].policy == 'two_factor'
-          - _hermes_policy.rules[0].subject == 'group:' ~ authelia_operator_group
+          - _hermes_policy.rules | length == 2
+          - _hermes_policy.rules[0].policy == 'deny'
+          - _hermes_policy.rules[0].subject == 'group:' ~ authelia_household_group
+          - _hermes_policy.rules[1].policy == 'two_factor'
+          - _hermes_policy.rules[1].subject == 'group:' ~ authelia_operator_group
         fail_msg: >-
           Hermes callbacks must be preserved and the operator group must be the
           only subject allowed through the default-deny Hermes policy.

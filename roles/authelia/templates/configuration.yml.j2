@@ -116,11 +116,11 @@ identity_providers:
       hermes_operator_only:
         default_policy: deny
         rules:
+          - policy: deny
+            subject: 'group:{{ authelia_household_group }}'
 {% if authelia_operator_group | default('', true) | trim | length > 0 %}
           - policy: two_factor
             subject: 'group:{{ authelia_operator_group | trim }}'
-{% else %}
-          []
 {% endif %}
 {% for client_id, client_redirect_uris in oidc_household_clients %}
 {% if client_redirect_uris is string %}
