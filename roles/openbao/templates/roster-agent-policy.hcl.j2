@@ -29,3 +29,7 @@ path "{{ openbao_kv_mount }}/metadata/ai/mcp/{{ slug }}" {
   capabilities = ["read", "list"]
 }
 {% endfor %}
+
+{% set _zone_leaf_paths = openbao_ai_agents[item.agent].get('secret_paths', []) | default([], true) %}
+{% set _zone_leaf_paths_error_prefix = 'roster-agent-policy: ' ~ item.agent ~ ' secret_paths' %}
+{% include '_zone-leaf-paths.hcl.j2' %}
