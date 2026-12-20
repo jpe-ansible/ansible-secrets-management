@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.206.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.206.0...v0.206.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **ci:** focus Molecule selection for Python contract tests ([#1237](https://github.com/jpe-ansible/ansible-secrets-management/issues/1237)) ([a8a6596](https://github.com/jpe-ansible/ansible-secrets-management/commit/a8a6596e2966262bc45e3b41a3364348fb492021))
+
 ## [0.206.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.205.0...v0.206.0) (2026-12-20)
 
 
