@@ -1,4 +1,4 @@
-"""The claude-code-router-key policy grants read on exactly the Claude Code leaf."""
+"""The claude-code-router-key policy grants read on its exact router-key leaves."""
 
 import subprocess
 from pathlib import Path
