@@ -201,6 +201,9 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
     for path, capabilities in expected.items():
         assert _capabilities(stanzas[path]) == capabilities
         assert "*" not in path and "+" not in path
+    assert _capabilities(stanzas["int/data/llm-router/youtrack-clerk-eval-medium/rw"]) == _capabilities(
+        stanzas["int/data/llm-router/youtrack-clerk/rw"]
+    )
     # every youtrack path the reconcile policy grants
     expected_paths = {
         "agent-tier/data/youtrack-write",
@@ -215,6 +218,7 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
         "auth/approle/role/app-agent-youtrack-eval-write/policies",
         "auth/approle/role/app-agent-youtrack-eval-write/role-id",
         "int/data/llm-router/youtrack-clerk/rw",
+        "int/data/llm-router/youtrack-clerk-eval-medium/rw",
         "int/data/youtrack/youtrack-clerk/rw",
         "int/metadata/youtrack/youtrack-clerk/rw",
         "int/data/youtrack/youtrack-eval/rw",
