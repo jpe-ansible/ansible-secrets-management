@@ -15,6 +15,7 @@ import json
 
 import pytest
 import yaml
+from ansible.errors import AnsibleError
 
 from openbao_reconcile_bounds_helpers import (
     DEFAULTS,
@@ -24,6 +25,7 @@ from openbao_reconcile_bounds_helpers import (
     _render_value,
     _stanzas,
 )
+
 from _agent_app_logins import agent_tier_values
 
 GOLDEN = json.loads(
@@ -238,3 +240,115 @@ def test_a_new_roster_entry_drives_the_derived_identity_facts():
     )
     classes = _render_value(values, "{{ openbao_approle_class_map }}")
     assert classes["jarvis"] == "trusted-agent-read"
+
+
+def test_roster_policy_renders_exact_secret_path_data_stanza():
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    agent = "example-agent"
+    secret_path = {
+        "zone": "ext-saas",
+        "service": "notion",
+        "instance": "example",
+        "access": "ro",
+    }
+    rendered = _render(
+        TEMPLATES / "roster-agent-policy.hcl.j2",
+        dict(
+            values,
+            openbao_ai_agents={agent: {"secret_paths": [secret_path]}},
+            item={"agent": agent},
+        ),
+    )
+
+    stanzas = dict(_stanzas(rendered))
+    assert stanzas["ext-saas/data/notion/example/ro"].strip() == 'capabilities = ["read"]'
+    assert "ext-saas/metadata/notion/example/ro" not in stanzas
+
+
+def test_roster_policy_without_secret_paths_keeps_its_existing_grants():
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    agent = "example-agent"
+    rendered = _render(
+        TEMPLATES / "roster-agent-policy.hcl.j2",
+        dict(values, openbao_ai_agents={agent: {}}, item={"agent": agent}),
+    )
+
+    assert [path for path, _body in _stanzas(rendered)] == [
+        "secret/data/ai/example-agent",
+        "secret/metadata/ai/example-agent",
+        "secret/data/apps/example-agent",
+        "secret/metadata/apps/example-agent",
+        "secret/data/apps/example-agent-gw",
+        "secret/metadata/apps/example-agent-gw",
+    ]
+
+
+def test_roster_secret_path_render_accepts_valid_leaf():
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    agent = "example-agent"
+    rendered = _render(
+        TEMPLATES / "roster-agent-policy.hcl.j2",
+        dict(
+            values,
+            openbao_ai_agents={
+                agent: {
+                    "secret_paths": [
+                        {
+                            "zone": "ext-saas",
+                            "service": "notion",
+                            "instance": "example",
+                            "access": "ro",
+                        }
+                    ]
+                }
+            },
+            item={"agent": agent},
+        ),
+    )
+
+    assert "ext-saas/data/notion/example/ro" in dict(_stanzas(rendered))
+
+
+@pytest.mark.parametrize(
+    ("secret_path", "reason"),
+    [
+        (
+            {"zone": "admin", "service": "notion", "instance": "example", "access": "ro"},
+            "mount must be a declared non-admin zone mount",
+        ),
+        (
+            {"zone": "unknown-zone", "service": "notion", "instance": "example", "access": "ro"},
+            "mount must be a declared non-admin zone mount",
+        ),
+        (
+            {"zone": "ext-saas", "service": "../admin", "instance": "example", "access": "ro"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"zone": "ext-saas", "service": "notion", "instance": "ex/ample", "access": "ro"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        (
+            {"zone": "ext-saas", "service": "notion", "instance": "example", "access": "admin"},
+            "path must be <service>/<instance>/<access>",
+        ),
+        ("not-a-mapping", "entry must be a mapping"),
+    ],
+    ids=["admin-zone", "undeclared-zone", "invalid-service", "invalid-instance", "invalid-access", "non-mapping"],
+)
+def test_roster_secret_path_render_rejects_invalid_leaf(secret_path, reason):
+    values = _roster_values(SCENARIO_CIDRS["no_cidrs"])
+    agent = "example-agent"
+
+    with pytest.raises(AnsibleError) as error:
+        _render(
+            TEMPLATES / "roster-agent-policy.hcl.j2",
+            dict(
+                values,
+                openbao_ai_agents={agent: {"secret_paths": [secret_path]}},
+                item={"agent": agent},
+            ),
+        )
+
+    assert f"roster-agent-policy: {agent} secret_paths" in str(error.value)
+    assert reason in str(error.value)
