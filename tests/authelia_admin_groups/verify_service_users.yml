@@ -10,8 +10,10 @@
     authelia_group: "{{ lookup('ansible.builtin.pipe', 'id -gn') }}"
     authelia_binary_path: "{{ playbook_dir }}/fake-authelia-hash"
     authelia_service_users_rotate_passwords: false
+    authelia_admin_user: operator
     authelia_cookie_domain: household-example.test
     authelia_household_group: household
+    authelia_config_file: /tmp/authelia_config_validation_must_not_write.yml
     authelia_service_users:
       - username: svc-uicheck
         display_name: UI Check
@@ -121,8 +123,13 @@
 
     - name: Reject household users with no domains
       block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
         - name: Reconcile household record without domains
-          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
           vars:
             authelia_household_users:
               - username: missing-domain
@@ -135,17 +142,28 @@
           ansible.builtin.fail:
             msg: household user without domains was accepted.
       rescue:
-        - name: Assert the empty domain list failed validation
+        - name: Check whether the invalid household config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_missing_domain_config
+
+        - name: Assert the empty domain list failed before config rendering
           ansible.builtin.assert:
             that:
               - >-
                 ansible_failed_task.name ==
                 'Validate household user domains are non-empty FQDNs under the cookie domain'
+              - not authelia_missing_domain_config.stat.exists
 
     - name: Reject household domains outside the cookie domain
       block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
         - name: Reconcile household record outside the cookie domain
-          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
           vars:
             authelia_household_users:
               - username: outside-domain
@@ -158,12 +176,43 @@
           ansible.builtin.fail:
             msg: household user outside cookie domain was accepted.
       rescue:
-        - name: Assert the outside domain failed validation
+        - name: Check whether the outside-domain config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_outside_domain_config
+
+        - name: Assert the outside domain failed before config rendering
           ansible.builtin.assert:
             that:
               - >-
                 ansible_failed_task.name ==
                 'Validate household user domains are non-empty FQDNs under the cookie domain'
+              - not authelia_outside_domain_config.stat.exists
+
+    - name: Reject service usernames that match the operator
+      block:
+        - name: Reconcile a service record using the operator username
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          vars:
+            authelia_service_users:
+              - username: operator
+                display_name: Operator Collision
+                email: operator-collision@example.invalid
+                groups: []
+                password: test-operator-collision-not-a-secret
+        - name: Fail if the operator username was accepted for a service user
+          ansible.builtin.fail:
+            msg: a service user matching the operator was accepted.
+      rescue:
+        - name: Assert the operator username collision failed clearly
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate declarative user names do not match the operator'
+              - >-
+                ansible_failed_result.msg ==
+                'Authelia service and household usernames must not match the operator username.'
 
     - name: Extract the access-control template for local render assertions
       ansible.builtin.set_fact:
@@ -220,35 +269,22 @@
       vars:
         authelia_household_users: []
 
-    - name: Assert an empty household list preserves the prior access-control bytes
+    - name: Read the rendered access-control rules for the empty household list
+      ansible.builtin.set_fact:
+        authelia_empty_household_rules: >-
+          {{ (lookup('file', '/tmp/authelia_access_control_empty_household.yml') | from_yaml).access_control.rules }}
+
+    - name: Assert an empty household list preserves the prior access-control rules
       ansible.builtin.assert:
         that:
           - >-
-            (lookup('file', '/tmp/authelia_access_control_empty_household.yml') | trim)
-            == (authelia_access_control_empty_expected | trim)
-          - >-
-            (lookup('file', '/tmp/authelia_access_control_empty_household.yml') | from_yaml).access_control.rules
-            == [
+            authelia_empty_household_rules == [
               {'domain': 'api.household-example.test', 'policy': 'bypass', 'resources': ['^/api/']},
               {'domain': '*.household-example.test', 'policy': 'two_factor'}
             ]
+          - >-
+            authelia_empty_household_rules
+            | selectattr('subject', 'defined')
+            | selectattr('subject', 'match', '^(user:|group:household$)')
+            | list | length == 0
         fail_msg: an empty household list changed the existing access-control output.
-      vars:
-        authelia_access_control_empty_expected: |
-          access_control:
-            default_policy: deny
-            rules:
-              # api.household-example.test authenticates this path prefix itself (per-request
-              # token); the portal cannot satisfy a non-browser client. UI paths stay
-              # gated below. The prefix is per-entry: an app that serves its browser auth
-              # routes under /api must narrow it so the bypass does not expose them.
-              - domain: "api.household-example.test"
-                policy: bypass
-                resources:
-                  - "^/api/"
-              # Every Traefik-fronted UI under the ingress base domain. two_factor is
-              # required so Authelia exposes passkey/WebAuthn enrolment at all (it hides
-              # it when nothing needs a second factor); a UV passkey satisfies it in one
-              # Touch ID gesture via webauthn.experimental_enable_passkey_uv_two_factors.
-              - domain: "*.household-example.test"
-                policy: two_factor

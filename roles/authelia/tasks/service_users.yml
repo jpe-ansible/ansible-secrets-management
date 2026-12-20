@@ -10,29 +10,6 @@
     authelia_service_user_document: "{{ authelia_service_users_raw.content | b64decode | from_yaml }}"
   no_log: true
 
-- name: Validate household user domains are non-empty FQDNs under the cookie domain
-  ansible.builtin.assert:
-    that:
-      - authelia_household_user.domains | default([]) | type_debug == 'list'
-      - authelia_household_user.domains | default([]) | length > 0
-      - >-
-        authelia_household_user.domains | default([]) | select('string') | list | length
-        == authelia_household_user.domains | default([]) | length
-      - >-
-        authelia_household_user.domains | default([])
-        | select('match', '(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+'
-          ~ (authelia_cookie_domain | regex_escape) ~ '$')
-        | list | length == authelia_household_user.domains | default([]) | length
-    fail_msg: >-
-      Each Authelia household user must list at least one valid FQDN beneath
-      authelia_cookie_domain.
-    quiet: true
-  loop: "{{ authelia_household_users | default([]) }}"
-  loop_control:
-    loop_var: authelia_household_user
-    label: household user
-  no_log: true
-
 - name: Start reconciliation with the declared service users
   ansible.builtin.set_fact:
     authelia_service_users_to_reconcile: "{{ authelia_service_users }}"
@@ -51,6 +28,15 @@
   loop_control:
     label: household user
   no_log: true
+
+- name: Validate declarative user names do not match the operator
+  ansible.builtin.assert:
+    that:
+      - >-
+        authelia_service_users_to_reconcile | map(attribute='username')
+        | select('equalto', authelia_admin_user) | list | length == 0
+    fail_msg: Authelia service and household usernames must not match the operator username.
+    quiet: true
 
 - name: Validate declarative service-user identities
   ansible.builtin.assert:

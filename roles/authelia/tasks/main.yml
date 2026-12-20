@@ -236,15 +236,8 @@
 - name: Resolve the wall kiosk client networks
   ansible.builtin.import_tasks: wall_kiosk.yml
 
-- name: Render Authelia config
-  ansible.builtin.template:
-    src: configuration.yml.j2
-    dest: "{{ authelia_config_file }}"
-    owner: root
-    group: "{{ authelia_group }}"
-    mode: "0640"
-  no_log: true
-  notify: Restart authelia
+- name: Validate household domains and render Authelia config
+  ansible.builtin.import_tasks: render_config.yml
 
 # --- Users file: seed once, never overwrite ----------------------------------
 # The live users.yml is bootstrap-only state: the portal appends WebAuthn
