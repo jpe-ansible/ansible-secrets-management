@@ -292,6 +292,7 @@ openbao_github_write_permission_profiles:
     checks: write
     metadata: read
     pull_requests: write
+    statuses: write
   openhands-workflows:
     contents: write
     metadata: read

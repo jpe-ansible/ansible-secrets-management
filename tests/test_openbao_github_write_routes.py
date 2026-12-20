@@ -456,7 +456,9 @@ def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(
     defaults, _approles, _policies = write_route_defaults
     output = _write_route_values(write_route_defaults)
     route = next(item for item in output["routes"] if item["prefix"] == "gate-review")
-    permissions = {"checks": "write", "metadata": "read", "pull_requests": "write"}
+    permissions = {
+        "checks": "write", "metadata": "read", "pull_requests": "write", "statuses": "write",
+    }
     assert route["permissions"] == permissions
     assert route["token_ttl"] == route["token_max_ttl"] == "15m"
     gate_set = {
@@ -517,7 +519,7 @@ def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(
         assert approved == permissions
         expression = assertion["ansible.builtin.assert"]["that"][1]
         route_variable = "item" if filename == "05-github-permission-sets.yml" else "openbao_github_write_route"
-        for permission in ("contents", "actions", "administration", "statuses"):
+        for permission in ("contents", "actions", "administration"):
             context = {
                 **assertion["vars"],
                 route_variable: {**route, "permissions": {**permissions, permission: "write"}},
