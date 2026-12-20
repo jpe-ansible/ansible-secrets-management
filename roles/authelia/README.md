@@ -71,6 +71,16 @@ converges use Doppler-wrapped Ansible invocations, which provide the runtime
 environment to those lookups. ansible-proxmox-apps sets both flags in its
 `inventory/group_vars/openbao_group.yml` and `authelia_group.yml`.
 
+## Household users
+
+`authelia_household_users` declares non-admin household accounts and the app
+FQDNs each account may reach through SSO. Each record uses the service-user
+fields plus a `domains` list; the role adds the `authelia_household_group` to
+each account and denies that group access to other SSO-gated apps. Supply the
+account values and domain lists from private config; they do not belong in this
+public repository. On first access, each person signs in once with their
+password and registers a passkey for later sign-ins.
+
 ## Secrets — OpenBao is authoritative, the guest holds copies
 
 - **JWT / session / storage-encryption secrets and the OIDC signing key**: stored

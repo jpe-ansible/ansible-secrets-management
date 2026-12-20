@@ -157,7 +157,7 @@
           - _openbao_ui.scopes == ['openid', 'profile', 'groups', 'email']
           - _openbao_ui.grant_types == ['authorization_code']
           - _openbao_ui.response_types == ['code']
-          - _openbao_ui.authorization_policy == 'two_factor'
+          - _openbao_ui.authorization_policy == 'deny_household'
           - _openbao_ui.require_pkce == true
           - _openbao_ui.pkce_challenge_method == 'S256'
           - _openbao_ui.token_endpoint_auth_method == 'client_secret_basic'
@@ -173,19 +173,38 @@
     - name: Assert the elevate policy admits only the operator, from the approval networks
       ansible.builtin.assert:
         that:
-          # Deny by default. One rule, which must name the operator and the
-          # approval networks together: a subject with no network criterion would
-          # approve from any address.
+          # Deny by default. The household deny is first, then the operator
+          # admission is scoped to the approval networks.
           - _elevate.default_policy == 'deny'
-          - _elevate.rules | length == 1
-          - _elevate.rules[0].policy == 'two_factor'
-          - _elevate.rules[0].subject == authelia_approve_subject
-          - _elevate.rules[0].networks == ['192.0.2.0/24']
+          - _elevate.rules | length == 2
+          - _elevate.rules[0].policy == 'deny'
+          - _elevate.rules[0].subject == 'group:' ~ authelia_household_group
+          - _elevate.rules[1].policy == 'two_factor'
+          - _elevate.rules[1].subject == authelia_approve_subject
+          - _elevate.rules[1].networks == ['192.0.2.0/24']
         fail_msg: >-
-          the elevate authorization policy is not deny-by-default with one
-          operator rule scoped to the approval networks (got {{ _elevate | default('ABSENT') }})
+          the elevate authorization policy is not deny-by-default with a
+          household deny and an operator rule scoped to the approval networks
+          (got {{ _elevate | default('ABSENT') }})
       vars:
         _elevate: "{{ _authelia_config['identity_providers']['oidc']['authorization_policies']['elevate'] }}"
+
+    - name: Assert every OIDC client policy denies the household group
+      ansible.builtin.assert:
+        that:
+          - item.authorization_policy in _oidc.authorization_policies
+          - >-
+            _oidc.authorization_policies[item.authorization_policy].rules
+            | selectattr('policy', 'equalto', 'deny')
+            | selectattr('subject', 'equalto', 'group:' ~ authelia_household_group)
+            | list | length == 1
+        fail_msg: >-
+          OIDC client {{ item.client_id }} uses a policy without a household-group deny.
+      loop: "{{ _oidc.clients }}"
+      loop_control:
+        label: "{{ item.client_id }}"
+      vars:
+        _oidc: "{{ _authelia_config.identity_providers.oidc }}"
 
     - name: Assert the device-code lifespan is one hour
       ansible.builtin.assert:
@@ -200,5 +219,6 @@
         msg: |
           Authelia elevation assertions passed:
           - all three OpenBao elevation clients are device-code only
-          - the elevate policy is deny-by-default with one operator rule scoped to the approval networks
+          - the elevate policy denies by default and blocks the household group
+            while scoping its operator rule to the approval networks
           - the device-code lifespan is one hour

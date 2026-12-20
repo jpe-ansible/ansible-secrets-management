@@ -17,7 +17,6 @@
     authelia_oidc_hmac_secret: x
     authelia_oidc_jwks_key: x
     authelia_oidc_hermes_client_id: x
-    authelia_oidc_hermes_redirect_uri: "https://x.example.test/cb"
     # Supplied by inventory/group_vars/all.yml at run time; the kiosk bypass
     # domains derive from it.
     wall_kiosk_route_names: [wall, glance]
@@ -252,7 +251,7 @@
           - _litellm_client.client_name == 'LiteLLM'
           - _litellm_client.public == false
           - _litellm_client.redirect_uris == ['https://llm.example.test/sso/callback']
-          - _litellm_client.authorization_policy == 'two_factor'
+          - _litellm_client.authorization_policy == 'deny_household'
           - _litellm_client.token_endpoint_auth_method == 'client_secret_basic'
         fail_msg: >-
           the LiteLLM OIDC client is missing or malformed in the rendered
@@ -289,7 +288,7 @@
           - _immich_client.redirect_uris | length == 3
           - _immich_client.redirect_uris | select('search', '/api/oauth/mobile-redirect$') | list | length == 1
           - _immich_client.scopes == ['openid', 'profile', 'email']
-          - _immich_client.authorization_policy == 'two_factor'
+          - _immich_client.authorization_policy == 'deny_household'
           - _immich_client.token_endpoint_auth_method == 'client_secret_post'
         fail_msg: >-
           the Immich OIDC client is missing or malformed in the rendered
@@ -300,6 +299,73 @@
              ['identity_providers']['oidc']['clients']
              | selectattr('client_id', 'eq', 'immich') | first }}
 
+    # set_fact outranks the include_vars-loaded role defaults; task vars do not.
+    - name: Point one OIDC client at one household user's domain
+      ansible.builtin.set_fact:
+        authelia_oidc_hermes_redirect_uri: "https://music.{{ authelia_cookie_domain }}/cb"
+        authelia_household_users:
+          - username: household-example
+            email: household-example@example.invalid
+            domains: ["music.{{ authelia_cookie_domain }}"]
+          - username: household-other
+            email: household-other@example.invalid
+            domains: ["video.{{ authelia_cookie_domain }}"]
+
+    - name: Render the config with a household OIDC redirect host
+      ansible.builtin.template:
+        src: "../../../roles/authelia/templates/configuration.yml.j2"
+        dest: "{{ render_tmp }}/authelia-configuration-household-oidc.yml"
+        mode: "0600"
+
+    - name: Read back the household OIDC render
+      ansible.builtin.slurp:
+        src: "{{ render_tmp }}/authelia-configuration-household-oidc.yml"
+      register: _authelia_household_oidc_raw
+
+    - name: Assert OIDC policies allow only household users whose domains match
+      ansible.builtin.assert:
+        that:
+          - _hermes_client.authorization_policy == 'household_hermes_dashboard'
+          - _donna_client.authorization_policy == 'deny_household'
+          - _hermes_policy.default_policy == 'two_factor'
+          - _hermes_policy.rules | length == 2
+          - _hermes_policy.rules[0].policy == 'two_factor'
+          - _hermes_policy.rules[0].subject == 'user:household-example'
+          - _hermes_policy.rules[1].policy == 'deny'
+          - _hermes_policy.rules[1].subject == 'group:' ~ authelia_household_group
+          - >-
+            _hermes_policy.rules
+            | selectattr('subject', 'equalto', 'user:household-other')
+            | list | length == 0
+        fail_msg: >-
+          the household OIDC policy must allow only matching household users
+          before denying the rest of the household group.
+      vars:
+        _oidc: >-
+          {{ (_authelia_household_oidc_raw.content | b64decode | from_yaml)
+             .identity_providers.oidc }}
+        _oidc_clients: "{{ _oidc.clients }}"
+        _hermes_client: "{{ _oidc_clients | selectattr('client_id', 'eq', authelia_oidc_hermes_client_id) | first }}"
+        _donna_client: "{{ _oidc_clients | selectattr('client_id', 'eq', authelia_oidc_donna_client_id) | first }}"
+        _hermes_policy: "{{ _oidc.authorization_policies[_hermes_client.authorization_policy] }}"
+
+    - name: Assert every household OIDC client references a rendered or built-in policy
+      ansible.builtin.assert:
+        that:
+          - >-
+            item.authorization_policy in _household_oidc.authorization_policies
+            or item.authorization_policy in ['two_factor', 'one_factor']
+        fail_msg: >-
+          OIDC client {{ item.client_id }} references an authorization policy
+          that was not rendered: {{ item.authorization_policy }}
+      loop: "{{ _household_oidc.clients }}"
+      loop_control:
+        label: "{{ item.client_id }}"
+      vars:
+        _household_oidc: >-
+          {{ (_authelia_household_oidc_raw.content | b64decode | from_yaml)
+             .identity_providers.oidc }}
+
     - name: Authelia access-control verification PASSED
       ansible.builtin.debug:
         msg: |
@@ -309,12 +375,32 @@
           - Semaphore's allowlist covers its API paths without exposing /api/auth
           - entries omitting `resource` keep the previous default
 
-    - name: Assert the OpenBao elevation clients and policy are absent while the feature is off
+    - name: Assert standard OIDC clients use the household-aware policy
+      ansible.builtin.assert:
+        that:
+          - item.authorization_policy in ['two_factor', 'deny_household']
+          - _oidc.authorization_policies.deny_household.default_policy == 'two_factor'
+          - >-
+            _oidc.authorization_policies.deny_household.rules
+            | selectattr('policy', 'equalto', 'deny')
+            | selectattr('subject', 'equalto', 'group:' ~ authelia_household_group)
+            | list | length == 1
+        fail_msg: >-
+          OIDC client {{ item.client_id }} does not use a supported household-aware policy,
+          or the deny_household fallback does not block the household group.
+      loop: "{{ _oidc.clients }}"
+      loop_control:
+        label: "{{ item.client_id }}"
+      vars:
+        _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
+
+    - name: Assert the OpenBao elevation clients and custom policy are absent while the feature is off
       ansible.builtin.assert:
         that:
           - not (authelia_bao_elevation_enabled | bool)
           - _clients | selectattr('client_id', 'match', '^bao-elevate-') | list | length == 0
-          - "'authorization_policies' not in _oidc"
+          - "'elevate' not in _oidc.authorization_policies"
+          - "'deny_household' in _oidc.authorization_policies"
         fail_msg: an OpenBao elevation client or policy rendered with authelia_bao_elevation_enabled false
       vars:
         _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"

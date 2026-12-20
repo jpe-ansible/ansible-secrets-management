@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.204.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.203.0...v0.204.0) (2026-12-20)
+
+
+### Features
+
+* **authelia:** add household users limited to named domains ([#1222](https://github.com/jpe-ansible/ansible-secrets-management/issues/1222)) ([4b6b47e](https://github.com/jpe-ansible/ansible-secrets-management/commit/4b6b47e56213458790de49226f352f7709fb765d))
+
+
+### Bug Fixes
+
+* **openbao:** let the gateway key reader read the agent-evals int leaf ([#1227](https://github.com/jpe-ansible/ansible-secrets-management/issues/1227)) ([af2c72c](https://github.com/jpe-ansible/ansible-secrets-management/commit/af2c72cf38789efdc4f094ca8dcad1ad5f6e0964))
+
 ## [0.203.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.202.0...v0.203.0) (2026-12-20)
 
 

@@ -27,3 +27,12 @@ path "{{ openbao_kv_mount }}/metadata/apps/{{ caller }}-gw" {
   capabilities = ["read", "list"]
 }
 {% endfor %}
+
+# agent-evals' gateway key is its own int-zone leaf.
+path "int/data/agentgateway/agent-evals/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/agentgateway/agent-evals/rw" {
+  capabilities = ["read", "list"]
+}

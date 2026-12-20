@@ -141,6 +141,9 @@ jobs:
       - name: Verify the rendered Authelia configuration with Authelia's validator
         run: ansible-playbook -i localhost, -c local tests/authelia_validate_config/verify.yml
 
+      - name: Verify Authelia service and household users
+        run: ansible-playbook -i localhost, -c local tests/authelia_admin_groups/verify_service_users.yml
+
       # Exact cache hits force-refresh only the floating homelab-contracts v5
       # tag; misses run the forced install for the full requirement set.
       # Same path and key as the shared Ansible CI and _molecule.yml, so one

@@ -10,12 +10,31 @@
     authelia_group: "{{ lookup('ansible.builtin.pipe', 'id -gn') }}"
     authelia_binary_path: "{{ playbook_dir }}/fake-authelia-hash"
     authelia_service_users_rotate_passwords: false
+    authelia_admin_user: operator
+    authelia_admin_groups: [admins]
+    authelia_terrakube_admin_group: example-org:terrakube-admins
+    authelia_cookie_domain: household-example.test
+    authelia_household_group: household
+    authelia_config_file: /tmp/authelia_config_validation_must_not_write.yml
     authelia_service_users:
       - username: svc-uicheck
         display_name: UI Check
         email: svc-uicheck@example.invalid
         groups: [uicheck]
         password: test-password-not-a-secret
+    authelia_household_users:
+      - username: household-example
+        display_name: Household Example
+        email: household-example@example.invalid
+        groups: [media]
+        domains:
+          - music.household-example.test
+          - photos.household-example.test
+        password: test-household-password-not-a-secret
+    authelia_api_bypass_domains:
+      - domain: api.household-example.test
+        resource: ^/api/
+    authelia_wall_kiosk_networks: []
   handlers:
     - name: Restart authelia
       ansible.builtin.debug:
@@ -31,6 +50,17 @@
               email: operator@example.invalid
               groups:
                 - admins
+              webauthn:
+                credentials:
+                  - id: example-credential
+                    name: example-passkey
+            household-example:
+              displayname: Stored Household Example
+              password: $argon2id$v=19$m=65536,t=3,p=4$aHVtYW4$aHVtYW4
+              email: household-example@example.invalid
+              groups:
+                - admins
+                - stale-stored-group
         dest: "{{ authelia_users_file }}"
         mode: "0640"
 
@@ -46,10 +76,21 @@
         that:
           - authelia_service_users_after.users.operator.password == '$argon2id$v=19$m=65536,t=3,p=4$aHVtYW4$aHVtYW4'
           - authelia_service_users_after.users.operator.groups == ['admins']
+          - authelia_service_users_after.users.operator.webauthn.credentials[0].id == 'example-credential'
+          - authelia_service_users_after.users.operator.webauthn.credentials[0].name == 'example-passkey'
           - authelia_service_users_after.users['svc-uicheck'].groups == ['uicheck']
+          - authelia_service_users_after.users['household-example'].groups | sort == ['household', 'media']
+          - >-
+            authelia_service_users_after.users['household-example'].groups
+            | intersect(authelia_admin_groups + [authelia_terrakube_admin_group])
+            | length == 0
           - authelia_service_users_after.users['svc-uicheck'].email == 'svc-uicheck@example.invalid'
+          - authelia_service_users_after.users['household-example'].email == 'household-example@example.invalid'
+          - authelia_service_users_after.users['household-example'].password is match('^\$argon2')
           - authelia_service_users_after.users['svc-uicheck'].password is match('^\$argon2')
-        fail_msg: service-user reconciliation changed a human record or omitted the uicheck user.
+        fail_msg: >-
+          service-user reconciliation changed a human record, omitted the uicheck user,
+          or failed to reconcile the household user.
 
     - name: Reconcile the same service user a second time
       ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
@@ -61,6 +102,35 @@
             (lookup('file', authelia_users_file) | from_yaml).users['svc-uicheck'].password
             == authelia_service_users_after.users['svc-uicheck'].password
         fail_msg: routine reconciliation unexpectedly rotated the service-user password.
+
+    - name: Reject household users in admin groups
+      block:
+        - name: Reconcile a household record with an admin group
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          vars:
+            authelia_household_users:
+              - username: household-admin-example
+                display_name: Household Admin Example
+                email: household-admin-example@example.invalid
+                groups: [admins]
+                domains: [music.household-example.test]
+                password: test-household-password-not-a-secret
+            authelia_admin_groups: [admins]
+            authelia_terrakube_admin_group: example-org:terrakube-admins
+
+        - name: Fail if a household user was accepted in an admin group
+          ansible.builtin.fail:
+            msg: a household user in an admin group was accepted.
+      rescue:
+        - name: Assert the household admin group was rejected clearly
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household users are not in admin groups'
+              - >-
+                ansible_failed_result.msg ==
+                'Authelia household users must not be in an admin group.'
 
     - name: Seed a service-user record whose password kept the CLI's "Digest:" prefix
       ansible.builtin.copy:
@@ -94,3 +164,255 @@
             (lookup('file', authelia_users_file) | from_yaml).users.operator.password
             == '$argon2id$v=19$m=65536,t=3,p=4$aHVtYW4$aHVtYW4'
         fail_msg: a service-user password without a leading '$' was not repaired.
+
+    - name: Reject household users with no domains
+      block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
+        - name: Validate household record without domains
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+          vars:
+            authelia_household_users:
+              - username: missing-domain
+                display_name: Missing Domain
+                email: missing-domain@example.invalid
+                groups: []
+                domains: []
+                password: test-household-password-not-a-secret
+        - name: Render config after household domain validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+        - name: Fail if an empty domain list was accepted
+          ansible.builtin.fail:
+            msg: household user without domains was accepted.
+      rescue:
+        - name: Check whether the invalid household config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_missing_domain_config
+
+        - name: Assert the empty domain list failed before config rendering
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household user domains are non-empty FQDNs under the cookie domain'
+              - not authelia_missing_domain_config.stat.exists
+
+    - name: Reject household domains outside the cookie domain
+      block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
+        - name: Validate household record outside the cookie domain
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+          vars:
+            authelia_household_users:
+              - username: outside-domain
+                display_name: Outside Domain
+                email: outside-domain@example.invalid
+                groups: []
+                domains: [other.example.test]
+                password: test-household-password-not-a-secret
+        - name: Render config after household domain validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+        - name: Fail if an outside domain was accepted
+          ansible.builtin.fail:
+            msg: household user outside cookie domain was accepted.
+      rescue:
+        - name: Check whether the outside-domain config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_outside_domain_config
+
+        - name: Assert the outside domain failed before config rendering
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household user domains are non-empty FQDNs under the cookie domain'
+              - not authelia_outside_domain_config.stat.exists
+
+    - name: Accept a valid household user in the pre-render validation
+      ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+
+    - name: Reject a household username containing a quote before rendering
+      block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
+        - name: Validate a household username containing a quote
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+          vars:
+            authelia_household_users:
+              - username: "household'example"
+                display_name: Household Example
+                email: household-example@example.invalid
+                groups: []
+                domains: [music.household-example.test]
+                password: test-household-password-not-a-secret
+
+        - name: Render config after household username validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+
+        - name: Fail if a quoted household username was accepted
+          ansible.builtin.fail:
+            msg: a household username containing a quote was accepted.
+      rescue:
+        - name: Check whether the quoted-username config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_quoted_username_config
+
+        - name: Assert the quoted username failed before config rendering
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household usernames and emails before rendering'
+              - not authelia_quoted_username_config.stat.exists
+
+    - name: Reject a household username containing a newline before rendering
+      block:
+        - name: Remove the previous config-validation test output
+          ansible.builtin.file:
+            path: "{{ authelia_config_file }}"
+            state: absent
+
+        - name: Validate a household username containing a newline
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/validate_household_users.yml
+          vars:
+            authelia_household_users:
+              - username: "household-example\n"
+                display_name: Household Example
+                email: household-example@example.invalid
+                groups: []
+                domains: [music.household-example.test]
+                password: test-household-password-not-a-secret
+
+        - name: Render config after household username validation
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/render_config.yml
+
+        - name: Fail if a newline household username was accepted
+          ansible.builtin.fail:
+            msg: a household username containing a newline was accepted.
+      rescue:
+        - name: Check whether the newline-username config was rendered
+          ansible.builtin.stat:
+            path: "{{ authelia_config_file }}"
+          register: authelia_newline_username_config
+
+        - name: Assert the newline username failed before config rendering
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household usernames and emails before rendering'
+              - not authelia_newline_username_config.stat.exists
+
+    - name: Reject service usernames that match the operator
+      block:
+        - name: Reconcile a service record using the operator username
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          vars:
+            authelia_service_users:
+              - username: operator
+                display_name: Operator Collision
+                email: operator-collision@example.invalid
+                groups: []
+                password: test-operator-collision-not-a-secret
+        - name: Fail if the operator username was accepted for a service user
+          ansible.builtin.fail:
+            msg: a service user matching the operator was accepted.
+      rescue:
+        - name: Assert the operator username collision failed clearly
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate declarative user names do not match the operator'
+              - >-
+                ansible_failed_result.msg ==
+                'Authelia service and household usernames must not match the operator username.'
+
+    - name: Extract the access-control template for local render assertions
+      ansible.builtin.set_fact:
+        authelia_access_control_template: >-
+          {{ 'access_control:' ~ (
+               lookup('file', playbook_dir ~ '/../../roles/authelia/templates/configuration.yml.j2')
+               .split('access_control:')[-1].split('session:')[0]
+             ) }}
+
+    - name: Write the access-control template fixture
+      ansible.builtin.copy:
+        content: "{{ authelia_access_control_template }}"
+        dest: /tmp/authelia_access_control_under_test.yml.j2
+        mode: "0600"
+
+    - name: Render access control for household users
+      ansible.builtin.template:
+        src: /tmp/authelia_access_control_under_test.yml.j2
+        dest: /tmp/authelia_access_control_with_household.yml
+        mode: "0600"
+
+    - name: Read the rendered household access-control rules
+      ansible.builtin.set_fact:
+        authelia_household_access_rules: >-
+          {{ (lookup('file', '/tmp/authelia_access_control_with_household.yml') | from_yaml).access_control.rules }}
+
+    - name: Assert household access rules are ordered before the wildcard gate
+      ansible.builtin.assert:
+        that:
+          - >-
+            authelia_household_access_rules | map(attribute='domain') | list
+            == [
+              'api.household-example.test',
+              'music.household-example.test',
+              'photos.household-example.test',
+              '*.household-example.test',
+              '*.household-example.test'
+            ]
+          - authelia_household_access_rules[0].policy == 'bypass'
+          - authelia_household_access_rules[1].subject == 'user:household-example'
+          - authelia_household_access_rules[1].policy == 'two_factor'
+          - authelia_household_access_rules[2].subject == 'user:household-example'
+          - authelia_household_access_rules[2].policy == 'two_factor'
+          - authelia_household_access_rules[3].subject == 'group:household'
+          - authelia_household_access_rules[3].policy == 'deny'
+          - authelia_household_access_rules[4].policy == 'two_factor'
+        fail_msg: household access rules were not rendered before the wildcard two_factor rule.
+
+    - name: Render access control for the empty household list
+      ansible.builtin.template:
+        src: /tmp/authelia_access_control_under_test.yml.j2
+        dest: /tmp/authelia_access_control_empty_household.yml
+        mode: "0600"
+      vars:
+        authelia_household_users: []
+
+    - name: Read the rendered access-control rules for the empty household list
+      ansible.builtin.set_fact:
+        authelia_empty_household_rules: >-
+          {{ (lookup('file', '/tmp/authelia_access_control_empty_household.yml') | from_yaml).access_control.rules }}
+
+    - name: Assert an empty household list still denies the household group
+      ansible.builtin.assert:
+        that:
+          - >-
+            authelia_empty_household_rules == [
+              {'domain': 'api.household-example.test', 'policy': 'bypass', 'resources': ['^/api/']},
+              {'domain': '*.household-example.test', 'subject': 'group:household', 'policy': 'deny'},
+              {'domain': '*.household-example.test', 'policy': 'two_factor'}
+            ]
+          - >-
+            authelia_empty_household_rules
+            | selectattr('subject', 'defined')
+            | selectattr('subject', 'match', '^user:')
+            | list | length == 0
+        fail_msg: an empty household list must keep only the household deny before the wildcard rule.
