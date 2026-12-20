@@ -1,5 +1,6 @@
 """Owner-neutral raw token grants are constrained by real OpenBao ACLs."""
 
+import base64
 import json
 import re
 import shutil
@@ -132,7 +133,7 @@ def _call(base, token, method, path, body=None):
 
 
 @pytest.fixture(scope="module")
-def minter():
+def raw_server():
     binary = shutil.which("bao")
     assert binary, "the bao binary must be on PATH: this test runs a real OpenBao dev server"
     port = loopback_port()
@@ -163,45 +164,124 @@ def minter():
             )
             assert status == 204, body
 
-        policies = _render_policies()
-        tokens = {}
-        for name, policy in policies.items():
-            status, body = _call(
-                base,
-                "root",
-                "PUT",
-                f"sys/policies/acl/{name}",
-                {"policy": policy},
-            )
-            assert status == 204, (name, body)
-            status, body = _call(
-                base,
-                "root",
-                "POST",
-                "auth/token/create",
-                {"policies": [name]},
-            )
-            assert status == 200, (name, body)
-            tokens[name] = json.loads(body)["auth"]["client_token"]
-
-        status, body = _call(
-            base,
-            "root",
-            "POST",
-            "auth/token/create",
-            {"policies": ["github-org-admin", "github-repo-create"]},
-        )
-        assert status == 200, body
-        tokens["github-org-admin+github-repo-create"] = json.loads(body)["auth"][
-            "client_token"
-        ]
-
-        yield lambda policy, method, path, body=None: _call(
-            base, tokens[policy], method, path, body
-        )
+        yield base
     finally:
         server.terminate()
         server.wait(timeout=30)
+
+
+@pytest.fixture(scope="module")
+def minter(raw_server):
+    base = raw_server
+    policies = _render_policies()
+    tokens = {}
+    for name, policy in policies.items():
+        status, body = _call(
+            base, "root", "PUT", f"sys/policies/acl/{name}", {"policy": policy},
+        )
+        assert status == 204, (name, body)
+        status, body = _call(
+            base, "root", "POST", "auth/token/create", {"policies": [name]},
+        )
+        assert status == 200, (name, body)
+        tokens[name] = json.loads(body)["auth"]["client_token"]
+
+    status, body = _call(
+        base, "root", "POST", "auth/token/create",
+        {"policies": ["github-org-admin", "github-repo-create"]},
+    )
+    assert status == 200, body
+    tokens["github-org-admin+github-repo-create"] = json.loads(body)["auth"]["client_token"]
+    return lambda policy, method, path, body=None: _call(base, tokens[policy], method, path, body)
+
+
+def test_repository_jwt_login_mint_and_self_revoke(raw_server, tmp_path):
+    from test_openbao_github_openhands_write import _defaults, _repo_values, render_value, TASKS
+
+    base = raw_server
+    values = _repo_values(_defaults("05f-openhands-repositories.yml")["openbao_github_openhands_repo_allowlist"])
+    role = render_value(values, "{{ openbao_github_openhands_repo_roles }}")[0]
+    write = yaml.safe_load((TASKS.parent / "reconcile-openhands-repo-oidc.yml").read_text())[1]
+    values.update(write["vars"], openbao_github_openhands_repo_role=role)
+    payload = json.loads(render_value(values, write["ansible.builtin.command"]["stdin"]))
+    environment = Environment(loader=FileSystemLoader(TEMPLATES))
+    environment.filters["comment"] = lambda value: "# " + str(value)
+    policy = environment.get_template(role["template"]).render(
+        ansible_managed="local fixture", item=role, openbao_github_everyday_mount="github",
+    )
+    assert set(_stanzas(policy)) == {"github/token", "auth/token/revoke-self"}
+    assert _stanzas(policy)["auth/token/revoke-self"].strip() == 'capabilities = ["update"]'
+
+    # OpenSSL supplies ephemeral local signing keys; no GitHub identity or token is used.
+    key = tmp_path / "jwt-test.pem"
+    subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", str(key)],
+                   check=True, capture_output=True)
+    public = subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout"],
+                            check=True, capture_output=True).stdout.decode()
+    assert _call(base, "root", "POST", "sys/auth/repo-jwt", {"type": "jwt"})[0] == 204
+    status, body = _call(base, "root", "POST", "auth/repo-jwt/config", {
+        "jwt_validation_pubkeys": [public], "bound_issuer": "local-fixture", "jwt_supported_algs": ["RS256"],
+    })
+    assert status == 204, body
+
+    def login(changes=None):
+        now = int(time.time())
+        claims = {
+            **payload["bound_claims"], "job_workflow_ref": payload["bound_claims"]["job_workflow_ref"][0],
+            "iss": "local-fixture", "aud": payload["bound_audiences"][0], "iat": now, "exp": now + 60,
+            **(changes or {}),
+        }
+        segments = [base64.urlsafe_b64encode(json.dumps(part).encode()).rstrip(b"=")
+                    for part in ({"alg": "RS256", "typ": "JWT"}, claims)]
+        message = b".".join(segments)
+        signature = subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(key)],
+                                   input=message, check=True, capture_output=True).stdout
+        signed = (message + b"." + base64.urlsafe_b64encode(signature).rstrip(b"=")).decode()
+        return _call(base, "", "POST", "auth/repo-jwt/login", {"role": role["name"], "jwt": signed})
+
+    mint = {"org_name": role["org"], "repositories": role["repo"],
+            "permissions": DEFAULTS["openbao_github_write_permission_profiles"]["openhands-write"]}
+    # Prove why both changes are necessary using role-generated tokens.
+    for token_type, self_revoke, expected in (("batch", True, 400), ("service", False, 403), ("service", True, 204)):
+        installed = policy if self_revoke else policy.split('# The role omits the default policy')[0]
+        assert _call(base, "root", "PUT", f"sys/policies/acl/{role['name']}", {"policy": installed})[0] == 204
+        assert _call(base, "root", "POST", f"auth/repo-jwt/role/{role['name']}",
+                     {**payload, "token_type": token_type})[0] == 204
+        status, body = login()
+        assert status == 200, body
+        auth = json.loads(body)["auth"]
+        assert auth["token_policies"] == [role["name"]]
+        assert auth["token_type"] == token_type
+        assert 0 < auth["lease_duration"] <= 900
+        token = auth["client_token"]
+        assert _call(base, token, "POST", "github/token", mint)[0] == 204
+        for change in ({"repositories": "merge-flow-fixture"}, {"org_name": "OtherOrg"},
+                       {"permissions": {**mint["permissions"], "actions": "write"}}):
+            assert _call(base, token, "POST", "github/token", {**mint, **change})[0] == 403
+        for path in ("auth/token/revoke", "auth/token/revoke-accessor", "auth/token/renew-self", "auth/token/lookup-self"):
+            assert _call(base, token, "POST", path, {})[0] == 403
+        status, body = _call(base, token, "POST", "auth/token/revoke-self", {})
+        assert status == expected, (token_type, self_revoke, status, body)
+        assert _call(base, token, "POST", "github/token", mint)[0] == (403 if expected == 204 else 204)
+        print(f"JWT {token_type} self_revoke={self_revoke}: login=200 mint=204 revoke={status} reuse={'403' if expected == 204 else '204'}")
+
+    for change in (
+        {"job_workflow_ref": "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@refs/heads/main"},
+        {"job_workflow_ref": "JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix-scoped.yml@refs/heads/other"},
+        {"repository": "JacobPEvans-ai/merge-flow-fixture"}, {"repository_id": "1458573687"},
+        {"repository_owner": "OtherOrg"}, {"aud": "https://github.com/OtherOrg"},
+    ):
+        status, body = login(change)
+        assert status == 400, (change, status, body)
+    print("JWT denied=400: old workflow, other ref, repository, repository ID, owner, audience")
+
+    status, body = login({"job_workflow_ref": payload["bound_claims"]["job_workflow_ref"][1]})
+    assert status == 200, body
+    token = json.loads(body)["auth"]["client_token"]
+    assert _call(base, token, "POST", "github/token", mint)[0] == 204
+    assert _call(base, token, "POST", "auth/token/revoke-self", {})[0] == 204
+    assert _call(base, token, "POST", "github/token", mint)[0] == 403
+    print("JWT approved v4 ref: login=200 mint=204 revoke=204 reuse=403")
 
 
 def test_rendered_raw_grants_are_owner_neutral_and_parameter_pinned():

@@ -14,3 +14,8 @@ path "{{ openbao_github_everyday_mount }}/token" {
     "repository_ids" = []
   }
 }
+
+# The role omits the default policy; permit only its own token cleanup.
+path "auth/token/revoke-self" {
+  capabilities = ["update"]
+}

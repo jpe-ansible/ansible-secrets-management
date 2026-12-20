@@ -33,8 +33,7 @@
     _openhands_repo_live: >-
       {{ (openbao_github_openhands_repo_role_current.stdout | default('{}') | from_json).data
          | default({}, true) }}
-    _openhands_repo_ttl_s: "{{ openbao_github_openhands_write_token_ttl | community.general.to_seconds | int }}"
-    _openhands_repo_max_ttl_s: "{{ openbao_github_openhands_write_token_max_ttl | community.general.to_seconds | int }}"
+    _openhands_repo_ttl_s: 900
   ansible.builtin.command:
     cmd: >-
       bao write
@@ -47,9 +46,9 @@
             'bound_claims_type': 'string',
             'token_policies': openbao_github_openhands_repo_role.name,
             'token_no_default_policy': true,
-            'token_type': 'batch',
-            'token_ttl': openbao_github_openhands_write_token_ttl,
-            'token_max_ttl': openbao_github_openhands_write_token_max_ttl} | to_json }}
+            'token_type': 'service',
+            'token_ttl': _openhands_repo_ttl_s,
+            'token_max_ttl': _openhands_repo_ttl_s} | to_json }}
   environment:
     BAO_ADDR: "{{ openbao_cli_addr }}"
     BAO_TOKEN: "{{ openbao_bootstrap_token }}"
@@ -67,6 +66,6 @@
     or (_openhands_repo_live.token_policies | default([]) | sort)
        != [openbao_github_openhands_repo_role.name]
     or not (_openhands_repo_live.token_no_default_policy | default(false) | bool)
-    or (_openhands_repo_live.token_type | default('')) != 'batch'
+    or (_openhands_repo_live.token_type | default('')) != 'service'
     or (_openhands_repo_live.token_ttl | default(0) | int) != (_openhands_repo_ttl_s | int)
-    or (_openhands_repo_live.token_max_ttl | default(0) | int) != (_openhands_repo_max_ttl_s | int)
+    or (_openhands_repo_live.token_max_ttl | default(0) | int) != (_openhands_repo_ttl_s | int)

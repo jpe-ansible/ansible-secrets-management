@@ -595,8 +595,8 @@ def test_repo_oidc_payload_binds_repository_id_owner_audience_and_exact_scoped_w
             ],
         },
         "bound_claims_type": "string", "token_policies": f"openhands-write-repo-{repository_id}",
-        "token_no_default_policy": True, "token_type": "batch",
-        "token_ttl": "60m", "token_max_ttl": "60m",
+        "token_no_default_policy": True, "token_type": "service",
+        "token_ttl": 900, "token_max_ttl": 900,
     }
     assert read["check_mode"] is False
     assert read["no_log"] is True and write["no_log"] is True
@@ -608,7 +608,7 @@ def test_repo_oidc_payload_binds_repository_id_owner_audience_and_exact_scoped_w
     for field in payload:
         assert field in write["when"], field
 
-    live = {**payload, "token_policies": [role["name"]], "token_ttl": 3600, "token_max_ttl": 3600}
+    live = {**payload, "token_policies": [role["name"]]}
     values["openbao_github_openhands_repo_role_current"] = {"rc": 0, "stdout": json.dumps({"data": live})}
     assert render_value(values, "{{ " + write["when"] + " }}") is False
     for field, changed in {
@@ -616,7 +616,7 @@ def test_repo_oidc_payload_binds_repository_id_owner_audience_and_exact_scoped_w
         "bound_claims_type": "glob", "bound_audiences": ["https://github.com/OtherOrg"],
         "bound_claims": {**payload["bound_claims"], "repository_id": "67890"},
         "token_policies": [role["name"], "github-write"], "token_no_default_policy": False,
-        "token_type": "service", "token_ttl": 7200, "token_max_ttl": 7200,
+        "token_type": "batch", "token_ttl": 7200, "token_max_ttl": 7200,
     }.items():
         values["openbao_github_openhands_repo_role_current"]["stdout"] = json.dumps({"data": {**live, field: changed}})
         assert render_value(values, "{{ " + write["when"] + " }}") is True, field
