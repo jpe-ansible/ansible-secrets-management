@@ -154,6 +154,15 @@ path "int/metadata/llm-router/youtrack-clerk/rw" {
   capabilities = ["read"]
 }
 
+# Exact-path read for the YouTrack clerk's eval shadow on the medium model.
+path "int/data/llm-router/youtrack-clerk-eval-medium/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/llm-router/youtrack-clerk-eval-medium/rw" {
+  capabilities = ["read"]
+}
+
 # Exact external Slack bot-token leaves used by services in the apps domain.
 {% for leaf in openbao_apps_ext_slack_leaves | default([]) %}
 path "ext-slack/data/{{ leaf }}" {
