@@ -296,16 +296,15 @@ def test_cribl_stream_reads_only_its_exact_splunk_hec_agent_evals_int_leaf():
         (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
         for path, capabilities in PATH_BLOCK.findall(rendered)
     ]
-    assert [(path, caps) for path, caps in grants if path == data_path] == [
-        (data_path, ("read",))
+    splunk_grants = [
+        (path, caps)
+        for path, caps in grants
+        if path.startswith(("int/data/splunk", "int/metadata/splunk"))
     ]
-    assert [(path, caps) for path, caps in grants if path == metadata_path] == [
-        (metadata_path, ("read",))
+    assert splunk_grants == [
+        (data_path, ("read",)),
+        (metadata_path, ("read",)),
     ]
-    assert not any(
-        path.startswith("int/data/splunk/") and ("*" in path or "+" in path)
-        for path, _caps in grants
-    )
 
 
 def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
