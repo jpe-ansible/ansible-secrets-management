@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.200.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.199.0...v0.200.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** let claude-code-router-key read the local coding CLIs router key ([#1214](https://github.com/jpe-ansible/ansible-secrets-management/issues/1214)) ([d1212e4](https://github.com/jpe-ansible/ansible-secrets-management/commit/d1212e444e708b120de5670ab32fe2eed78d33e0))
+* **openbao:** let claude-code-router-key read the local coding CLIs' router key ([d1212e4](https://github.com/jpe-ansible/ansible-secrets-management/commit/d1212e444e708b120de5670ab32fe2eed78d33e0))
+
 ## [0.199.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.198.1...v0.199.0) (2026-12-20)
 
 
