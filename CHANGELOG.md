@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.198.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.197.0...v0.198.0) (2026-12-20)
+
+
+### Features
+
+* **openbao:** generate the semaphore-converge profile keys ([#1206](https://github.com/jpe-ansible/ansible-secrets-management/issues/1206)) ([c8177b2](https://github.com/jpe-ansible/ansible-secrets-management/commit/c8177b20690762db2ed33365a5ca2ff1ae96474a))
+
 ## [0.197.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.196.0...v0.197.0) (2026-12-20)
 
 
