@@ -15,6 +15,19 @@
     authelia_service_users_to_reconcile: "{{ authelia_service_users }}"
   no_log: true
 
+- name: Validate household users are not in admin groups
+  ansible.builtin.assert:
+    that:
+      - >-
+        (authelia_household_users | default([], true)
+         | map(attribute='groups', default=[]) | flatten
+         | intersect((authelia_admin_groups | default([], true) | list)
+                     + ([authelia_terrakube_admin_group | default('', true)]
+                        | reject('equalto', '') | list))
+         | length) == 0
+    fail_msg: "Authelia household users must not be in an admin group."
+    quiet: true
+
 - name: Add household users with the household group
   ansible.builtin.set_fact:
     authelia_service_users_to_reconcile: >-

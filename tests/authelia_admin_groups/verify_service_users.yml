@@ -75,7 +75,9 @@
           - authelia_service_users_after.users['household-example'].email == 'household-example@example.invalid'
           - authelia_service_users_after.users['household-example'].password is match('^\$argon2')
           - authelia_service_users_after.users['svc-uicheck'].password is match('^\$argon2')
-        fail_msg: service-user reconciliation changed a human record or omitted the uicheck user.
+        fail_msg: >-
+          service-user reconciliation changed a human record, omitted the uicheck user,
+          or failed to reconcile the household user.
 
     - name: Reconcile the same service user a second time
       ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
@@ -87,6 +89,35 @@
             (lookup('file', authelia_users_file) | from_yaml).users['svc-uicheck'].password
             == authelia_service_users_after.users['svc-uicheck'].password
         fail_msg: routine reconciliation unexpectedly rotated the service-user password.
+
+    - name: Reject household users in admin groups
+      block:
+        - name: Reconcile a household record with an admin group
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/service_users.yml
+          vars:
+            authelia_household_users:
+              - username: household-admin-example
+                display_name: Household Admin Example
+                email: household-admin-example@example.invalid
+                groups: [admins]
+                domains: [music.household-example.test]
+                password: test-household-password-not-a-secret
+            authelia_admin_groups: [admins]
+            authelia_terrakube_admin_group: example-org:terrakube-admins
+
+        - name: Fail if a household user was accepted in an admin group
+          ansible.builtin.fail:
+            msg: a household user in an admin group was accepted.
+      rescue:
+        - name: Assert the household admin group was rejected clearly
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_task.name ==
+                'Validate household users are not in admin groups'
+              - >-
+                ansible_failed_result.msg ==
+                'Authelia household users must not be in an admin group.'
 
     - name: Seed a service-user record whose password kept the CLI's "Digest:" prefix
       ansible.builtin.copy:
