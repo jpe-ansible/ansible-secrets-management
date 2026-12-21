@@ -197,9 +197,12 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
         "name": "openhands-write-exampleorg",
         "org": "ExampleOrg",
         "set": expected_set,
+        "bound_claims": {
+            "job_workflow_ref": [f"{workflow}@*"],
+            "repository_owner": ["ExampleOrg", "JacobPEvans"],
+        },
     }
     assert output["roles"] == [expected_role]
-    assert set(output["roles"][0]) == {"name", "org", "set"}
     profile = yaml.safe_load((DEFAULTS / "00-selection.yml").read_text())[
         "openbao_select_profiles"
     ]["github_oidc_roles"]
@@ -262,20 +265,16 @@ def test_repository_entry_limits_the_set_and_role_to_that_repository(
     ]
     assert all(_repo_route_checks(defaults, output, output["routes"][0]))
 
-    task = next(
-        item for item in yaml.safe_load(OIDC_TASKS.read_text())
-        if item.get("name") == "Reconcile each GitHub write OIDC role"
-    )
-    claims = [
-        _rendered(
-            defaults, task["vars"]["_github_write_role_claims"], item=role,
-            _github_write_role_base_claims={"repository_owner": [role["org"]]},
-        )
-        for role in output["roles"]
-    ]
-    assert claims == [
-        {"repository_owner": ["ExampleOrg"], "repository": "ExampleOrg/Fixture.Repo"},
-        {"repository_owner": ["OtherOrg"]},
+    assert [role["bound_claims"] for role in output["roles"]] == [
+        {
+            "job_workflow_ref": [f"{workflow}@*"],
+            "repository_owner": ["ExampleOrg", "JacobPEvans"],
+            "repository": "ExampleOrg/Fixture.Repo",
+        },
+        {
+            "job_workflow_ref": [f"{workflow}@*"],
+            "repository_owner": ["JacobPEvans", "OtherOrg"],
+        },
     ]
 
 
@@ -369,7 +368,6 @@ def test_claude_route_creates_one_org_bound_set_policy_and_role_per_org(
         ("claude-write-example-org", "example-org"),
     ]
     assert [item["set"] for item in claude_roles] == expected_sets
-    assert all(set(item) == {"name", "org", "set"} for item in claude_roles)
     assert [
         item["mount"]
         for item in output["mounts"]
@@ -437,18 +435,14 @@ def test_gate_checks_route_binds_main_and_release_tags_on_the_everyday_mount(
         assert _route_policy_paths(_render_route_policy(defaults, policy)) == [
             (f"github/token/{policy['name']}", '"create", "read", "update"')
         ]
-    claims = next(
-        task
-        for task in yaml.safe_load(OIDC_TASKS.read_text(encoding="utf-8"))
-        if task.get("name") == "Reconcile each GitHub write OIDC role"
-    )["vars"]["_github_write_role_base_claims"]
-    assert _rendered(
-        defaults, claims["job_workflow_ref"], _github_write_route=route
-    ) == [
+    refs = [
         f"{workflow}{suffix}"
         for workflow in workflows
         for suffix in ("@refs/heads/main", "@refs/tags/v*")
     ]
+    gate_roles = [r for r in output["roles"] if r["set"]["tier"] == "gate-checks"]
+    assert gate_roles
+    assert all(r["bound_claims"]["job_workflow_ref"] == refs for r in gate_roles)
     for template_name in ("ai-orchestrator-policy.hcl.j2", "openhands-policy.hcl.j2"):
         rendered = render_template(
             TEMPLATES / template_name,
@@ -560,10 +554,7 @@ def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(
         if item.get("name") == "Reconcile each GitHub write OIDC role"
     )
     context = {"item": role, "_github_write_route": route}
-    claims = {
-        key: _rendered(defaults, expression, **context)
-        for key, expression in task["vars"]["_github_write_role_base_claims"].items()
-    }
+    claims = role["bound_claims"]
     assert claims == {
         "repository_owner": ["ExampleOrg"],
         "job_workflow_ref": [
@@ -571,7 +562,6 @@ def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(
             for suffix in ("@refs/heads/main", "@refs/tags/v*")
         ],
     }
-    context["_github_write_role_claims"] = claims
     context["_github_write_role_audiences"] = _rendered(
         defaults, task["vars"]["_github_write_role_audiences"], **context
     )
@@ -663,18 +653,13 @@ def test_openhands_workflows_route_uses_the_shared_ref_suffix_fallback(
         "openhands-workflows-secondorg",
     ]
     assert [item["org"] for item in workflow_roles] == orgs
-    claims = next(
-        task
-        for task in yaml.safe_load(OIDC_TASKS.read_text(encoding="utf-8"))
-        if task.get("name") == "Reconcile each GitHub write OIDC role"
-    )["vars"]["_github_write_role_base_claims"]
-    assert _rendered(
-        defaults, claims["job_workflow_ref"], _github_write_route=route
-    ) == [f"{workflow}@*" for workflow in workflows]
-    assert [
-        _rendered(defaults, claims["repository_owner"], item=role)
-        for role in workflow_roles
-    ] == [[org] for org in orgs]
+    assert [item["bound_claims"] for item in workflow_roles] == [
+        {
+            "job_workflow_ref": [f"{workflow}@*" for workflow in workflows],
+            "repository_owner": [org],
+        }
+        for org in orgs
+    ]
 
 
 def test_everyday_mount_contains_every_openhands_write_route_set(
@@ -1004,7 +989,7 @@ def test_generic_oidc_role_task_inputs_preserve_openhands_payload_and_add_claude
                 "job_workflow_ref": [
                     "example-org/example-repo/.github/workflows/write.yml@*"
                 ],
-                "repository_owner": ["ExampleOrg"],
+                "repository_owner": ["ExampleOrg", "JacobPEvans"],
             },
             "60m",
             "60m",
@@ -1032,11 +1017,11 @@ def test_generic_oidc_role_task_inputs_preserve_openhands_payload_and_add_claude
             {f"https://github.com/{owner}"
              for owner in [role["org"], *route.get("extra_repository_owners", [])]}
         )
+        assert role["bound_claims"] == expected_claims
         route_context = dict(
             defaults,
             item=role,
             _github_write_route=route,
-            _github_write_role_claims=expected_claims,
         )
         audiences_expression = reconcile["vars"]["_github_write_role_audiences"].strip()
         assert json.loads(

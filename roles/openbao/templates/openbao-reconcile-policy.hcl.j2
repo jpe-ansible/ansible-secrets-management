@@ -23,6 +23,16 @@
      | map(attribute='name')
      | reject('in', excluded_policies)
      | list %}
+{# OIDC roles this identity writes by exact name, and the policies they carry. #}
+{% set exact_oidc_roles = [] %}
+{% set exact_oidc_policies = [] %}
+{% for flow in (openbao_github_agent_flow_roles
+     | selectattr('name', 'in', openbao_reconcile_agent_flow_role_names) | list)
+     + (openbao_github_write_oidc_roles | list)
+     if flow.policy is defined or flow.set.repositories | default([]) | select | length == 1 %}
+{% set _ = exact_oidc_roles.append(flow) %}
+{% set _ = exact_oidc_policies.append(flow.policy | default(flow.name)) %}
+{% endfor %}
 {# The Dify agent roles are inert (manage_secret_id: false; the issuer mints their
    secret_ids) but their configuration is reconcile-managed by exact name. #}
 {% set managed_approles = ((openbao_approles
@@ -47,6 +57,11 @@ path "sys/policies/acl/{{ policy_name }}" {
 {% elif policy_name == openbao_github_mount_config_policy_name %}
   allowed_parameters = {
     "policy" = [{{ (lookup('template', 'github-mount-config-policy.hcl.j2') | trim | regex_replace('$', '\n')) | tojson }}]
+  }
+{% elif policy_name in exact_oidc_policies %}
+{% set declared = openbao_policies | selectattr('name', 'equalto', policy_name) | first %}
+  allowed_parameters = {
+    "policy" = [{{ (lookup('template', declared.template, template_vars={'item': declared}) | trim | regex_replace('$', '\n')) | tojson }}]
   }
 {% endif %}
 }
@@ -203,11 +218,8 @@ path "auth/{{ openbao_github_oidc_auth_path }}/role/+" {
 # The agent-flow roles named in openbao_reconcile_agent_flow_role_names and the
 # write roles limited to one repository may be written by exact path, each
 # pinned to its own policy; there is no delete, list or wildcard. Group and
-# alias-metadata claims stay denied.
-{% for flow in (openbao_github_agent_flow_roles
-     | selectattr('name', 'in', openbao_reconcile_agent_flow_role_names) | list)
-     + (openbao_github_write_oidc_roles | list)
-     if flow.policy is defined or flow.set.repositories | default([]) | select | length == 1 %}
+# alias-metadata claims stay denied. A write role's bound claims are pinned too.
+{% for flow in exact_oidc_roles %}
 path "auth/{{ openbao_github_oidc_auth_path }}/role/{{ flow.name }}" {
   capabilities = ["create", "read", "update"]
   allowed_parameters = {
@@ -215,6 +227,13 @@ path "auth/{{ openbao_github_oidc_auth_path }}/role/{{ flow.name }}" {
     "token_policies" = [{{ flow.policy | default(flow.name) | tojson }}]
     "policies" = [{{ flow.policy | default(flow.name) | tojson }}]
     "token_no_default_policy" = [true]
+{% if flow.bound_claims is defined %}
+    "bound_claims" = [{
+{% for claim, value in flow.bound_claims | dictsort %}
+      {{ claim | tojson }} = {{ value | tojson }}
+{% endfor %}
+    }]
+{% endif %}
   }
   denied_parameters = {
     "groups_claim" = []

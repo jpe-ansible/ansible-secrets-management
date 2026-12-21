@@ -1,9 +1,10 @@
 """The development server enforces KV config and metadata bounds."""
 
 from openbao_reconcile_bounds_helpers import (
-    _render, _templar, _trust, rendered_defaults, RECONCILE
+    _render, _templar, _trust, render_defaults, rendered_defaults, RECONCILE, TEMPLATES
 )
 from _ports import loopback_port
+import contextlib
 import json
 import os
 import pytest
@@ -31,17 +32,8 @@ def _request(base, token, method, path, body=None):
     except urllib.error.HTTPError as error:
         return error.code, error.read()
 
-@pytest.mark.parametrize(
-    "rendered_defaults", [{"agents": {"docs-updater": {}}}], indirect=True,
-)
-def test_dev_server_enforces_config_and_metadata_parameter_bounds(
-    rendered_defaults,
-):
-    binary = shutil.which("bao")
-    assert binary, "the bao binary must be on PATH for the local dev-server ACL check"
-    values, _approles, _policies = rendered_defaults
-    mount = values["openbao_config_mount"]
-    declared_max_versions = str(values["openbao_config_mount_max_versions"])
+@contextlib.contextmanager
+def _dev_server(binary):
     port = loopback_port()
     base = f"http://127.0.0.1:{port}"
     server = subprocess.Popen(
@@ -66,7 +58,24 @@ def test_dev_server_enforces_config_and_metadata_parameter_bounds(
             time.sleep(0.5)
         else:
             pytest.fail("the bao dev server did not become healthy")
+        yield base
+    finally:
+        server.terminate()
+        server.wait(timeout=30)
 
+
+@pytest.mark.parametrize(
+    "rendered_defaults", [{"agents": {"docs-updater": {}}}], indirect=True,
+)
+def test_dev_server_enforces_config_and_metadata_parameter_bounds(
+    rendered_defaults,
+):
+    binary = shutil.which("bao")
+    assert binary, "the bao binary must be on PATH for the local dev-server ACL check"
+    values, _approles, _policies = rendered_defaults
+    mount = values["openbao_config_mount"]
+    declared_max_versions = str(values["openbao_config_mount_max_versions"])
+    with _dev_server(binary) as base:
         status, body = _request(
             base,
             "root",
@@ -171,6 +180,55 @@ def test_dev_server_enforces_config_and_metadata_parameter_bounds(
             {"custom_metadata": {"fixture": "allowed"}},
         )
         assert status in (200, 204), body
-    finally:
-        server.terminate()
-        server.wait(timeout=30)
+
+
+def test_dev_server_pins_a_repository_write_role_and_its_policy(monkeypatch):
+    binary = shutil.which("bao")
+    assert binary, "the bao binary must be on PATH for the local dev-server ACL check"
+    monkeypatch.setenv("OPENBAO_GITHUB_EVERYDAY_APP_ID", "12345")
+    monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS", "ExampleOrg/fixture")
+    monkeypatch.setenv(
+        "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS",
+        "example-org/shared/.github/workflows/write.yml",
+    )
+    values, _approles, policies = render_defaults(monkeypatch, {"agents": {}})
+    name = "openhands-write-exampleorg-fixture"
+    role = next(
+        item for item in _templar(_trust(values)).template(
+            _trust("{{ openbao_github_write_oidc_roles }}"))
+        if item["name"] == name
+    )
+    declared = next(item for item in policies if item["name"] == name)
+    text = _render(TEMPLATES / declared["template"], dict(values, item=declared)).strip() + "\n"
+    path = f"auth/{values['openbao_github_oidc_auth_path']}/role/{name}"
+    payload = {
+        "role_type": "jwt", "user_claim": "job_workflow_ref",
+        "bound_audiences": ["https://github.com/ExampleOrg"],
+        "bound_claims": role["bound_claims"], "bound_claims_type": "glob",
+        "token_policies": name, "token_no_default_policy": True, "token_type": "batch",
+    }
+    with _dev_server(binary) as base:
+        reconcile = values["openbao_reconcile_policy_name"]
+        for method, target, body in (
+            ("POST", f"sys/auth/{values['openbao_github_oidc_auth_path']}", {"type": "jwt"}),
+            ("PUT", f"sys/policies/acl/{reconcile}", {"policy": _render(RECONCILE, values)}),
+        ):
+            status, answer = _request(base, "root", method, target, body)
+            assert status == 204, answer
+        status, answer = _request(
+            base, "root", "POST", "auth/token/create", {"policies": [reconcile]})
+        assert status == 200, answer
+        token = json.loads(answer)["auth"]["client_token"]
+
+        acl = f"sys/policies/acl/{name}"
+        assert _request(base, token, "PUT", acl, {"policy": text + "# more\n"})[0] == 403
+        assert _request(base, token, "PUT", acl, {"policy": text})[0] == 204
+        claims = role["bound_claims"]
+        for changed in (
+            {**claims, "repository": "ExampleOrg/other"},
+            {key: value for key, value in claims.items() if key != "repository"},
+            {**claims, "job_workflow_ref": ["*"]},
+        ):
+            assert _request(base, token, "POST", path, {**payload, "bound_claims": changed})[0] == 403
+        status, answer = _request(base, token, "POST", path, payload)
+        assert status in (200, 204), answer

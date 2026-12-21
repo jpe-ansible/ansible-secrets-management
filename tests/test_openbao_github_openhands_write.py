@@ -306,7 +306,6 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
     roles = values["openbao_github_openhands_write_oidc_roles"]
     task = _find_task("Reconcile each GitHub write OIDC role")
     payload = task["ansible.builtin.command"]["stdin"]
-    claims = task["vars"]["_github_write_role_base_claims"]
     route = {
         "prefix": "openhands-write",
         "mount": "github-openhands",
@@ -318,38 +317,12 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
         "token_max_ttl": "10m",
     }
 
-    assert "job_workflow_ref" in claims
-    assert "openbao_github_write_workflow_ref_suffix" in claims[
-        "job_workflow_ref"
-    ]
-    assert "repository_owner" in claims
-    assert claims["repository_owner"].split() == (
-        "{{ ([item.org] + (_github_write_route.extra_repository_owners | default([], true)))"
-        " | unique | sort(case_sensitive=true) | list }}"
-    ).split()
     for role in roles:
-        rendered_claims = _render(
-            "{{ claims }}",
-            {
-                "claims": {
-                    "job_workflow_ref": _render(
-                        claims["job_workflow_ref"],
-                        {
-                            "_github_write_route": route,
-                            "openbao_github_write_workflow_ref_suffix": "@*",
-                        },
-                    ),
-                    "repository_owner": _render(
-                        claims["repository_owner"],
-                        {"item": role, "_github_write_route": route},
-                    ),
-                }
-            },
-        )
-        assert rendered_claims == {
+        assert role["bound_claims"] == {
             "job_workflow_ref": [f"{workflow}@*" for workflow in workflows],
             "repository_owner": [role["org"]],
         }
+    assert "'bound_claims': item.bound_claims," in payload
     assert "'role_type': 'jwt'" in payload
     assert "'user_claim': 'job_workflow_ref'" in payload
     assert "'bound_claims_type': 'glob'" in payload
@@ -393,28 +366,6 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
     assert "openbao_github_write_role_index" in live_role
     assert "openbao_github_oidc_write_roles_current.results[" in drift_guard
     assert "openbao_github_write_role_index" in drift_guard
-
-
-def test_route_ref_suffixes_replace_the_shared_suffix_for_each_workflow():
-    claims = _find_task("Reconcile each GitHub write OIDC role")["vars"][
-        "_github_write_role_base_claims"
-    ]
-    workflows = [
-        "example-org/example-repo/.github/workflows/gate.yml",
-        "example-org/example-repo/.github/workflows/check.yml",
-    ]
-    route = {
-        "workflows": workflows,
-        "workflow_ref_suffixes": ["@refs/heads/main", "@refs/tags/v*"],
-    }
-    assert _render(
-        claims["job_workflow_ref"],
-        {"_github_write_route": route, "openbao_github_write_workflow_ref_suffix": "@*"},
-    ) == [
-        f"{workflow}{suffix}"
-        for workflow in workflows
-        for suffix in ("@refs/heads/main", "@refs/tags/v*")
-    ]
 
 
 def test_preexisting_oidc_tasks_are_gated_before_register_dependencies():
