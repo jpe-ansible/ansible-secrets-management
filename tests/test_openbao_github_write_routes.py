@@ -281,6 +281,7 @@ def test_repository_entry_limits_the_set_and_role_to_that_repository(
 
 @pytest.mark.parametrize("entry", [
     "ExampleOrg/*", "ExampleOrg/..", "ExampleOrg/", "ExampleOrg/one/two", "*/repo",
+    "Example/Org,Example-Org",
 ])
 def test_mount_rejects_an_inexact_repository_entry(write_route_defaults, monkeypatch, entry):
     _set_inputs(
