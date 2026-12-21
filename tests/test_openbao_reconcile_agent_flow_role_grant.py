@@ -1,10 +1,10 @@
-"""The routine reconcile identity may write only the named agent-flow roles, each pinned to its own policy."""
+"""The routine reconcile identity may write only named agent-flow and one-repository roles, each pinned to its policy."""
 
 import re
 from pathlib import Path
 
 from openbao_reconcile_bounds_helpers import (
-    _allowed_parameters, _capabilities, _render, _stanzas, rendered_defaults, RECONCILE
+    _allowed_parameters, _capabilities, _render, _render_value as render_value, _stanzas, rendered_defaults, RECONCILE
 )
 
 ROLE_PREFIX = "auth/github-actions/role/"
@@ -100,3 +100,28 @@ def test_a_different_token_policy_set_is_refused_on_the_named_role(rendered_defa
         assert not _permits(stanzas, NAMED, "update", {**own, key: f"{NAMED},default"})
         assert not _permits(stanzas, NAMED, "update", {**own, key: [NAMED]})
     assert not _permits(stanzas, NAMED, "update", {**own, "groups_claim": "groups"})
+
+
+def test_only_a_write_role_limited_to_one_repository_is_granted(rendered_defaults, monkeypatch):
+    values, _approles, _policies = rendered_defaults
+    monkeypatch.setenv("OPENBAO_GITHUB_EVERYDAY_APP_ID", "12345")
+    monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS", "ExampleOrg/fixture,OtherOrg")
+    monkeypatch.setenv(
+        "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS", "example-org/shared/.github/workflows/write.yml"
+    )
+    roles = render_value(values, "{{ openbao_github_write_oidc_roles }}")
+    repo_role, org_role = [role["name"] for role in roles if role["set"]["tier"] == "openhands-write"]
+    assert (repo_role, org_role) == ("openhands-write-exampleorg-fixture", "openhands-write-otherorg")
+    odd = [{"name": f"odd-{i}", "org": "ExampleOrg", "set": {"repositories": repos}}
+           for i, repos in enumerate(([], [""], ["one", "two"]))]
+    other_tier = {"name": "claude-write-exampleorg-one", "org": "ExampleOrg",
+                  "set": {"tier": "claude-write", "repositories": ["one"]}}
+    stanzas = _role_stanzas(dict(values, openbao_github_write_oidc_roles=roles + odd + [other_tier]))
+    assert set(stanzas) == {"+", NAMED, repo_role, other_tier["name"]}
+    own = {"token_policies": repo_role, "token_no_default_policy": True}
+    for capability in ("create", "update"):
+        assert _permits(stanzas, repo_role, capability, own)
+        assert not _permits(stanzas, org_role, capability, {**own, "token_policies": org_role})
+        for change in ({"token_policies": org_role}, {"policies": org_role},
+                       {"token_no_default_policy": False}, {"groups_claim": "groups"}):
+            assert not _permits(stanzas, repo_role, capability, {**own, **change})
