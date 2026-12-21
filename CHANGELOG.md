@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.210.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.209.0...v0.210.0) (2026-12-21)
+
+
+### Features
+
+* **openbao:** let the reconcile identity write one-repository roles ([#1249](https://github.com/jpe-ansible/ansible-secrets-management/issues/1249)) ([584bbc2](https://github.com/jpe-ansible/ansible-secrets-management/commit/584bbc2b38ba0a3ced7a3d3bb11a351c7bb27bf2))
+
 ## [0.209.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.208.0...v0.209.0) (2026-12-21)
 
 
