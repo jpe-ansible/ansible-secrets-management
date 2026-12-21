@@ -203,9 +203,12 @@ def test_dev_server_pins_a_repository_write_role_and_its_policy(monkeypatch):
     path = f"auth/{values['openbao_github_oidc_auth_path']}/role/{name}"
     payload = {
         "role_type": "jwt", "user_claim": "job_workflow_ref",
-        "bound_audiences": ["https://github.com/ExampleOrg"],
+        "bound_audiences": [
+            f"https://github.com/{owner}" for owner in role["bound_claims"]["repository_owner"]],
         "bound_claims": role["bound_claims"], "bound_claims_type": "glob",
         "token_policies": name, "token_no_default_policy": True, "token_type": "batch",
+        "token_ttl": values["openbao_github_openhands_write_token_ttl"],
+        "token_max_ttl": values["openbao_github_openhands_write_token_max_ttl"],
     }
     with _dev_server(binary) as base:
         reconcile = values["openbao_reconcile_policy_name"]
@@ -225,10 +228,12 @@ def test_dev_server_pins_a_repository_write_role_and_its_policy(monkeypatch):
         assert _request(base, token, "PUT", acl, {"policy": text})[0] == 204
         claims = role["bound_claims"]
         for changed in (
-            {**claims, "repository": "ExampleOrg/other"},
-            {key: value for key, value in claims.items() if key != "repository"},
-            {**claims, "job_workflow_ref": ["*"]},
+            {"bound_claims": {**claims, "repository": "ExampleOrg/other"}},
+            {"bound_claims": {key: claims[key] for key in claims if key != "repository"}},
+            {"bound_claims": {**claims, "job_workflow_ref": ["*"]}},
+            {"token_ttl": "8760h"}, {"token_type": "service"}, {"user_claim": "sub"},
+            {"bound_audiences": ["https://github.com/other"]}, {"token_period": "24h"},
         ):
-            assert _request(base, token, "POST", path, {**payload, "bound_claims": changed})[0] == 403
+            assert _request(base, token, "POST", path, {**payload, **changed})[0] == 403, changed
         status, answer = _request(base, token, "POST", path, payload)
         assert status in (200, 204), answer

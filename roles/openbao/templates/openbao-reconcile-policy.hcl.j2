@@ -218,12 +218,23 @@ path "auth/{{ openbao_github_oidc_auth_path }}/role/+" {
 # The agent-flow roles named in openbao_reconcile_agent_flow_role_names and the
 # write roles limited to one repository may be written by exact path, each
 # pinned to its own policy; there is no delete, list or wildcard. Group and
-# alias-metadata claims stay denied. A write role's bound claims are pinned too.
+# alias-metadata claims stay denied. A write role accepts only its declared values.
 {% for flow in exact_oidc_roles %}
 path "auth/{{ openbao_github_oidc_auth_path }}/role/{{ flow.name }}" {
   capabilities = ["create", "read", "update"]
   allowed_parameters = {
+{% if flow.bound_claims is defined %}
+{% set route = openbao_github_write_routes | selectattr('prefix', 'equalto', flow.set.tier) | first %}
+    "role_type" = ["jwt"]
+    "user_claim" = ["job_workflow_ref"]
+    "bound_audiences" = [{{ flow.bound_claims.repository_owner | map('regex_replace', '^', 'https://github.com/') | list | tojson }}]
+    "bound_claims_type" = ["glob"]
+    "token_type" = ["batch"]
+    "token_ttl" = [{{ route.token_ttl | tojson }}]
+    "token_max_ttl" = [{{ route.token_max_ttl | tojson }}]
+{% else %}
     "*" = []
+{% endif %}
     "token_policies" = [{{ flow.policy | default(flow.name) | tojson }}]
     "policies" = [{{ flow.policy | default(flow.name) | tojson }}]
     "token_no_default_policy" = [true]
