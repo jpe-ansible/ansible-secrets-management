@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.209.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.208.0...v0.209.0) (2026-12-21)
+
+
+### Features
+
+* **openbao:** let a GitHub write route name one repository ([#1245](https://github.com/jpe-ansible/ansible-secrets-management/issues/1245)) ([71856b2](https://github.com/jpe-ansible/ansible-secrets-management/commit/71856b2d408215102a315e0df1746eef4fd42639))
+
 ## [0.208.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.207.0...v0.208.0) (2026-12-21)
 
 
