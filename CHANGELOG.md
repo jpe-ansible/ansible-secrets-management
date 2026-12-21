@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.210.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.210.0...v0.210.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **openbao:** pin the policy and claims of repository write roles ([#1252](https://github.com/jpe-ansible/ansible-secrets-management/issues/1252)) ([f9bc306](https://github.com/jpe-ansible/ansible-secrets-management/commit/f9bc3064f77f96216c2bcbe3203c40dbc2af0e34))
+
 ## [0.210.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.209.0...v0.210.0) (2026-12-21)
 
 
