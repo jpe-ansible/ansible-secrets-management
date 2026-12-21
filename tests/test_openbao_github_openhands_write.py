@@ -306,7 +306,7 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
     roles = values["openbao_github_openhands_write_oidc_roles"]
     task = _find_task("Reconcile each GitHub write OIDC role")
     payload = task["ansible.builtin.command"]["stdin"]
-    claims = task["vars"]["_github_write_role_claims"]
+    claims = task["vars"]["_github_write_role_base_claims"]
     route = {
         "prefix": "openhands-write",
         "mount": "github-openhands",
@@ -397,7 +397,7 @@ def test_each_openhands_write_oidc_role_is_bound_to_one_org_and_compares_all_fie
 
 def test_route_ref_suffixes_replace_the_shared_suffix_for_each_workflow():
     claims = _find_task("Reconcile each GitHub write OIDC role")["vars"][
-        "_github_write_role_claims"
+        "_github_write_role_base_claims"
     ]
     workflows = [
         "example-org/example-repo/.github/workflows/gate.yml",

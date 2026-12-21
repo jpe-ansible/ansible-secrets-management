@@ -172,7 +172,7 @@
             if openbao_github_write_route.app_id | string | length > 0 else 0)
       - >-
         _write_route_sets | map(attribute='org_name') | list
-        == (openbao_github_write_route.orgs
+        == (openbao_github_write_route.orgs | map('regex_replace', '/.*$', '') | list
             if openbao_github_write_route.app_id | string | length > 0 else [])
       - >-
         _write_route_sets
@@ -180,7 +180,7 @@
         | list | length == 0
     fail_msg: >-
       {{ gm.mount }} must declare its configured base sets and exactly the
-      org-only write sets derived from {{ openbao_github_write_route.prefix }}.
+      write sets derived from {{ openbao_github_write_route.prefix }}.
     quiet: true
   vars:
     _write_route_sets: >-

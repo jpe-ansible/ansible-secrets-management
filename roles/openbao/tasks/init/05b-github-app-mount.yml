@@ -151,17 +151,17 @@
       - openbao_github_write_route.orgs is not mapping
       - >-
         openbao_github_write_route.orgs
-        | reject('match', '^[A-Za-z0-9][A-Za-z0-9-]*$')
+        | reject('match', '^[A-Za-z0-9][A-Za-z0-9-]*(/(?!\.{1,2}$)[A-Za-z0-9_.-]+)?$')
         | list | length == 0
       - >-
         openbao_github_write_route.orgs | map('lower') | unique | list
         == openbao_github_write_route.orgs | map('lower') | list
       - >-
         _write_route_sets | map(attribute='org_name') | list
-        == openbao_github_write_route.orgs
+        == (openbao_github_write_route.orgs | map('regex_replace', '/.*$', '') | list)
       - >-
         _write_route_sets | map(attribute='name') | list
-        == (openbao_github_write_route.orgs | map('lower')
+        == (openbao_github_write_route.orgs | map('lower') | map('replace', '/', '-')
             | map('regex_replace', '^', openbao_github_write_route.prefix ~ '-')
             | list)
       - >-
@@ -173,7 +173,9 @@
         | selectattr('installation_id', 'defined') | list | length == 0
       - >-
         _write_route_sets
-        | selectattr('repositories', 'defined') | list | length == 0
+        | selectattr('repositories', 'defined') | map(attribute='repositories') | list
+        == (openbao_github_write_route.orgs | select('search', '/')
+            | map('regex_replace', '^[^/]*/', '') | map('split', ',') | list)
       - openbao_github_write_route.workflows is sequence
       - openbao_github_write_route.workflows is not string
       - openbao_github_write_route.workflows is not mapping
@@ -186,7 +188,7 @@
         == openbao_github_write_route.workflows
     fail_msg: >-
       The {{ openbao_github_write_route.prefix }} write route must declare
-      valid, unique organizations and repo-qualified .github/workflows YAML paths;
+      valid, unique organizations or owner/repo names and repo-qualified .github/workflows YAML paths;
       its sets must match the declared orgs and its approved permission map.
     quiet: true
   vars:

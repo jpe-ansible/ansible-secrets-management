@@ -215,6 +215,85 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
     ] == ["openhands-write-exampleorg"]
 
 
+def _repo_route_checks(defaults, output, route):
+    """Evaluate the mount's own route assertion against one route."""
+    tasks = yaml.safe_load((OIDC_TASKS.parent / "05b-github-app-mount.yml").read_text())
+    task = next(
+        item for item in tasks
+        if item.get("name", "").startswith("Assert GitHub write route inputs")
+    )
+    context = {
+        "openbao_github_write_route": route,
+        "_approved_write_permission_profiles": task["vars"]["_approved_write_permission_profiles"],
+        "_write_route_sets": [
+            item for item in output["sets"] if item["tier"] == route["prefix"]
+        ],
+    }
+    return [
+        _rendered(defaults, "{{ " + check.strip() + " }}", **context)
+        for check in task["ansible.builtin.assert"]["that"]
+    ]
+
+
+def test_repository_entry_limits_the_set_and_role_to_that_repository(
+    write_route_defaults, monkeypatch,
+):
+    workflow = "example-org/shared/.github/workflows/write.yml"
+    _set_inputs(
+        monkeypatch,
+        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
+        OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS="ExampleOrg/Fixture.Repo,OtherOrg",
+        OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS=workflow,
+    )
+    defaults, _approles, _policies = write_route_defaults
+    output = _write_route_values(write_route_defaults)
+    name = "openhands-write-exampleorg-fixture.repo"
+
+    assert output["sets"][0] == {
+        "name": name,
+        "tier": "openhands-write",
+        "org_name": "ExampleOrg",
+        "repositories": ["Fixture.Repo"],
+        "permissions": OPENHANDS_PERMISSIONS,
+    }
+    assert "repositories" not in output["sets"][1]
+    assert _route_policy_paths(_render_route_policy(defaults, output["policies"][0])) == [
+        (f"github/token/{name}", '"create", "read", "update"')
+    ]
+    assert all(_repo_route_checks(defaults, output, output["routes"][0]))
+
+    task = next(
+        item for item in yaml.safe_load(OIDC_TASKS.read_text())
+        if item.get("name") == "Reconcile each GitHub write OIDC role"
+    )
+    claims = [
+        _rendered(
+            defaults, task["vars"]["_github_write_role_claims"], item=role,
+            _github_write_role_base_claims={"repository_owner": [role["org"]]},
+        )
+        for role in output["roles"]
+    ]
+    assert claims == [
+        {"repository_owner": ["ExampleOrg"], "repository": "ExampleOrg/Fixture.Repo"},
+        {"repository_owner": ["OtherOrg"]},
+    ]
+
+
+@pytest.mark.parametrize("entry", [
+    "ExampleOrg/*", "ExampleOrg/..", "ExampleOrg/", "ExampleOrg/one/two", "*/repo",
+])
+def test_mount_rejects_an_inexact_repository_entry(write_route_defaults, monkeypatch, entry):
+    _set_inputs(
+        monkeypatch,
+        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
+        OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS=entry,
+        OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS="example-org/shared/.github/workflows/write.yml",
+    )
+    defaults, _approles, _policies = write_route_defaults
+    output = _write_route_values(write_route_defaults)
+    assert not all(_repo_route_checks(defaults, output, output["routes"][0]))
+
+
 def test_claude_route_creates_one_org_bound_set_policy_and_role_per_org(
     write_route_defaults, monkeypatch,
 ):
@@ -361,7 +440,7 @@ def test_gate_checks_route_binds_main_and_release_tags_on_the_everyday_mount(
         task
         for task in yaml.safe_load(OIDC_TASKS.read_text(encoding="utf-8"))
         if task.get("name") == "Reconcile each GitHub write OIDC role"
-    )["vars"]["_github_write_role_claims"]
+    )["vars"]["_github_write_role_base_claims"]
     assert _rendered(
         defaults, claims["job_workflow_ref"], _github_write_route=route
     ) == [
@@ -482,7 +561,7 @@ def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(
     context = {"item": role, "_github_write_route": route}
     claims = {
         key: _rendered(defaults, expression, **context)
-        for key, expression in task["vars"]["_github_write_role_claims"].items()
+        for key, expression in task["vars"]["_github_write_role_base_claims"].items()
     }
     assert claims == {
         "repository_owner": ["ExampleOrg"],
@@ -587,7 +666,7 @@ def test_openhands_workflows_route_uses_the_shared_ref_suffix_fallback(
         task
         for task in yaml.safe_load(OIDC_TASKS.read_text(encoding="utf-8"))
         if task.get("name") == "Reconcile each GitHub write OIDC role"
-    )["vars"]["_github_write_role_claims"]
+    )["vars"]["_github_write_role_base_claims"]
     assert _rendered(
         defaults, claims["job_workflow_ref"], _github_write_route=route
     ) == [f"{workflow}@*" for workflow in workflows]
