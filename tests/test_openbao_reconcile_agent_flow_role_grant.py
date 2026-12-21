@@ -114,8 +114,10 @@ def test_only_a_write_role_limited_to_one_repository_is_granted(rendered_default
     assert (repo_role, org_role) == ("openhands-write-exampleorg-fixture", "openhands-write-otherorg")
     odd = [{"name": f"odd-{i}", "org": "ExampleOrg", "set": {"repositories": repos}}
            for i, repos in enumerate(([], [""], ["one", "two"]))]
-    stanzas = _role_stanzas(dict(values, openbao_github_write_oidc_roles=roles + odd))
-    assert set(stanzas) == {"+", NAMED, repo_role}
+    other_tier = {"name": "claude-write-exampleorg-one", "org": "ExampleOrg",
+                  "set": {"tier": "claude-write", "repositories": ["one"]}}
+    stanzas = _role_stanzas(dict(values, openbao_github_write_oidc_roles=roles + odd + [other_tier]))
+    assert set(stanzas) == {"+", NAMED, repo_role, other_tier["name"]}
     own = {"token_policies": repo_role, "token_no_default_policy": True}
     for capability in ("create", "update"):
         assert _permits(stanzas, repo_role, capability, own)
