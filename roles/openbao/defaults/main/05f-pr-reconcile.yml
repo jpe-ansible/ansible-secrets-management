@@ -87,6 +87,8 @@ openbao_github_gate_checks_workflow_ref_suffixes:
   - "@refs/tags/v*"
 openbao_github_openhands_workflows_token_ttl: 5m
 openbao_github_openhands_workflows_token_max_ttl: 10m
+# `bound_claims` is what the role task sends and what the reconcile policy pins. A route may
+# list its own ref suffixes; a set limited to a repository binds its role to it.
 openbao_github_write_oidc_roles: >-
   {%- set _roles = [] -%}
   {%- for route in openbao_github_write_routes -%}
@@ -94,8 +96,21 @@ openbao_github_write_oidc_roles: >-
       and route.app_id | string | length > 0 -%}
   {%- for permission_set in openbao_github_write_permission_sets
       | selectattr('tier', 'equalto', route.prefix) -%}
+  {%- set _refs = [] -%}
+  {%- for _workflow in route.workflows -%}
+  {%- for _suffix in route.workflow_ref_suffixes
+      | default([openbao_github_write_workflow_ref_suffix], true) -%}
+  {%- set _ = _refs.append(_workflow ~ _suffix) -%}
+  {%- endfor -%}
+  {%- endfor -%}
+  {%- set _claims = {'job_workflow_ref': _refs,
+      'repository_owner': ([permission_set.org_name] + (route.extra_repository_owners | default([], true)))
+                          | unique | sort(case_sensitive=true) | list} -%}
+  {%- if permission_set.repositories is defined -%}
+  {%- set _ = _claims.update({'repository': permission_set.org_name ~ '/' ~ permission_set.repositories[0]}) -%}
+  {%- endif -%}
   {%- set _ = _roles.append({'name': permission_set.name,
-      'org': permission_set.org_name, 'set': permission_set}) -%}
+      'org': permission_set.org_name, 'set': permission_set, 'bound_claims': _claims}) -%}
   {%- endfor -%}
   {%- endif -%}
   {%- endfor -%}
