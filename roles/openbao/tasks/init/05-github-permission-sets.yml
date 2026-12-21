@@ -60,6 +60,24 @@
       openbao_select | default({}) | length == 0
       or 'repo-create' in (openbao_github_permission_set_targets | map(attribute='tier', default='') | list)
 
+- name: Assert template repo-create permissions are exactly the documented minimum
+  ansible.builtin.assert:
+    that:
+      - openbao_github_template_repo_create_permissions.keys() | list == ['contents', 'repository_creation']
+      - openbao_github_template_repo_create_permissions.contents == 'read'
+      - openbao_github_template_repo_create_permissions.repository_creation == 'write'
+    fail_msg: >-
+      openbao_github_template_repo_create_permissions must be exactly
+      {contents: read, repository_creation: write}; add a new tier rather
+      than widening this one.
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_github_engine_enabled | bool
+    - >-
+      openbao_select | default({}) | length == 0
+      or 'template-repo-create' in
+         (openbao_github_permission_set_targets | map(attribute='tier', default='') | list)
+
 - name: Assert the CI resolver permission map is exactly its four write permissions
   ansible.builtin.assert:
     that:
