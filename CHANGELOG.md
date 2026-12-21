@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.208.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.207.0...v0.208.0) (2026-12-21)
+
+
+### Features
+
+* **openbao:** add scoped jpe-cribl pack repo creation ([#1241](https://github.com/jpe-ansible/ansible-secrets-management/issues/1241)) ([df7e564](https://github.com/jpe-ansible/ansible-secrets-management/commit/df7e5648bfe3b92d44d2e3abe3a0590e9cfe348a))
+
 ## [0.207.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.206.1...v0.207.0) (2026-12-20)
 
 
