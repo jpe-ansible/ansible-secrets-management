@@ -206,7 +206,8 @@ path "auth/{{ openbao_github_oidc_auth_path }}/role/+" {
 # alias-metadata claims stay denied.
 {% for flow in (openbao_github_agent_flow_roles
      | selectattr('name', 'in', openbao_reconcile_agent_flow_role_names) | list)
-     + (openbao_github_write_oidc_roles | selectattr('set.repositories', 'defined') | list) %}
+     + openbao_github_write_oidc_roles
+     if flow.policy is defined or flow.set.repositories | default([]) | select | length == 1 %}
 path "auth/{{ openbao_github_oidc_auth_path }}/role/{{ flow.name }}" {
   capabilities = ["create", "read", "update"]
   allowed_parameters = {
