@@ -1,4 +1,4 @@
-"""The routine reconcile identity may write only the named agent-flow roles, each pinned to its own policy."""
+"""The routine reconcile identity may write only named agent-flow and one-repository roles, each pinned to its policy."""
 
 import re
 from pathlib import Path
@@ -100,3 +100,18 @@ def test_a_different_token_policy_set_is_refused_on_the_named_role(rendered_defa
         assert not _permits(stanzas, NAMED, "update", {**own, key: f"{NAMED},default"})
         assert not _permits(stanzas, NAMED, "update", {**own, key: [NAMED]})
     assert not _permits(stanzas, NAMED, "update", {**own, "groups_claim": "groups"})
+
+
+def test_only_a_write_role_limited_to_one_repository_is_granted(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    repo_role, org_role = "openhands-write-exampleorg-fixture", "openhands-write-exampleorg"
+    stanzas = _role_stanzas(dict(values, openbao_github_write_oidc_roles=[
+        {"name": repo_role, "org": "ExampleOrg", "set": {"repositories": ["fixture"]}},
+        {"name": org_role, "org": "ExampleOrg", "set": {}},
+    ]))
+    assert set(stanzas) == {"+", NAMED, repo_role}
+    own = {"token_policies": repo_role, "token_no_default_policy": True}
+    assert _permits(stanzas, repo_role, "create", own)
+    assert not _permits(stanzas, repo_role, "create", {**own, "token_policies": org_role})
+    assert not _permits(stanzas, repo_role, "create", {**own, "groups_claim": "groups"})
+    assert not _permits(stanzas, org_role, "update", {**own, "token_policies": org_role})
