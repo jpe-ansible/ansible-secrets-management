@@ -309,8 +309,9 @@ openbao_github_gate_checks_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_gate_checks_set_prefix] }}
 openbao_github_openhands_workflows_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_openhands_workflows_set_prefix] }}
-# A write route is one GitHub App's org-scoped token boundary. Keep this list
-# as the single input to write sets, policies, mount entries, and OIDC roles.
+# A write route is one GitHub App's token boundary. Keep this list as the single
+# input to write sets, policies, mount entries, and OIDC roles. Each `orgs` entry
+# is an org, or owner/repo for a set and role limited to that one repository.
 # The OpenHands routes mint from the everyday App.
 openbao_github_write_routes:
   - prefix: "{{ openbao_github_openhands_write_set_prefix }}"
@@ -365,9 +366,10 @@ openbao_github_write_permission_sets: >-
   {%- for route in openbao_github_write_routes -%}
   {%- if route.orgs | length > 0 and route.app_id | string | length > 0 -%}
   {%- for org in route.orgs -%}
-  {%- set _ = _sets.append({'name': route.prefix ~ '-' ~ (org | lower),
-      'tier': route.prefix, 'org_name': org,
-      'permissions': route.permissions}) -%}
+  {%- set _ = _sets.append({'name': route.prefix ~ '-' ~ (org | lower | replace('/', '-')),
+      'tier': route.prefix, 'org_name': org.split('/')[0],
+      'permissions': route.permissions}
+      | combine({'repositories': [org.split('/')[1]]} if '/' in org else {})) -%}
   {%- endfor -%}
   {%- endif -%}
   {%- endfor -%}
