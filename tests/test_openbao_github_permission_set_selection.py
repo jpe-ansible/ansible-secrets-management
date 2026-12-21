@@ -162,6 +162,56 @@ def test_org_variables_sets_mirror_the_org_secrets_installations():
     ]
 
 
+def test_jpe_cribl_template_repo_create_set_and_workspace_grant_are_exact():
+    defaults = yaml.safe_load(GITHUB_DEFAULTS.read_text())
+    assert defaults["openbao_github_template_repo_create_permissions"] == {
+        "contents": "read",
+        "repository_creation": "write",
+    }
+    sets = [
+        item for item in defaults["openbao_github_base_permission_sets"]
+        if item["name"] == "jpe-cribl-pack-repo-create"
+    ]
+    assert sets == [{
+        "name": "jpe-cribl-pack-repo-create",
+        "tier": "template-repo-create",
+        "installation_id": "{{ openbao_github_jpe_cribl_installation_id }}",
+        "repositories": ["cc-stream-pack-template"],
+        "permissions": "{{ openbao_github_template_repo_create_permissions }}",
+    }]
+
+    workspaces = yaml.safe_load(TERRAKUBE_DEFAULTS.read_text())["openbao_terrakube_workspaces"]
+    granted_workspaces = [
+        workspace for workspace in workspaces
+        if "jpe-cribl-pack-repo-create" in workspace.get("github_mint", [])
+    ]
+    assert granted_workspaces == [{
+        "name": "tofu-github-jpe-cribl-packs",
+        "github_mint": ["jpe-cribl-pack-repo-create"],
+    }]
+
+    template = (ROLE / "templates/terrakube-workspace-policy.hcl.j2").read_text()
+    rendered = Environment(trim_blocks=True, keep_trailing_newline=True).from_string(
+        template
+    ).render(
+        item={"workspace": granted_workspaces[0]},
+        openbao_github_permission_sets=[{
+            "name": "jpe-cribl-pack-repo-create",
+            "mount": "github-admin",
+        }],
+        openbao_github_mount="github-admin",
+    )
+    assert re.findall(r'(?m)^path "([^"]+)"', rendered) == [
+        "auth/token/lookup-self",
+        "auth/token/renew-self",
+        "auth/token/revoke-self",
+        "github-admin/token/jpe-cribl-pack-repo-create",
+    ]
+    assert all(forbidden not in rendered for forbidden in (
+        "secret/", "secrets-external/", "apps/", 'path "github-admin/token"',
+    ))
+
+
 def test_org_secrets_read_policy_grants_only_declared_exact_kv_leaves():
     source = yaml.safe_load(TERRAKUBE_DEFAULTS.read_text())
     template = (ROLE / "templates/github-org-secrets-read-policy.hcl.j2").read_text()
@@ -315,6 +365,9 @@ def test_selected_permission_set_capability_probe_names_one_exact_endpoint():
 def test_org_secrets_selection_checks_its_map_and_full_runs_check_every_map():
     assertions = {
         "repo-create": "Assert the repo-create permission map is exactly administration:write",
+        "template-repo-create": (
+            "Assert template repo-create permissions are exactly the documented minimum"
+        ),
         "ci-resolver": "Assert the CI resolver permission map is exactly its four write permissions",
         "openhands": "Assert the OpenHands permission map is exactly its five permissions",
         "org-admin": "Assert the org-admin permission map is exactly organization_administration:write",
@@ -324,6 +377,11 @@ def test_org_secrets_selection_checks_its_map_and_full_runs_check_every_map():
         ),
     }
     cases = [
+        (
+            {KIND: ["jpe-cribl-pack-repo-create"]},
+            [{"name": "jpe-cribl-pack-repo-create", "tier": "template-repo-create"}],
+            {"template-repo-create"},
+        ),
         (SELECTION, [{"name": SELECTED_NAME, "tier": "org-secrets"}], {"org-secrets"}),
         (
             {KIND: ["jacobpevans-ai-org-variables"]},
