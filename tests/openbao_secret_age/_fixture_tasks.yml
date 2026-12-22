@@ -122,9 +122,9 @@
 
 # Dispatches on the full argv so each case matches one specific call the
 # script actually makes — the two-mount KV walk (secret/ has one
-# directory holding five leaves; secrets-external/ is genuinely empty —
-# `[]`, rc 0, NOT a failure), one metadata read per leaf, and the AppRole
-# secret-id accessor lookup. secret/empty/ and empty-role's secret-id list
+# directory holding five leaves; secrets-external/ is genuinely empty, NOT a
+# failure), one metadata read per leaf, and the AppRole secret-id accessor
+# lookup. secrets-external/, secret/empty/ and empty-role's secret-id list
 # answer the way OpenBao 2.6 does for an empty list under -format=json:
 # `{}` on stdout, nothing on stderr, rc 2 — absent, never a denial. SIMULATE_ROOT_DENIAL=1 (env, Case B1 only)
 # flips secret/'s root list to a DENIAL (non-zero rc, no ABSENT_MARKER
@@ -154,7 +154,7 @@
             echo '["overdue-app","due-app","warn-app","exempt-app","ok-app"]'
           fi ;;
         "kv list -format=json secrets-external/")
-          echo '[]' ;;
+          echo '{}'; exit 2 ;;
         "kv metadata get -format=json secret/apps/garbage-app")
           jq -n '{data:{updated_time:"2026-01-01T00:00:00Z",current_version:1,
                         custom_metadata:{rotated_password:"not-a-timestamp"}}}' ;;
