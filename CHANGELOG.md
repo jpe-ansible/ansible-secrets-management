@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.211.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.210.2...v0.211.0) (2026-12-22)
+
+
+### Features
+
+* **openbao:** declare the Ansible code agent router key ([#1257](https://github.com/jpe-ansible/ansible-secrets-management/issues/1257)) ([baff2ae](https://github.com/jpe-ansible/ansible-secrets-management/commit/baff2ae9e88fc38720a21c4ab3e5b6dbf2871149))
+* **openbao:** declare the Ansible code agent's router key ([baff2ae](https://github.com/jpe-ansible/ansible-secrets-management/commit/baff2ae9e88fc38720a21c4ab3e5b6dbf2871149))
+
 ## [0.210.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.210.1...v0.210.2) (2026-12-22)
 
 
