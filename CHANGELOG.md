@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.217.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.217.0...v0.217.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **openbao:** bound the work loop secret_id lifetime ([#1290](https://github.com/jpe-ansible/ansible-secrets-management/issues/1290)) ([4392b4f](https://github.com/jpe-ansible/ansible-secrets-management/commit/4392b4f7195a9ef75e230c93afb27edab2ff4450))
+
 ## [0.217.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.216.0...v0.217.0) (2026-12-22)
 
 
