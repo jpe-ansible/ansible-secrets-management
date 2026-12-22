@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.217.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.216.0...v0.217.0) (2026-12-22)
+
+
+### Features
+
+* give jarvis its own bambuddy key instead of the printer login ([#1286](https://github.com/jpe-ansible/ansible-secrets-management/issues/1286)) ([5dfa6ab](https://github.com/jpe-ansible/ansible-secrets-management/commit/5dfa6ab5d722771042e10a6623d6ce45bc9f8ffe))
+* **openbao:** add the Claude session container identities ([#1270](https://github.com/jpe-ansible/ansible-secrets-management/issues/1270)) ([7c98ec5](https://github.com/jpe-ansible/ansible-secrets-management/commit/7c98ec5c69e87ea4980e812a0503ac205ceaa9ec))
+* **openbao:** add the git mirror token set for the current GitHub login ([#1288](https://github.com/jpe-ansible/ansible-secrets-management/issues/1288)) ([779b576](https://github.com/jpe-ansible/ansible-secrets-management/commit/779b57690f6ee73656c3dcd23ace51f3249789c7))
+* **openbao:** add the read-only GitHub identity of the Hatchet work loop ([#1283](https://github.com/jpe-ansible/ansible-secrets-management/issues/1283)) ([32ab8a5](https://github.com/jpe-ansible/ansible-secrets-management/commit/32ab8a5d5023a59e38d7c34568602d44792eacbb))
+
+
+### Bug Fixes
+
+* **openbao:** let tofu-proxmox update its inventory record ([#1282](https://github.com/jpe-ansible/ansible-secrets-management/issues/1282)) ([93437e9](https://github.com/jpe-ansible/ansible-secrets-management/commit/93437e9b4df9f07aec23a5c8beafb8f19c48a287))
+
 ## [0.216.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.215.0...v0.216.0) (2026-12-22)
 
 
