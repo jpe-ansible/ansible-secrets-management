@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.215.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.214.0...v0.215.0) (2026-12-22)
+
+
+### Features
+
+* **openbao:** declare jpe-opentofu in the GitHub organization catalog ([#1272](https://github.com/jpe-ansible/ansible-secrets-management/issues/1272)) ([6e6c4fc](https://github.com/jpe-ansible/ansible-secrets-management/commit/6e6c4fcf95a16b8da8f05eff526e7786d315047c))
+* **openbao:** declare router keys for three more agents ([#1274](https://github.com/jpe-ansible/ansible-secrets-management/issues/1274)) ([745ac24](https://github.com/jpe-ansible/ansible-secrets-management/commit/745ac24ac571123fdc61f1c4aa6a58467ddedd40))
+
+
+### Bug Fixes
+
+* **openbao:** keep a login held by one host valid for 30 days ([#1266](https://github.com/jpe-ansible/ansible-secrets-management/issues/1266)) ([a63c1a2](https://github.com/jpe-ansible/ansible-secrets-management/commit/a63c1a23608a1a7bed144bbcc8c8c503f0baaaa9))
+
+## [0.214.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.213.0...v0.214.0) (2026-12-22)
+
+
+### Features
+
+* **openbao:** let jarvis read its home assistant login ([#1262](https://github.com/jpe-ansible/ansible-secrets-management/issues/1262)) ([4aab170](https://github.com/jpe-ansible/ansible-secrets-management/commit/4aab170b0f6eb60c1c7d4689be90ca619bf621e5))
+
+
+### Bug Fixes
+
+* **openbao:** give the shared workstation login 1000 uses per rotation ([#1268](https://github.com/jpe-ansible/ansible-secrets-management/issues/1268)) ([a3285ff](https://github.com/jpe-ansible/ansible-secrets-management/commit/a3285ff5b62835fbc42c0950b65d291cfa874c6c))
+
+## [0.213.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.212.0...v0.213.0) (2026-12-22)
+
+
+### Features
+
+* **authelia:** let the ticket system MCP endpoint authenticate by its own token ([#1261](https://github.com/jpe-ansible/ansible-secrets-management/issues/1261)) ([3a5cd2e](https://github.com/jpe-ansible/ansible-secrets-management/commit/3a5cd2e6c1382b69cc0f788066403ae388ab5b68))
+
+
+### Bug Fixes
+
+* **openbao:** bind the OpenHands write roles to released workflows ([#1263](https://github.com/jpe-ansible/ansible-secrets-management/issues/1263)) ([7f6c309](https://github.com/jpe-ansible/ansible-secrets-management/commit/7f6c30914c6cf15769fb86413a757651c88ea54d))
+
+## [0.212.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.211.0...v0.212.0) (2026-12-22)
+
+
+### Features
+
+* **authelia:** add the Bambuddy OIDC client ([#1259](https://github.com/jpe-ansible/ansible-secrets-management/issues/1259)) ([1cd53d6](https://github.com/jpe-ansible/ansible-secrets-management/commit/1cd53d6aa8171d592842864175508e7044b91791))
+
 ## [0.211.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.210.2...v0.211.0) (2026-12-22)
 
 

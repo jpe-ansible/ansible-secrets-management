@@ -34,6 +34,9 @@ openbao_terrakube_workspaces:
     # Authelia's role only ever writes the pbkdf2 digest into its own config,
     # never the plaintext, so the consumer reads it back from OpenBao directly.
     kv_read: [platform/terrakube/main, apps/authelia]
+    # The team tokens this workspace creates go to leaves granted in the secrets arrangement.
+    additional_policies:
+      - "{{ openbao_arrangement_policy_prefix }}iac-platform"
   - name: tofu-github
     # Mints an installation token per run instead of reading a stored one. The
     # workspace also reads the webhook HMAC and Function URL from their

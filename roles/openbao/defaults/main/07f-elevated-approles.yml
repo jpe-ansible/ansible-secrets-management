@@ -160,10 +160,11 @@ openbao_base_approles_elevated:
   # agent-workstation: the automation account on the operator workstation,
   # kept as its own identity so it can be revoked and audited apart from the
   # operator's. Its dedicated policy grants only the declared consumer reads.
-  # Rotates every 12h with a 36h secret_id TTL and a 100-use cap.
+  # Rotates every 12h with a 36h secret_id TTL. All workstation sessions share
+  # one secret_id, so the cap covers their logins between two rotations.
   - name: "{{ openbao_agent_workstation_approle_name }}"
     policy: "{{ openbao_agent_workstation_policy_name }}"
-    secret_id_num_uses: 100
+    secret_id_num_uses: 1000
   # ai-runner: standing, ambient READ identity like local-llm / hermes. The
   # openbao_secrets prefetch play in ansible-proxmox-ai logs in each converge
   # with AI_RUNNER_VAULT_ROLE_ID / _SECRET_ID and reads the dispatch-queue +

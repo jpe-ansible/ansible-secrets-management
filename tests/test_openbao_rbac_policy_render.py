@@ -270,12 +270,15 @@ def test_scheduled_secret_id_rotator_grants_each_rotated_approle(rendered_defaul
         "openbao_approle_secret_id_rotate_scheduled_approle_name"
     ]
     scheduled_names = sorted(set(domain_names + [scheduled_name]))
-    rotated_ttl = _render_value(values, "{{ openbao_rotated_domain_secret_id_ttl }}")
+    rotated_ttls = {
+        _render_value(values, "{{ openbao_rotated_domain_secret_id_ttl }}"),
+        _render_value(values, "{{ openbao_host_held_secret_id_ttl }}"),
+    }
     ttl_overrides = _render_value(
         values, "{{ openbao_approle_secret_id_ttl_overrides }}"
     )
     rotated_names = {
-        name for name in scheduled_names if ttl_overrides.get(name) == rotated_ttl
+        name for name in scheduled_names if ttl_overrides.get(name) in rotated_ttls
     }
 
     assert rotated_names == set(scheduled_names)

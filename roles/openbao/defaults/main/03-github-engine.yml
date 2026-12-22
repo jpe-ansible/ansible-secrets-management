@@ -53,6 +53,8 @@ openbao_github_jpe_cribl_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_CRIBL_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_nix_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_NIX_INSTALLATION_ID'] | default('', true) }}
+openbao_github_jpe_opentofu_installation_id: >-
+  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_OPENTOFU_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_private_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_PRIVATE_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_ai_agents_installation_id: >-
@@ -319,6 +321,7 @@ openbao_github_write_routes:
     app_id: "{{ openbao_github_everyday_app_id }}"
     orgs: "{{ openbao_github_openhands_write_orgs }}"
     workflows: "{{ openbao_github_openhands_write_workflows }}"
+    workflow_ref_suffixes: ["@refs/heads/main", "@refs/tags/v*"]
     permissions: "{{ openbao_github_openhands_write_permissions }}"
     token_ttl: "{{ openbao_github_openhands_write_token_ttl }}"
     token_max_ttl: "{{ openbao_github_openhands_write_token_max_ttl }}"
@@ -607,6 +610,8 @@ openbao_github_org_secrets_installations_declared:
     installation_id: "{{ openbao_github_jpe_cribl_installation_id }}"
   - name: jpe-nix
     installation_id: "{{ openbao_github_jpe_nix_installation_id }}"
+  - name: jpe-opentofu
+    installation_id: "{{ openbao_github_jpe_opentofu_installation_id }}"
   - name: jpe-private
     installation_id: "{{ openbao_github_jpe_private_installation_id }}"
   - name: jpe-splunk
