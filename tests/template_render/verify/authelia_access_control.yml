@@ -56,6 +56,13 @@
     authelia_wall_kiosk_networks: ["192.0.2.10/32"]
 
   tasks:
+    - name: Declare the one router guest the MCP rule derives its client from
+      ansible.builtin.add_host:
+        name: router.example.test
+        groups: [llm_router_group]
+        container_ip: 192.0.2.20
+      changed_when: false
+
     - name: Load the authelia role defaults
       ansible.builtin.include_vars:
         dir: "../../../roles/authelia/defaults/main"
@@ -174,11 +181,29 @@
           - _authelia_rules
             | selectattr('policy', 'eq', 'bypass')
             | selectattr('resources', 'defined')
+            | rejectattr('resources', 'equalto', ['^/mcp$'])
             | map(attribute='resources') | flatten
             | reject('match', '\\^/(api|v1/|opentelemetry/v1/)') | list | length == 0
         fail_msg: >-
           an Authelia bypass rule is missing a resource scope or does not
           anchor to /api, /v1/ or /opentelemetry/v1/: {{ _authelia_rules }}
+
+    - name: Assert the MCP bypass is one exact path of one host, for single client hosts only
+      ansible.builtin.assert:
+        that:
+          # This path is not a machine-API root, so it is checked here on its
+          # own. It does reach queries, with the same personal access token and
+          # the same limits as the /api surface of that host, which already
+          # bypasses. Only the declared client hosts may use it.
+          - _mcp_rules | length == 1
+          - _mcp_rules[0].domain == 'zammad.example.test'
+          - _mcp_rules[0].networks == ['192.0.2.20/32']
+        fail_msg: "the MCP bypass is wider than one path, one host and its client hosts: {{ _mcp_rules }}"
+      vars:
+        _mcp_rules: >-
+          {{ _authelia_rules | selectattr('policy', 'eq', 'bypass')
+             | selectattr('resources', 'defined')
+             | selectattr('resources', 'equalto', ['^/mcp$']) | list }}
 
     - name: Assert a network-scoped bypass admits single kiosk-display hosts only
       ansible.builtin.assert:
@@ -197,7 +222,8 @@
       vars:
         _net_rules: >-
           {{ _authelia_rules | selectattr('policy', 'eq', 'bypass')
-             | selectattr('networks', 'defined') | list }}
+             | selectattr('networks', 'defined')
+             | rejectattr('resources', 'defined') | list }}
 
     - name: Assert Phoenix bypasses only its OTLP ingest, leaving the UI gated
       ansible.builtin.assert:

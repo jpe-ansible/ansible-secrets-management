@@ -500,7 +500,7 @@ identity_providers:
 access_control:
   default_policy: deny
   rules:
-{% for bypass in authelia_api_bypass_domains %}
+{% for bypass in authelia_api_bypass_domains if bypass.networks is not defined or bypass.networks | length > 0 %}
     # {{ bypass.domain }} authenticates this path prefix itself (per-request
     # token); the portal cannot satisfy a non-browser client. UI paths stay
     # gated below. The prefix is per-entry: an app that serves its browser auth
@@ -509,6 +509,12 @@ access_control:
       policy: bypass
       resources:
         - "{{ bypass.resource | default(authelia_api_bypass_default_resource) }}"
+{% if bypass.networks is defined %}
+      networks:
+{% for n in bypass.networks %}
+        - "{{ n }}"
+{% endfor %}
+{% endif %}
 {% endfor %}
 {% if authelia_wall_kiosk_networks | default([]) | length > 0 %}
     # Display-only kiosks: the wall host, from the kiosk clients only.

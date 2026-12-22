@@ -88,12 +88,19 @@ authelia_wall_kiosk_clients: >-
 authelia_wall_kiosk_domains: >-
   {{ wall_kiosk_route_names | map('regex_replace', '$', '.' ~ authelia_cookie_domain) | list }}
 
+# The LLM router guests, as single hosts: the only clients of the ticket system's MCP endpoint.
+authelia_mcp_client_networks: >-
+  {{ groups['llm_router_group'] | default([]) | map('extract', hostvars, 'container_ip')
+     | map('regex_replace', '$', '/32') | list }}
+
 authelia_api_bypass_default_resource: "^/api(?:/.*)?$"
 authelia_api_bypass_domains:
   - domain: "zammad.{{ authelia_cookie_domain }}"
-  # Zammad's own MCP server answers only POST with a personal access token, one exact path.
+  # Zammad's own MCP server answers only POST with a personal access token. One exact path,
+  # from the router guests only; an entry whose `networks` is empty renders no rule.
   - domain: "zammad.{{ authelia_cookie_domain }}"
     resource: "^/mcp$"
+    networks: "{{ authelia_mcp_client_networks }}"
   - domain: "homebox.{{ authelia_cookie_domain }}"
     resource: "^/api/"
   # Langfuse serves OTLP trace ingestion under /api/public and its NextAuth
