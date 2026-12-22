@@ -146,6 +146,14 @@ authelia_oidc_immich_client_secret_plain: >-
      or undef(hint='authelia_oidc_immich_client_secret missing from OpenBao secret/apps/authelia') }}
 authelia_oidc_immich_client_secret_hash_file: "{{ authelia_secrets_dir }}/oidc_immich_client_secret_hash"
 
+# Bambuddy native OIDC, served at the 3D printing host name.
+authelia_oidc_bambuddy_client_id: bambuddy
+authelia_oidc_bambuddy_redirect_uri: "https://3d.{{ authelia_cookie_domain }}/api/v1/auth/oidc/callback"
+authelia_oidc_bambuddy_client_secret_plain: >-
+  {{ (bao_apps_secrets.authelia_oidc_bambuddy_client_secret | default('', true))
+     or undef(hint='authelia_oidc_bambuddy_client_secret missing from OpenBao secret/apps/authelia') }}
+authelia_oidc_bambuddy_client_secret_hash_file: "{{ authelia_secrets_dir }}/oidc_bambuddy_client_secret_hash"
+
 # Leantime (native PHP, OIDC through LEAN_OIDC_* env) — confidential client. Its
 # callback is documented by Leantime's OIDC configuration page.
 authelia_oidc_leantime_client_id: leantime
@@ -256,6 +264,9 @@ authelia_oidc_confidential_clients_base:
   - name: immich
     secret_plain: "{{ authelia_oidc_immich_client_secret_plain }}"
     hash_file: "{{ authelia_oidc_immich_client_secret_hash_file }}"
+  - name: bambuddy
+    secret_plain: "{{ authelia_oidc_bambuddy_client_secret_plain }}"
+    hash_file: "{{ authelia_oidc_bambuddy_client_secret_hash_file }}"
 authelia_oidc_confidential_clients: >-
   {{ authelia_oidc_confidential_clients_base
      + ([{'name': 'openbao_ui',

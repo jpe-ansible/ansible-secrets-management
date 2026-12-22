@@ -14,6 +14,7 @@
   (authelia_oidc_nautobot_client_id, authelia_oidc_nautobot_redirect_uri),
   (authelia_oidc_leantime_client_id, authelia_oidc_leantime_redirect_uri),
   (authelia_oidc_immich_client_id, authelia_oidc_immich_redirect_uris),
+  (authelia_oidc_bambuddy_client_id, authelia_oidc_bambuddy_redirect_uri),
   (authelia_oidc_openbao_ui_client_id, [authelia_oidc_openbao_ui_redirect_uri, authelia_oidc_openbao_cli_redirect_uri]),
   (authelia_oidc_bao_elevate_trusted_client_id, []),
   (authelia_oidc_bao_elevate_policy_sync_client_id, []),
@@ -102,6 +103,13 @@ identity_providers:
       leantime_claims_policy:
         id_token:
           - email
+      # Bambuddy reads the user's name and email from the id_token only.
+      bambuddy_claims_policy:
+        id_token:
+          - email
+          - email_verified
+          - preferred_username
+          - name
     # Device codes are bearer-equivalent until approved. One hour bounds the window in
     # which a code sent to the approval channel can be approved (default is 10m); it
     # matches the final one-hour approval link the unlock helper sends.
@@ -426,6 +434,26 @@ identity_providers:
         authorization_policy: {{ oidc_authorization_policy(authelia_oidc_immich_client_id, authelia_oidc_immich_redirect_uris) }}
         require_pkce: false
         token_endpoint_auth_method: client_secret_post
+      # Bambuddy sends its secret in the request body and always uses PKCE S256.
+      - client_id: '{{ authelia_oidc_bambuddy_client_id }}'
+        client_name: Bambuddy
+        client_secret: '{{ authelia_oidc_client_secret_hashes.bambuddy }}'
+        public: false
+        redirect_uris:
+          - '{{ authelia_oidc_bambuddy_redirect_uri }}'
+        scopes:
+          - openid
+          - profile
+          - email
+        grant_types:
+          - authorization_code
+        response_types:
+          - code
+        authorization_policy: {{ oidc_authorization_policy(authelia_oidc_bambuddy_client_id, authelia_oidc_bambuddy_redirect_uri) }}
+        require_pkce: true
+        pkce_challenge_method: S256
+        token_endpoint_auth_method: client_secret_post
+        claims_policy: bambuddy_claims_policy
 {% if authelia_oidc_openbao_ui_enabled | bool %}
       # OpenBao UI and CLI use the same confidential authorization-code client.
       # Authelia includes the groups and preferred_username claims OpenBao binds.
