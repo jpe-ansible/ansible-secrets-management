@@ -145,9 +145,9 @@ openbao_approle_secret_id_ttl_overrides_base:
   splunk-mcp-rotate: "0s"
   secret-age-audit: "0s"
   github-runner: "{{ openbao_host_held_secret_id_ttl }}"
+  hatchet-work-loop: "{{ openbao_host_held_secret_id_ttl }}"
   github-exporter: "0s"
   hatchet-eval-status: "0s"
-  hatchet-work-loop: "0s"
   ai-sessions-backup: "0s"
 openbao_approle_secret_id_ttl_overrides: >-
   {{ openbao_approle_secret_id_ttl_overrides_base

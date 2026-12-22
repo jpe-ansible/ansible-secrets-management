@@ -59,7 +59,6 @@ openbao_approle_class_map: >-
     'github-work-write': 'trusted-agent-write',
     'herdr-hail': 'service-runtime',
     'claude-code-router-key': 'service-runtime',
-    'claude-code-router-key-workstation': 'service-runtime',
     'hermes': 'trusted-agent-read',
     'hermes-private': 'trusted-agent-write',
     'hermes-public': 'trusted-agent-write',

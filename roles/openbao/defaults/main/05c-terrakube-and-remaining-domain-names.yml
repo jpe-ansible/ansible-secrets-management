@@ -340,7 +340,6 @@ openbao_host_secret_zero_approle_names:
   - "{{ openbao_approle_issuer_approle_name }}"
   - "{{ openbao_github_exporter_approle_name }}"
   - "{{ openbao_hatchet_eval_status_approle_name }}"
-  - "{{ openbao_hatchet_work_loop_approle_name }}"
   - iac-platform-deploy
 # Every scheduled-rotation AppRole, by name; approle-secret-id-rotate-policy.hcl.j2
 # scopes its secret-id mint/destroy grants to this one list. The guest agent
@@ -377,7 +376,8 @@ openbao_secrets_domain_approle_names: >-
       openbao_authelia_signing_writer_approle_name,
       openbao_ansible_converge_writer_approle_name,
       openbao_github_runner_approle_name,
-      openbao_github_runner_mac_approle_name]
+      openbao_github_runner_mac_approle_name,
+      openbao_hatchet_work_loop_approle_name]
      + ([openbao_agentgateway_openhands_mint_approle_name]
         if openbao_agentgateway_openhands_mint_secret_id_cidr | length > 0 else [])
      + ([openbao_dify_secret_id_issuer_approle_name]
