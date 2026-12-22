@@ -158,7 +158,7 @@ class TestAppRoleTaxonomy(unittest.TestCase):
             self.assertNotIn("secret_id_ttl", role)
             self.assertEqual(
                 secret_id_ttls[name],
-                variables["openbao_rotated_domain_secret_id_ttl"],
+                variables["openbao_host_held_secret_id_ttl"],
             )
             self.assertEqual(
                 variables["openbao_approle_secret_id_num_uses_overrides"][name], 0
