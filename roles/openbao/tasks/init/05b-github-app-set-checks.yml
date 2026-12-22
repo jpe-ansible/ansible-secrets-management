@@ -79,7 +79,31 @@
       {{ gm.mount }}/permissionset/{{ item.name }} must use its declared
       public-only permission map and repository scope.
     quiet: true
-  loop: "{{ gm.permission_sets }}"
+  loop: >-
+    {{ gm.permission_sets
+       | rejectattr('name', 'equalto', openbao_github_agents_claude_session_set_name) | list }}
+  loop_control:
+    label: "{{ item.name }}"
+  when: gm.mount == openbao_github_agents_mount
+
+- name: "Assert the Claude session set names exactly one public repository on mount {{ gm.mount }}"
+  ansible.builtin.assert:
+    that:
+      - >-
+        item.permissions
+        == {'contents': 'write', 'metadata': 'read', 'pull_requests': 'write'}
+      - item.repositories | length == 1
+      - item.repositories | select('match', '^[A-Za-z0-9_.-]+$') | list == item.repositories
+      - >-
+        item.repositories_within
+        == 'public-write-' ~ (openbao_github_agents_claude_session_owner | lower)
+    fail_msg: >-
+      {{ gm.mount }}/permissionset/{{ item.name }} must name exactly one public
+      repository and carry its declared permission map.
+    quiet: true
+  loop: >-
+    {{ gm.permission_sets
+       | selectattr('name', 'equalto', openbao_github_agents_claude_session_set_name) | list }}
   loop_control:
     label: "{{ item.name }}"
   when: gm.mount == openbao_github_agents_mount

@@ -70,6 +70,26 @@ openbao_sandbox_agent_approles:
     token_max_ttl: 255m
     manage_secret_id: false
 
+# Identities of a Claude session container, by longest token lifetime. The
+# arrangement holds their grants. No SecretID is stored: agent-workstation
+# issues one wrapped, single-use SecretID when a session starts.
+openbao_claude_session_token_max_ttls:
+  claude-session-login: 5m
+  claude-session-github: 12h
+  claude-session-slice-a: 12h
+  claude-session-slice-b: 12h
+openbao_claude_session_approles: >-
+  {%- set _entries = [] -%}
+  {%- for _name, _max_ttl in openbao_claude_session_token_max_ttls.items() -%}
+  {%- set _ = _entries.append({
+      'name': _name, 'policy': openbao_arrangement_policy_prefix ~ _name,
+      'secret_id_bound_cidrs': openbao_sandbox_agent_cidrs,
+      'secret_id_ttl': '15m', 'secret_id_num_uses': 1,
+      'token_ttl': '5m' if _max_ttl == '5m' else '15m', 'token_max_ttl': _max_ttl,
+      'manage_secret_id': false}) -%}
+  {%- endfor -%}
+  {{ _entries }}
+
 # The router holds one reader credential for each exact agent-tier leaf.
 # Write-tier identities require trusted callers; SecretIDs use the existing
 # rotated domain-identity lifecycle consumed by the router.

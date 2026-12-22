@@ -36,3 +36,15 @@ path "{{ openbao_oauthapp_mount }}/creds/slack-claude-reader-{{ _kind }}" {
   capabilities = ["read"]
 }
 {% endfor %}
+# Starts Claude session containers: wrapped, single-use SecretIDs that work only
+# from the sandbox addresses. The grants behind them stay out of reach here.
+{% for _name in openbao_claude_session_token_max_ttls %}
+path "auth/approle/role/{{ _name }}/role-id" {
+  capabilities = ["read"]
+}
+path "auth/approle/role/{{ _name }}/secret-id" {
+  capabilities = ["create", "update"]
+  min_wrapping_ttl = "1s"
+  max_wrapping_ttl = "15m"
+}
+{% endfor %}

@@ -147,6 +147,10 @@ openbao_approle_cidr_class_overrides:
   sandbox-opencode-write: sandbox_agent
   sandbox-cursor-read: sandbox_agent
   sandbox-cursor-write: sandbox_agent
+  claude-session-login: sandbox_agent
+  claude-session-github: sandbox_agent
+  claude-session-slice-a: sandbox_agent
+  claude-session-slice-b: sandbox_agent
   # Backs the interactive `aikey <harness>` function, which runs on the
   # workstation.
   ai-readonly: machine_or_workstation

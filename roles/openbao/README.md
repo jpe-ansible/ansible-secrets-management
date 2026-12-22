@@ -59,6 +59,13 @@ suffixed sets and prints a debug line.
 A person installs the GitHub App in each owner and selects its repositories in
 GitHub. During converge, the role resolves that owner's public repository list.
 
+The `claude-session` set names exactly one public repository, set by
+`openbao_github_agents_claude_session_owner` and
+`openbao_github_agents_claude_session_repositories`. An identity that reads the
+set gets a token for that repository only: `contents` and `pull_requests` write.
+The role omits the set unless one repository and the owner's installation ID are
+configured, and refuses a repository that is not in the owner's public list.
+
 ## Splunk secrets engine plugin
 
 `openbao_splunk_engine_enabled` (default `false`) stages, registers, enables,

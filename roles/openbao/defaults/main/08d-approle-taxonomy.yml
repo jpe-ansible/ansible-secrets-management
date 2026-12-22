@@ -136,6 +136,9 @@ openbao_approle_class_map: >-
   {%- for role in openbao_workstation_ssh_key_reader_approles -%}
   {%- set _ = _classes.update({role.name: 'service-runtime'}) -%}
   {%- endfor -%}
+  {%- for _name in openbao_claude_session_token_max_ttls -%}
+  {%- set _ = _classes.update({_name: 'untrusted-sandbox'}) -%}
+  {%- endfor -%}
   {%- for reader in openbao_app_agent_reader_identities -%}
   {%- set _ = _classes.update({'app-agent-' ~ reader.tier: reader.trust_class}) -%}
   {%- endfor -%}
