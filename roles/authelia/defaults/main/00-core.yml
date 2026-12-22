@@ -91,6 +91,9 @@ authelia_wall_kiosk_domains: >-
 authelia_api_bypass_default_resource: "^/api(?:/.*)?$"
 authelia_api_bypass_domains:
   - domain: "zammad.{{ authelia_cookie_domain }}"
+  # Zammad's own MCP server answers only POST with a personal access token, one exact path.
+  - domain: "zammad.{{ authelia_cookie_domain }}"
+    resource: "^/mcp$"
   - domain: "homebox.{{ authelia_cookie_domain }}"
     resource: "^/api/"
   # Langfuse serves OTLP trace ingestion under /api/public and its NextAuth
