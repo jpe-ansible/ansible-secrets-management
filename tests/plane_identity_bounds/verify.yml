@@ -164,13 +164,13 @@
             == [item.ttl | community.general.to_seconds | int]
         fail_msg: "{{ item.name }} requires a {{ item.uses }}-use, {{ item.ttl }} secret_id (0 = unlimited)."
       loop:
-        - { name: "{{ openbao_open_llm_approle_name }}", uses: 0, ttl: "{{ openbao_rotated_domain_secret_id_ttl }}" }
+        - { name: "{{ openbao_open_llm_approle_name }}", uses: 0, ttl: "{{ openbao_host_held_secret_id_ttl }}" }
         - name: "{{ openbao_github_ci_resolver_approle_name }}"
           uses: 0
-          ttl: "{{ openbao_rotated_domain_secret_id_ttl }}"
+          ttl: "{{ openbao_host_held_secret_id_ttl }}"
         - name: "{{ openbao_openhands_approle_name }}"
           uses: 0
-          ttl: "{{ openbao_rotated_domain_secret_id_ttl }}"
+          ttl: "{{ openbao_host_held_secret_id_ttl }}"
         - { name: proxman, uses: 30, ttl: 24h }
 
     - name: Dispatcher and OpenHands pairs rotate through the platform env document, not Doppler
@@ -182,11 +182,11 @@
           - >-
             (openbao_approle_secret_id_ttl_overrides[openbao_open_llm_approle_name]
              | community.general.to_seconds | int)
-            == (openbao_rotated_domain_secret_id_ttl | community.general.to_seconds | int)
+            == (openbao_host_held_secret_id_ttl | community.general.to_seconds | int)
           - >-
             (openbao_approle_secret_id_ttl_overrides[openbao_openhands_approle_name]
              | community.general.to_seconds | int)
-            == (openbao_rotated_domain_secret_id_ttl | community.general.to_seconds | int)
+            == (openbao_host_held_secret_id_ttl | community.general.to_seconds | int)
           - openbao_open_llm_approle_name not in openbao_rotate_doppler_sync_domains
           - openbao_github_ci_resolver_approle_name not in openbao_rotate_doppler_sync_domains
           - openbao_openhands_approle_name not in openbao_rotate_doppler_sync_domains

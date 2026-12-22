@@ -136,7 +136,9 @@ def test_agentgateway_openhands_mint_identity_is_bound_and_rotated_with_address(
     assert parameters["secret_id_num_uses"] == "0"
     assert role["token_ttl"] == openhands["token_ttl"] == "1h"
     assert role["token_max_ttl"] == openhands["token_max_ttl"] == "1h"
-    assert ttls[APPROLE_NAME] == ttls["openhands"]
+    assert ttls[APPROLE_NAME] == _render_value(
+        gateway_defaults, "{{ openbao_rotated_domain_secret_id_ttl }}"
+    )
     assert rotated.count(APPROLE_NAME) == 1
 
 
