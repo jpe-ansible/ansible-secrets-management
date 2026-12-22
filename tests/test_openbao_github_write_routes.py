@@ -20,6 +20,7 @@ DEFAULTS = ROOT / "roles/openbao/defaults/main"
 OIDC_TASKS = ROOT / "roles/openbao/tasks/init/09c-github-oidc.yml"
 APP_SET_CHECKS_TASKS = ROOT / "roles/openbao/tasks/init/05b-github-app-set-checks.yml"
 
+RELEASED_REFS = ["@refs/heads/main", "@refs/tags/v*"]
 OPENHANDS_PERMISSIONS = {
     "actions": "read",
     "checks": "read",
@@ -155,6 +156,7 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
         "app_id": "12345",
         "orgs": ["ExampleOrg"],
         "workflows": [workflow],
+        "workflow_ref_suffixes": RELEASED_REFS,
         "permissions": OPENHANDS_PERMISSIONS,
         "token_ttl": "60m",
         "token_max_ttl": "60m",
@@ -198,7 +200,7 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
         "org": "ExampleOrg",
         "set": expected_set,
         "bound_claims": {
-            "job_workflow_ref": [f"{workflow}@*"],
+            "job_workflow_ref": [f"{workflow}{ref}" for ref in RELEASED_REFS],
             "repository_owner": ["ExampleOrg", "JacobPEvans"],
         },
     }
@@ -267,12 +269,12 @@ def test_repository_entry_limits_the_set_and_role_to_that_repository(
 
     assert [role["bound_claims"] for role in output["roles"]] == [
         {
-            "job_workflow_ref": [f"{workflow}@*"],
+            "job_workflow_ref": [f"{workflow}{ref}" for ref in RELEASED_REFS],
             "repository_owner": ["ExampleOrg", "JacobPEvans"],
             "repository": "ExampleOrg/Fixture.Repo",
         },
         {
-            "job_workflow_ref": [f"{workflow}@*"],
+            "job_workflow_ref": [f"{workflow}{ref}" for ref in RELEASED_REFS],
             "repository_owner": ["JacobPEvans", "OtherOrg"],
         },
     ]
@@ -623,8 +625,7 @@ def test_openhands_workflows_route_uses_the_shared_ref_suffix_fallback(
     route = next(
         item for item in output["routes"] if item["prefix"] == "openhands-workflows"
     )
-    # Like openhands-write, the route carries no workflow_ref_suffixes key, so
-    # the write OIDC role falls back to the shared ref suffix.
+    # The route carries no workflow_ref_suffixes key, so its role falls back to the shared ref suffix.
     assert "workflow_ref_suffixes" not in route
     assert route == {
         "prefix": "openhands-workflows",
@@ -987,7 +988,7 @@ def test_generic_oidc_role_task_inputs_preserve_openhands_payload_and_add_claude
             ),
             {
                 "job_workflow_ref": [
-                    "example-org/example-repo/.github/workflows/write.yml@*"
+                    f"example-org/example-repo/.github/workflows/write.yml{ref}" for ref in RELEASED_REFS
                 ],
                 "repository_owner": ["ExampleOrg", "JacobPEvans"],
             },
