@@ -92,6 +92,10 @@ authelia_wall_kiosk_domains: >-
 authelia_mcp_client_networks: >-
   {{ groups['llm_router_group'] | default([]) | map('extract', hostvars, 'container_ip')
      | map('regex_replace', '$', '/32') | list }}
+# Jarvis's guest, as a single host: the only client of Bambuddy's MCP endpoint.
+authelia_bambuddy_mcp_client_networks: >-
+  {{ groups['all'] | select('equalto', 'hermes-jarvis') | map('extract', hostvars, 'container_ip')
+     | map('regex_replace', '$', '/32') | list }}
 
 authelia_api_bypass_default_resource: "^/api(?:/.*)?$"
 authelia_api_bypass_domains:
@@ -101,6 +105,10 @@ authelia_api_bypass_domains:
   - domain: "zammad.{{ authelia_cookie_domain }}"
     resource: "^/mcp$"
     networks: "{{ authelia_mcp_client_networks }}"
+  # Bambuddy's own MCP server answers only a request with one of its API keys.
+  - domain: "3d.{{ authelia_cookie_domain }}"
+    resource: "^/mcp$"
+    networks: "{{ authelia_bambuddy_mcp_client_networks }}"
   - domain: "homebox.{{ authelia_cookie_domain }}"
     resource: "^/api/"
   # Langfuse serves OTLP trace ingestion under /api/public and its NextAuth
