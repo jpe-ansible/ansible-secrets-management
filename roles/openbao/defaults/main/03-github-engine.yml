@@ -430,6 +430,7 @@ openbao_github_git_mirror_permissions:
 openbao_github_git_mirror_set_names:
   - git-mirror-dryvist
   - git-mirror-JacobPEvans
+  - git-mirror-JacobPEvans-OG
   - git-mirror-JacobPEvans-personal
   - git-mirror-jpe-ansible
   - git-mirror-JacobPEvans-ai
@@ -444,6 +445,10 @@ openbao_github_git_mirror_permission_sets: >-
       {'name': 'git-mirror-JacobPEvans',
        'tier': 'agents',
        'installation_id': openbao_github_jacobpevans_installation_id,
+       'permissions': openbao_github_git_mirror_permissions},
+      {'name': 'git-mirror-JacobPEvans-OG',
+       'tier': 'agents',
+       'installation_id': openbao_github_admin_personal_installation_id,
        'permissions': openbao_github_git_mirror_permissions},
       {'name': 'git-mirror-JacobPEvans-personal',
        'tier': 'agents',

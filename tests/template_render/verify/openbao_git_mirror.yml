@@ -1,5 +1,5 @@
 ---
-# The git-mirror identity mints only its eight read-only installation sets. The
+# The git-mirror identity mints only its nine read-only installation sets. The
 # sets live on the admin mount with no repository list, the policy names them
 # explicitly, and no ambient or orchestrator policy inherits them.
 - name: Render and verify the git-mirror identity
@@ -15,6 +15,7 @@
     _mirror_paths:
       - "{{ openbao_github_mount }}/token/git-mirror-dryvist"
       - "{{ openbao_github_mount }}/token/git-mirror-JacobPEvans"
+      - "{{ openbao_github_mount }}/token/git-mirror-JacobPEvans-OG"
       - "{{ openbao_github_mount }}/token/git-mirror-JacobPEvans-personal"
       - "{{ openbao_github_mount }}/token/git-mirror-jpe-ansible"
       - "{{ openbao_github_mount }}/token/git-mirror-JacobPEvans-ai"
@@ -58,7 +59,7 @@
         openbao_github_jpe_siem_observability_installation_id: "1007"
         openbao_github_jpe_openbao_plugin_secrets_installation_id: "1008"
 
-    - name: Read the eight git-mirror permission sets
+    - name: Read the nine git-mirror permission sets
       ansible.builtin.set_fact:
         _mirror_sets: >-
           {{ openbao_github_permission_sets
@@ -67,7 +68,7 @@
     - name: Assert each set is read-only, installation-wide and on the admin mount
       ansible.builtin.assert:
         that:
-          - _mirror_sets | length == 8
+          - _mirror_sets | length == 9
           - >-
             (_mirror_sets | map(attribute='name') | sort)
             == (openbao_github_git_mirror_set_names | sort)
@@ -75,7 +76,7 @@
           - _mirror_sets | map(attribute='tier') | unique | list == ['agents']
           - >-
             (_mirror_sets | selectattr('permissions', 'equalto',
-             {'contents': 'read', 'metadata': 'read'}) | list | length) == 8
+             {'contents': 'read', 'metadata': 'read'}) | list | length) == 9
           - _mirror_sets | selectattr('repositories', 'defined') | list == []
           - >-
             (_mirror_sets | selectattr('name', 'equalto', 'git-mirror-dryvist')
@@ -83,6 +84,9 @@
           - >-
             (_mirror_sets | selectattr('name', 'equalto', 'git-mirror-JacobPEvans')
              | map(attribute='installation_id') | first) == '1002'
+          - >-
+            (_mirror_sets | selectattr('name', 'equalto', 'git-mirror-JacobPEvans-OG')
+             | map(attribute='installation_id') | first) == '1003'
           - >-
             (_mirror_sets | selectattr('name', 'equalto', 'git-mirror-JacobPEvans-personal')
              | map(attribute='installation_id') | first) == '1003'
@@ -102,7 +106,7 @@
             (_mirror_sets | selectattr('name', 'equalto', 'git-mirror-jpe-openbao-plugin-secrets')
              | map(attribute='installation_id') | first) == '1008'
         fail_msg: >-
-          The git-mirror sets must be eight installation-wide sets on the admin
+          The git-mirror sets must be nine installation-wide sets on the admin
           mount, each granting contents and metadata read only, each pinned to
           its owner's installation.
 
@@ -131,13 +135,13 @@
           {{ _policy_raw.results[0].content | b64decode
              | regex_findall('(?m)^path "([^"]+)"') }}
 
-    - name: Assert the git-mirror policy grants exactly the eight token paths
+    - name: Assert the git-mirror policy grants exactly the nine token paths
       ansible.builtin.assert:
         that:
           - _mirror_policy_paths == _mirror_paths
         fail_msg: >-
           The git-mirror policy grants {{ _mirror_policy_paths }}. It must grant
-          only the token endpoints of its eight sets.
+          only the token endpoints of its nine sets.
 
     - name: Assert the git-mirror policy grants create, read and update on each set
       ansible.builtin.assert:
@@ -207,7 +211,7 @@
           {{ openbao_github_permission_sets
              | selectattr('name', 'in', openbao_github_git_mirror_set_names) | list }}
 
-    - name: Assert the personal set is omitted and the other seven remain
+    - name: Assert both personal sets are omitted and the other seven remain
       ansible.builtin.assert:
         that:
           - >-
@@ -217,5 +221,5 @@
                 'git-mirror-jpe-openbao-plugin-secrets', 'git-mirror-jpe-private',
                 'git-mirror-jpe-siem-observability']
         fail_msg: >-
-          With the personal installation unset only the personal set must be
+          With the personal installation unset only the personal sets must be
           omitted. An installation-wide set with no installation is unbounded.
