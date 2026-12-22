@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.218.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.217.1...v0.218.0) (2026-12-22)
+
+
+### Features
+
+* **openbao:** let tofu-github read two more private override documents ([#1294](https://github.com/jpe-ansible/ansible-secrets-management/issues/1294)) ([88dd8ee](https://github.com/jpe-ansible/ansible-secrets-management/commit/88dd8ee45a4fcaa517cff45bcd8bf50f0998b01a))
+
+
+### Bug Fixes
+
+* **openbao:** audit empty mounts in the rotation-age check ([#1293](https://github.com/jpe-ansible/ansible-secrets-management/issues/1293)) ([c9004f4](https://github.com/jpe-ansible/ansible-secrets-management/commit/c9004f454740418da78bfea5d569e5ec2bc99a67))
+
 ## [0.217.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.217.0...v0.217.1) (2026-12-22)
 
 
