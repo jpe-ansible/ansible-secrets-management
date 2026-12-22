@@ -28,6 +28,12 @@ path "ext-smarthome/data/bambu/main/rw" {
 path "ext-smarthome/metadata/bambu/main/rw" {
   capabilities = ["read"]
 }
+path "int/data/homeassistant/mcp/rw" {
+  capabilities = ["read"]
+}
+path "int/metadata/homeassistant/mcp/rw" {
+  capabilities = ["read"]
+}
 
 # jarvis Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
 path "oauthapp/creds/slack-jarvis-bot" {
