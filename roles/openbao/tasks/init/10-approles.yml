@@ -116,6 +116,17 @@
     - openbao_bootstrap_token is defined
     - openbao_openhands_secret_id_cidr | length > 0
 
+# hatchet-work-loop's bind is the Hatchet worker host alone.
+- name: Assert the hatchet-work-loop bind, when supplied, is one address as a /32
+  ansible.builtin.assert:
+    that:
+      - openbao_hatchet_work_loop_secret_id_cidr is match('^[0-9]{1,3}([.][0-9]{1,3}){3}/32$')
+    fail_msg: OPENBAO_HATCHET_WORK_LOOP_SECRET_ID_CIDR must be a single address as a /32.
+    quiet: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_hatchet_work_loop_secret_id_cidr | length > 0
+
 - name: >-
     Assert the agentgateway OpenHands mint bind, when supplied, is one address as a /32
   ansible.builtin.assert:
