@@ -495,6 +495,17 @@ openbao_github_role_eval_status_permission_sets:
     installation_id: "{{ openbao_github_jpe_ansible_installation_id }}"
     repositories: [ansible-homelab-ai]
     permissions: "{{ openbao_github_role_eval_status_permissions }}"
+# The Hatchet work loop reads public pull requests and checks with a signed-in
+# request limit. Its set names one public repository, so the token shows no
+# private repository, not even its name.
+openbao_github_work_loop_read_set_name: work-loop-read
+openbao_github_work_loop_read_permission_sets:
+  - name: "{{ openbao_github_work_loop_read_set_name }}"
+    tier: agents
+    installation_id: "{{ openbao_github_dryvist_installation_id }}"
+    repositories: [ansible-proxmox-apps]
+    permissions:
+      metadata: read
 # PR-automation workflow files: contents, pull requests and workflows write,
 # nothing else, one set per Enterprise installation in
 # openbao_github_org_secrets_installations (named <org>-workflows-write). Tier
@@ -704,6 +715,7 @@ openbao_github_admin_permission_sets: >-
      + openbao_github_router_snapshot_permission_sets
      + openbao_github_git_mirror_permission_sets
      + openbao_github_role_eval_status_permission_sets
+     + openbao_github_work_loop_read_permission_sets
      + openbao_github_workflows_write_permission_sets
      + openbao_github_dispatch_permission_sets
      + openbao_github_runner_register_permission_sets }}
