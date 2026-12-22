@@ -53,8 +53,9 @@
             authelia_oidc_client_secret_hashes: >-
               {{ dict(['homarr', 'langfuse', 'phoenix', 'semaphore', 'terrakube_dex',
                        'grafana', 'litellm', 'openbao_ui', 'bao_elevate_trusted',
-                       'bao_elevate_policy_sync', 'youtrack', 'vikunja', 'nautobot', 'leantime', 'immich']
-                      | zip([_authelia_test_client_secret_hash] * 15)) }}
+                       'bao_elevate_policy_sync', 'youtrack', 'vikunja', 'nautobot', 'leantime', 'immich',
+                       'bambuddy']
+                      | zip([_authelia_test_client_secret_hash] * 16)) }}
           no_log: true
 
         - name: Create valid users database and referenced files
