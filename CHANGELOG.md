@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.215.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.214.0...v0.215.0) (2026-12-22)
+
+
+### Features
+
+* **openbao:** declare jpe-opentofu in the GitHub organization catalog ([#1272](https://github.com/jpe-ansible/ansible-secrets-management/issues/1272)) ([6e6c4fc](https://github.com/jpe-ansible/ansible-secrets-management/commit/6e6c4fcf95a16b8da8f05eff526e7786d315047c))
+* **openbao:** declare router keys for three more agents ([#1274](https://github.com/jpe-ansible/ansible-secrets-management/issues/1274)) ([745ac24](https://github.com/jpe-ansible/ansible-secrets-management/commit/745ac24ac571123fdc61f1c4aa6a58467ddedd40))
+
+
+### Bug Fixes
+
+* **openbao:** keep a login held by one host valid for 30 days ([#1266](https://github.com/jpe-ansible/ansible-secrets-management/issues/1266)) ([a63c1a2](https://github.com/jpe-ansible/ansible-secrets-management/commit/a63c1a23608a1a7bed144bbcc8c8c503f0baaaa9))
+
 ## [0.214.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.213.0...v0.214.0) (2026-12-22)
 
 
