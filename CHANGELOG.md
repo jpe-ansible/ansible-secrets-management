@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.210.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.210.1...v0.210.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ci:** name the push run's merge gate separately ([#1253](https://github.com/jpe-ansible/ansible-secrets-management/issues/1253)) ([54ebded](https://github.com/jpe-ansible/ansible-secrets-management/commit/54ebdedf52ba50407d11e095284c569fa290ba34))
+* **openbao:** read the Jarvis Slack credentials from the Slack zone ([#1256](https://github.com/jpe-ansible/ansible-secrets-management/issues/1256)) ([54eab39](https://github.com/jpe-ansible/ansible-secrets-management/commit/54eab3934c035d339d9c52e199948160f2f74c79))
+
 ## [0.210.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.210.0...v0.210.1) (2026-12-21)
 
 
