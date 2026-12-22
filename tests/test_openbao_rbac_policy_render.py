@@ -68,6 +68,11 @@ _ARRANGEMENT = yaml.safe_load(
 )
 
 
+_SANDBOX_APPROLES = yaml.safe_load(
+    (ROOT / "roles/openbao/defaults/main/07h-sandbox-agent-approles.yml").read_text(encoding="utf-8")
+)
+
+
 def render(policies):
     """Render the real pairs-builder expression from the task file."""
     task = _task()
@@ -82,6 +87,9 @@ def render(policies):
         "openbao_oauthapp_slack_apps": _OAUTH["openbao_oauthapp_slack_apps"],
         "openbao_arrangement_restricted_classes": _ARRANGEMENT[
             "openbao_arrangement_restricted_classes"
+        ],
+        "openbao_claude_session_token_max_ttls": _SANDBOX_APPROLES[
+            "openbao_claude_session_token_max_ttls"
         ],
     }
     # lookup('template', ...) resolves relative to the role's templates/

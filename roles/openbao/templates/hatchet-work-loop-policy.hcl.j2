@@ -1,0 +1,7 @@
+{{ ansible_managed | comment }}
+# hatchet-work-loop mints only the read-only GitHub set of the Hatchet work loop.
+{% for permission_set in openbao_github_permission_sets | selectattr('name', 'equalto', openbao_github_work_loop_read_set_name) %}
+path "{{ permission_set.mount }}/token/{{ permission_set.name }}" {
+  capabilities = ["create", "read", "update"]
+}
+{% endfor %}

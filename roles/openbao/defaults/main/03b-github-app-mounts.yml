@@ -143,12 +143,34 @@ openbao_github_agents_owner_permission_sets: >-
   {%- endif -%}
   {%- endfor -%}
   {{ _sets }}
+# The write set for Claude session containers. The set names its one public
+# repository, so an identity that reads it cannot choose another.
+openbao_github_agents_claude_session_set_name: claude-session
+openbao_github_agents_claude_session_owner: JacobPEvans
+openbao_github_agents_claude_session_repositories: [python-template]
+openbao_github_agents_claude_session_permissions:
+  contents: write
+  metadata: read
+  pull_requests: write
+openbao_github_agents_claude_session_permission_sets: >-
+  {{ [{'name': openbao_github_agents_claude_session_set_name,
+       'tier': 'claude-session',
+       'installation_id':
+         openbao_github_agents_owner_installation_ids[openbao_github_agents_claude_session_owner],
+       'permissions': openbao_github_agents_claude_session_permissions,
+       'repositories': openbao_github_agents_claude_session_repositories,
+       'repositories_within':
+         'public-write-' ~ (openbao_github_agents_claude_session_owner | lower)}]
+     if (openbao_github_agents_owner_installation_ids[openbao_github_agents_claude_session_owner]
+         | length > 0
+         and openbao_github_agents_claude_session_repositories | length == 1) else [] }}
 openbao_github_agents_permission_sets: >-
   {{ ((openbao_github_agents_permission_set_definitions
        | map('combine', {'installation_id': openbao_github_agents_installation_id,
                         'public_repos_of': 'dryvist'}) | list)
       if openbao_github_agents_installation_id | length > 0 else [])
-     + openbao_github_agents_owner_permission_sets }}
+     + openbao_github_agents_owner_permission_sets
+     + openbao_github_agents_claude_session_permission_sets }}
 
 openbao_github_hermes_mount: github-hermes
 # Two identities split by repository visibility: neither can mint a token that

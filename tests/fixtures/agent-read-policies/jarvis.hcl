@@ -22,16 +22,16 @@ path "int/data/homebox/main/ro" {
 path "int/metadata/homebox/main/ro" {
   capabilities = ["read"]
 }
-path "ext-smarthome/data/bambu/main/rw" {
-  capabilities = ["read"]
-}
-path "ext-smarthome/metadata/bambu/main/rw" {
-  capabilities = ["read"]
-}
 path "int/data/homeassistant/mcp/rw" {
   capabilities = ["read"]
 }
 path "int/metadata/homeassistant/mcp/rw" {
+  capabilities = ["read"]
+}
+path "int/data/bambuddy/mcp/rw" {
+  capabilities = ["read"]
+}
+path "int/metadata/bambuddy/mcp/rw" {
   capabilities = ["read"]
 }
 

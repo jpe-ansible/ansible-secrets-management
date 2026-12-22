@@ -202,6 +202,11 @@ openbao_base_approles_core:
   - name: "{{ openbao_hatchet_eval_status_approle_name }}"
     policy: "{{ openbao_hatchet_eval_status_policy_name }}"
     token_ttl: 15m
+  # The Hatchet work loop mints its read-only GitHub token from its own host.
+  - name: "{{ openbao_hatchet_work_loop_approle_name }}"
+    policy: "{{ openbao_hatchet_work_loop_policy_name }}"
+    secret_id_bound_cidrs: "{{ openbao_hatchet_work_loop_secret_id_cidr }}"
+    token_ttl: 15m
   - name: "{{ openbao_reconcile_approle_name }}"
     policy: "{{ openbao_reconcile_policy_name }}"
     token_ttl: "{{ openbao_reconcile_approle_token_ttl }}"
@@ -332,6 +337,7 @@ openbao_base_approles: >-
   {{ openbao_base_approles_core + openbao_base_approles_elevated
      + openbao_agentgateway_openhands_mint_approles
      + openbao_hermes_private_agent_approles + openbao_sandbox_agent_approles
+     + openbao_claude_session_approles
      + openbao_pepper_approles + openbao_jarvis_approles
      + openbao_workstation_ssh_key_reader_approles
      + openbao_app_agent_tier_reader_approles

@@ -463,10 +463,10 @@ def test_jarvis_policy_reads_only_its_bucket_and_slack_credentials(pepper_defaul
         "int/metadata/nautobot/main/ro",
         "int/data/homebox/main/ro",
         "int/metadata/homebox/main/ro",
-        "ext-smarthome/data/bambu/main/rw",
-        "ext-smarthome/metadata/bambu/main/rw",
         "int/data/homeassistant/mcp/rw",
         "int/metadata/homeassistant/mcp/rw",
+        "int/data/bambuddy/mcp/rw",
+        "int/metadata/bambuddy/mcp/rw",
         "oauthapp/creds/slack-jarvis-bot",
         "oauthapp/creds/slack-jarvis-app",
     ]

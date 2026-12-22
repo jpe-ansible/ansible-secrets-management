@@ -58,6 +58,7 @@ def _owner_values(platform_env):
         "openbao_github_agents_owner_installation_ids",
         "openbao_github_agents_installation_id",
         "openbao_github_agents_owner_permission_sets",
+        "openbao_github_agents_claude_session_permission_sets",
         "openbao_github_agents_permission_sets",
         "openbao_github_agents_set_permissions",
     ):

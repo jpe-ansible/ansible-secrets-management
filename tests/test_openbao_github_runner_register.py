@@ -78,6 +78,7 @@ def _admin_sets(variables):
         "openbao_github_router_snapshot_permission_sets": [],
         "openbao_github_git_mirror_permission_sets": [],
         "openbao_github_role_eval_status_permission_sets": [],
+        "openbao_github_work_loop_read_permission_sets": [],
         "openbao_github_workflows_write_permission_sets": [],
         "openbao_github_dispatch_permission_sets": [],
     }

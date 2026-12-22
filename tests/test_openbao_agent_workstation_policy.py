@@ -21,6 +21,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles/openbao/defaults/main"
 POLICY_NAME_VARIABLE = "{{ openbao_agent_workstation_policy_name }}"
 ROLE_NAME_VARIABLE = "{{ openbao_agent_workstation_approle_name }}"
+CLAUDE_SESSION_ROLES = list(
+    yaml.safe_load((DEFAULTS / "07h-sandbox-agent-approles.yml").read_text(encoding="utf-8"))[
+        "openbao_claude_session_token_max_ttls"
+    ]
+)
 READS = (
     "secret/data/apps/nautobot",
     "secret/data/ai/mcp",
@@ -113,7 +118,22 @@ def test_rendered_agent_workstation_policy_contains_only_its_exact_reads():
         ("secret/data/ai/dify/agent-apps/*", '["read"]'),
         ("oauthapp/creds/slack-claude-reader-bot", '["read"]'),
         ("oauthapp/creds/slack-claude-reader-user", '["read"]'),
+        *((f"auth/approle/role/{name}/role-id", '["read"]') for name in CLAUDE_SESSION_ROLES),
     ]
+
+
+def test_agent_workstation_issues_only_wrapped_secret_ids_for_claude_sessions():
+    _, policy = _render_policy()
+    issued = re.findall(
+        r'(?ms)^path "auth/approle/role/([^"]+)/secret-id" \{\n(.*?)^\}', policy
+    )
+    assert [name for name, _ in issued] == CLAUDE_SESSION_ROLES
+    for _, body in issued:
+        assert [line.strip() for line in body.splitlines()] == [
+            'capabilities = ["create", "update"]',
+            'min_wrapping_ttl = "1s"',
+            'max_wrapping_ttl = "15m"',
+        ]
 
 
 @pytest.fixture(scope="module")
