@@ -1,4 +1,4 @@
-"""The Hatchet work loop can mint one read-only GitHub set, from one host."""
+"""The Hatchet work loop can mint one read-only GitHub set, from its worker hosts only."""
 
 import re
 
@@ -8,7 +8,7 @@ from test_openbao_open_llm_bind import passes
 
 NAME = "hatchet-work-loop"
 TEMPLATE = ROOT / "roles/openbao/templates/hatchet-work-loop-policy.hcl.j2"
-BIND_TASK = "Assert the hatchet-work-loop bind, when supplied, is one address as a /32"
+BIND_TASK = "Assert the hatchet-work-loop bind, when supplied, lists single addresses as /32"
 
 
 def test_policy_mints_only_the_read_set_of_one_public_repository():
@@ -46,6 +46,14 @@ def test_identity_is_a_standing_host_login_with_a_short_token():
     ]
 
 
-@pytest.mark.parametrize(("cidr", "valid"), [("192.0.2.30/32", True), ("192.0.2.0/24", False), ("0.0.0.0/0", False)])
-def test_bind_is_one_host(cidr, valid):
+@pytest.mark.parametrize(
+    ("cidr", "valid"),
+    [
+        ("192.0.2.30/32", True),
+        ("192.0.2.30/32,192.0.2.31/32", True),
+        ("192.0.2.0/24", False),
+        ("192.0.2.30/32,0.0.0.0/0", False),
+    ],
+)
+def test_bind_lists_single_hosts(cidr, valid):
     assert passes(cidr, BIND_TASK, "openbao_hatchet_work_loop_secret_id_cidr") is valid

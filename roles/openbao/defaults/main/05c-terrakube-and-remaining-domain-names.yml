@@ -483,9 +483,9 @@ openbao_dify_secret_id_issuer_secret_id_cidr: >-
 # converge.
 openbao_openhands_secret_id_cidr: >-
   {{ openbao_platform_bind_cidrs['OPENBAO_OPENHANDS_SECRET_ID_CIDR'] }}
-# The Hatchet worker host's single address as a /32 (init/10-approles.yml asserts
-# the shape), read from the platform environment document. Empty fails the
-# converge.
+# Each Hatchet worker host's address as a /32, separated by commas
+# (init/10-approles.yml asserts the shape), read from the platform environment
+# document. Empty fails the converge.
 openbao_hatchet_work_loop_secret_id_cidr: >-
   {{ openbao_platform_bind_cidrs['OPENBAO_HATCHET_WORK_LOOP_SECRET_ID_CIDR'] }}
 # The API gateway guest's single /32, supplied by the platform environment map.
