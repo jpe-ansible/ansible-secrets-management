@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.213.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.212.0...v0.213.0) (2026-12-22)
+
+
+### Features
+
+* **authelia:** let the ticket system MCP endpoint authenticate by its own token ([#1261](https://github.com/jpe-ansible/ansible-secrets-management/issues/1261)) ([3a5cd2e](https://github.com/jpe-ansible/ansible-secrets-management/commit/3a5cd2e6c1382b69cc0f788066403ae388ab5b68))
+
+
+### Bug Fixes
+
+* **openbao:** bind the OpenHands write roles to released workflows ([#1263](https://github.com/jpe-ansible/ansible-secrets-management/issues/1263)) ([7f6c309](https://github.com/jpe-ansible/ansible-secrets-management/commit/7f6c30914c6cf15769fb86413a757651c88ea54d))
+
 ## [0.212.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.211.0...v0.212.0) (2026-12-22)
 
 
