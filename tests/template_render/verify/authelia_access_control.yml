@@ -43,6 +43,7 @@
       nautobot: x
       leantime: x
       immich: x
+      bambuddy: x
     # The YouTrack redirect URI names the Hub auth module id read from the store.
     bao_apps_secrets:
       authelia_oidc_youtrack_auth_module_id: test-auth-module
@@ -368,6 +369,24 @@
           {{ (_authelia_raw.content | b64decode | from_yaml)
              ['identity_providers']['oidc']['clients']
              | selectattr('client_id', 'eq', 'immich') | first }}
+
+    - name: Assert the Bambuddy confidential client carries the claims it reads
+      ansible.builtin.assert:
+        that:
+          - _bambuddy_client.public == false
+          - _bambuddy_client.redirect_uris == ['https://3d.example.test/api/v1/auth/oidc/callback']
+          - _bambuddy_client.authorization_policy == 'deny_household'
+          - _bambuddy_client.require_pkce == true
+          - _bambuddy_client.token_endpoint_auth_method == 'client_secret_post'
+          - >-
+            ['email', 'email_verified', 'preferred_username']
+            | difference(_oidc.claims_policies[_bambuddy_client.claims_policy].id_token) | length == 0
+        fail_msg: >-
+          the Bambuddy OIDC client is missing or malformed in the rendered
+          configuration (got {{ _bambuddy_client | default('ABSENT') }})
+      vars:
+        _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml)['identity_providers']['oidc'] }}"
+        _bambuddy_client: "{{ _oidc['clients'] | selectattr('client_id', 'eq', 'bambuddy') | first }}"
 
     # set_fact outranks the include_vars-loaded role defaults; task vars do not.
     - name: Point one standard OIDC client at one household user's domain

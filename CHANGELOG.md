@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.212.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.211.0...v0.212.0) (2026-12-22)
+
+
+### Features
+
+* **authelia:** add the Bambuddy OIDC client ([#1259](https://github.com/jpe-ansible/ansible-secrets-management/issues/1259)) ([1cd53d6](https://github.com/jpe-ansible/ansible-secrets-management/commit/1cd53d6aa8171d592842864175508e7044b91791))
+
 ## [0.211.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.210.2...v0.211.0) (2026-12-22)
 
 
