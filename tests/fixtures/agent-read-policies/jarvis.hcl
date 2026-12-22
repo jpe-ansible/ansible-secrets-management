@@ -4,10 +4,10 @@
 path "secret/data/apps/jarvis" {
   capabilities = ["read"]
 }
-path "secrets-external/data/slack/jarvis/rw" {
+path "ext-slack/data/jarvis/main/rw" {
   capabilities = ["read"]
 }
-path "secrets-external/metadata/slack/jarvis/rw" {
+path "ext-slack/metadata/jarvis/main/rw" {
   capabilities = ["read"]
 }
 path "int/data/nautobot/main/ro" {

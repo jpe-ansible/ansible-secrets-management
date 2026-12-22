@@ -457,8 +457,8 @@ def test_jarvis_policy_reads_only_its_bucket_and_slack_credentials(pepper_defaul
 
     assert list(stanzas) == [
         "secret/data/apps/jarvis",
-        "secrets-external/data/slack/jarvis/rw",
-        "secrets-external/metadata/slack/jarvis/rw",
+        "ext-slack/data/jarvis/main/rw",
+        "ext-slack/metadata/jarvis/main/rw",
         "int/data/nautobot/main/ro",
         "int/metadata/nautobot/main/ro",
         "int/data/homebox/main/ro",
