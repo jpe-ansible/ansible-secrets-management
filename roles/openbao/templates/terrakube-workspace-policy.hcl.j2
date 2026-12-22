@@ -58,7 +58,14 @@ path "{{ openbao_config_mount }}/data/{{ path }}" {
 {% for path in item.workspace.kv_read_config_metadata | default([]) %}
 
 path "{{ openbao_config_mount }}/metadata/{{ path }}" {
+{% if path in item.workspace.kv_write_config | default([]) %}
+  # The Vault provider sends an empty metadata write with every update of a
+  # record it manages. Refusing every parameter lets only that write through.
+  capabilities = ["read", "update"]
+  denied_parameters = { "*" = [] }
+{% else %}
   capabilities = ["read"]
+{% endif %}
 }
 {% endfor %}
 {% for path in item.workspace.api_update | default([]) %}
