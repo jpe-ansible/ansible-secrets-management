@@ -756,6 +756,7 @@
       "ansible-converge-writer",
       "github-runner",
       "github-runner-mac",
+      "hatchet-work-loop",
       "hermes-private-agent",
       "pepper",
       "jarvis"
@@ -806,7 +807,7 @@
       "github-runner": "720h",
       "github-runner-mac": "36h",
       "hatchet-eval-status": "0s",
-      "hatchet-work-loop": "0s",
+      "hatchet-work-loop": "720h",
       "herdr-hail": "36h",
       "hermes": "36h",
       "hermes-private-agent": "36h",
@@ -1486,7 +1487,8 @@
       "authelia-signing-writer",
       "ansible-converge-writer",
       "github-runner",
-      "github-runner-mac"
+      "github-runner-mac",
+      "hatchet-work-loop"
     ],
     "ttl_overrides": {
       "agent-ssh-sign": "36h",
@@ -1534,7 +1536,7 @@
       "github-runner": "720h",
       "github-runner-mac": "36h",
       "hatchet-eval-status": "0s",
-      "hatchet-work-loop": "0s",
+      "hatchet-work-loop": "720h",
       "herdr-hail": "36h",
       "hermes": "36h",
       "hermes-private-agent": "36h",
@@ -2248,6 +2250,7 @@
       "ansible-converge-writer",
       "github-runner",
       "github-runner-mac",
+      "hatchet-work-loop",
       "pepper"
     ],
     "ttl_overrides": {
@@ -2296,7 +2299,7 @@
       "github-runner": "720h",
       "github-runner-mac": "36h",
       "hatchet-eval-status": "0s",
-      "hatchet-work-loop": "0s",
+      "hatchet-work-loop": "720h",
       "herdr-hail": "36h",
       "hermes": "36h",
       "hermes-private-agent": "36h",

@@ -32,18 +32,20 @@ def test_policy_mints_only_the_read_set_of_one_public_repository():
     assert "openbao_github_work_loop_read_permission_sets" in github["openbao_github_admin_permission_sets"]
 
 
-def test_identity_is_a_standing_host_login_with_a_short_token():
+def test_identity_is_a_rotated_host_login_with_a_short_token():
     roles = _defaults("07b-base-approles.yml")["openbao_base_approles_core"]
     role = next(item for item in roles if item["name"] == "{{ openbao_hatchet_work_loop_approle_name }}")
     ttls = _defaults("08a-admin-and-ttls.yml")
 
     assert role["secret_id_bound_cidrs"] == "{{ openbao_hatchet_work_loop_secret_id_cidr }}"
     assert role["token_ttl"] == "15m"
-    assert ttls["openbao_approle_secret_id_ttl_overrides_base"][NAME] == "0s"
+    assert ttls["openbao_approle_secret_id_ttl_overrides_base"][NAME] == (
+        "{{ openbao_host_held_secret_id_ttl }}"
+    )
     assert ttls["openbao_approle_secret_id_num_uses_overrides"][NAME] == 0
-    assert role["name"] in _defaults("05c-terrakube-and-remaining-domain-names.yml")[
-        "openbao_host_secret_zero_approle_names"
-    ]
+    names = _defaults("05c-terrakube-and-remaining-domain-names.yml")
+    assert "openbao_hatchet_work_loop_approle_name" in names["openbao_secrets_domain_approle_names"]
+    assert role["name"] not in names["openbao_host_secret_zero_approle_names"]
 
 
 @pytest.mark.parametrize(
