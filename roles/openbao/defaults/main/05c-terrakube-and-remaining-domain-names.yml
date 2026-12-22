@@ -25,6 +25,8 @@ openbao_terrakube_aws_workspace: >-
 # and read their own private-overrides-<org> document.
 openbao_tofu_github_private_override_orgs:
   - jpe-ai-agents
+  - jpe-ansible
+  - jpe-opentofu
   - jpe-private
   - jpe-splunk
 openbao_terrakube_workspaces:
