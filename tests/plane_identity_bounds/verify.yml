@@ -307,7 +307,7 @@
       ansible.builtin.assert:
         that:
           - row.name == openbao_agent_workstation_approle_name
-          - row.secret_id_num_uses | int == 100
+          - row.secret_id_num_uses | int == 1000
           - openbao_approle_cidr_class_map[openbao_agent_workstation_approle_name] == 'workstation'
           - openbao_agent_workstation_approle_name in openbao_secrets_domain_approle_names
           - openbao_agent_workstation_approle_name in openbao_rotate_doppler_sync_domains
