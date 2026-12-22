@@ -136,8 +136,11 @@ def test_tofu_proxmox_has_exact_deployment_and_inventory_config_grants(rendered_
         DATA_LEAF: ["read"],
         METADATA_LEAF: ["read"],
         PROXMOX_DATA_LEAF: ["create", "read", "update"],
-        PROXMOX_METADATA_LEAF: ["read"],
+        PROXMOX_METADATA_LEAF: ["read", "update"],
     }
+    # The update carries no setting: every parameter is refused on that leaf only.
+    refusing = [path for path, body in _stanzas(rendered) if 'denied_parameters = { "*" = [] }' in body]
+    assert refusing == [PROXMOX_METADATA_LEAF]
     assert len(config_stanzas) == 4
     assert all("*" not in path and "+" not in path for path in config_stanzas)
 
