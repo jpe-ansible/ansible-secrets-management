@@ -89,6 +89,10 @@ openbao_approle_human_secret_id_ttl: 15m
 # longer reproduces that failure).
 openbao_rotate_scheduled_interval: 12h
 openbao_rotated_domain_secret_id_ttl: 36h
+# A host keeps the secret_id its last converge installed, so the bound must
+# outlast the time between converges. Only for an identity whose secret_id
+# works from exactly one host address. OpenBao caps it at the mount max lease (768h).
+openbao_host_held_secret_id_ttl: 720h
 
 # Per-role overrides, name -> value. An entry in openbao_base_approles wins over
 # these (it is the more visible declaration); these win over the globals above.
@@ -96,7 +100,7 @@ openbao_rotated_domain_secret_id_ttl: 36h
 # playbooks/openbao-rotate-approles.yml reads this map directly, by role
 # name, to learn each rotated identity's declared secret_id_ttl without a
 # live `auth/approle/role/<name>` read the rotate identity's policy does
-# not (and must not) grant. Every entry shares the one variable above --
+# not (and must not) grant. Every entry shares one of the two variables above --
 # never a per-role literal, so the missed-run margin is a single number to
 # tune.
 openbao_approle_secret_id_ttl_overrides_base:
@@ -121,10 +125,10 @@ openbao_approle_secret_id_ttl_overrides_base:
   claude-code-router-key: "{{ openbao_rotated_domain_secret_id_ttl }}"
   bao-elevate-client: "{{ openbao_rotated_domain_secret_id_ttl }}"
   hermes: "{{ openbao_rotated_domain_secret_id_ttl }}"
-  open-llm: "{{ openbao_rotated_domain_secret_id_ttl }}"
-  ci-resolver: "{{ openbao_rotated_domain_secret_id_ttl }}"
+  open-llm: "{{ openbao_host_held_secret_id_ttl }}"
+  ci-resolver: "{{ openbao_host_held_secret_id_ttl }}"
   git-mirror: "{{ openbao_rotated_domain_secret_id_ttl }}"
-  openhands: "{{ openbao_rotated_domain_secret_id_ttl }}"
+  openhands: "{{ openbao_host_held_secret_id_ttl }}"
   llm-router-agent-keys: "{{ openbao_rotated_domain_secret_id_ttl }}"
   agentgateway-agent-keys: "{{ openbao_rotated_domain_secret_id_ttl }}"
   ansible-converge-writer: "{{ openbao_rotated_domain_secret_id_ttl }}"
@@ -140,7 +144,7 @@ openbao_approle_secret_id_ttl_overrides_base:
   snapshot: "0s"
   splunk-mcp-rotate: "0s"
   secret-age-audit: "0s"
-  github-runner: "{{ openbao_rotated_domain_secret_id_ttl }}"
+  github-runner: "{{ openbao_host_held_secret_id_ttl }}"
   github-exporter: "0s"
   hatchet-eval-status: "0s"
   ai-sessions-backup: "0s"

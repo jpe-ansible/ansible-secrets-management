@@ -55,7 +55,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
     owners = [installation["name"] for installation in installations]
     assert owners == [
         "dryvist", "jacobpevans", "jacobpevans-ai", "jpe-ansible", "jpe-cribl",
-        "jpe-nix", "jpe-private", "jpe-splunk", "jpe-openbao-plugin-secrets",
+        "jpe-nix", "jpe-opentofu", "jpe-private", "jpe-splunk", "jpe-openbao-plugin-secrets",
         "jpe-ai-agents", "jpe-claude", "jpe-siem-observability",
     ]
     assert len(owners) == len(set(owners))
@@ -64,6 +64,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
         "jacobpevans": "OPENBAO_GITHUB_ADMIN_JACOBPEVANS_INSTALLATION_ID",
         "jacobpevans-ai": "OPENBAO_GITHUB_ADMIN_JACOBPEVANS_AI_INSTALLATION_ID",
         "jpe-nix": "OPENBAO_GITHUB_ADMIN_JPE_NIX_INSTALLATION_ID",
+        "jpe-opentofu": "OPENBAO_GITHUB_ADMIN_JPE_OPENTOFU_INSTALLATION_ID",
         "jpe-siem-observability": "OPENBAO_GITHUB_ADMIN_JPE_SIEM_OBSERVABILITY_INSTALLATION_ID",
     }
     for owner, input_key in expected_input_keys.items():
@@ -84,7 +85,7 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
     expected_names = [
         "dryvist-org-secrets", "jacobpevans-org-secrets", "jacobpevans-ai-org-secrets",
         "jpe-ansible-org-secrets", "jpe-cribl-org-secrets", "jpe-nix-org-secrets",
-        "jpe-private-org-secrets", "jpe-splunk-org-secrets",
+        "jpe-opentofu-org-secrets", "jpe-private-org-secrets", "jpe-splunk-org-secrets",
         "jpe-openbao-plugin-secrets-org-secrets",
         "jpe-ai-agents-org-secrets", "jpe-claude-org-secrets",
         "jpe-siem-observability-org-secrets",
