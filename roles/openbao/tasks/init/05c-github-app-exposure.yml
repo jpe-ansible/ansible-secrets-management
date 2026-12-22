@@ -88,4 +88,6 @@
       accounts={{ _unapproved }}. An App must have no webhook, and may be
       installed only on accounts in its mount's entry in
       openbao_github_app_install_allowlists, else in openbao_github_app_install_allowlist.
-    quiet: true
+    success_msg: >-
+      App {{ openbao_github_app_installs.json | map(attribute='app_slug') | unique | join(', ') }}
+      ({{ ga.app_id }}) is installed on {{ _accounts | sort | join(', ') }}
