@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.216.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.215.0...v0.216.0) (2026-12-22)
+
+
+### Features
+
+* **openbao:** attach the arrangement policy to the iac-platform workspace ([#1279](https://github.com/jpe-ansible/ansible-secrets-management/issues/1279)) ([f127890](https://github.com/jpe-ansible/ansible-secrets-management/commit/f12789032ad443e9deb10249500313e15b38a010))
+
 ## [0.215.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.214.0...v0.215.0) (2026-12-22)
 
 
