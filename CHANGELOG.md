@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.214.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.213.0...v0.214.0) (2026-12-22)
+
+
+### Features
+
+* **openbao:** let jarvis read its home assistant login ([#1262](https://github.com/jpe-ansible/ansible-secrets-management/issues/1262)) ([4aab170](https://github.com/jpe-ansible/ansible-secrets-management/commit/4aab170b0f6eb60c1c7d4689be90ca619bf621e5))
+
+
+### Bug Fixes
+
+* **openbao:** give the shared workstation login 1000 uses per rotation ([#1268](https://github.com/jpe-ansible/ansible-secrets-management/issues/1268)) ([a3285ff](https://github.com/jpe-ansible/ansible-secrets-management/commit/a3285ff5b62835fbc42c0950b65d291cfa874c6c))
+
 ## [0.213.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.212.0...v0.213.0) (2026-12-22)
 
 
