@@ -1,0 +1,14 @@
+{
+  "domain": "example.test",
+  "nodes": { "node-a": { "role": "node-a" } },
+  "constants": { "service_ports": {}, "syslog_ports": {} },
+  "containers": {
+    "vault-a": { "vmid": 101, "node": "node-a", "hostname": "vault-a", "ip": "192.0.2.11", "tags": ["openbao"] },
+    "vault-b": { "vmid": 102, "node": "node-a", "hostname": "vault-b", "ip": "192.0.2.12", "tags": ["openbao"] },
+    "sso-a": { "vmid": 103, "node": "node-a", "hostname": "sso-a", "ip": "192.0.2.13", "tags": ["authelia"] },
+    "edge-a": { "vmid": 104, "node": "node-a", "hostname": "edge-a", "ip": "192.0.2.14", "tags": ["traefik"] },
+    "router-a": { "vmid": 105, "node": "node-a", "hostname": "router-a", "ip": "192.0.2.15", "tags": ["llm-router"] },
+    "hermes-jarvis": { "vmid": 106, "node": "node-a", "hostname": "hermes-jarvis", "ip": "192.0.2.16", "tags": ["hermes-jarvis"] },
+    "grafana": { "vmid": 107, "node": "node-a", "hostname": "charts", "ip": "192.0.2.17", "tags": ["grafana"] }
+  }
+}

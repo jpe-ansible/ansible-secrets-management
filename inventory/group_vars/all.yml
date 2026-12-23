@@ -1,0 +1,4 @@
+---
+# Every service behind the ingress has a name under this domain. It is not
+# tofu_data.domain, which holds the guests' own names.
+ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
