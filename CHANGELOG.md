@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.221.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.3...v0.221.0) (2026-12-23)
+
+
+### Features
+
+* **agent:** qwen-code-local run j-617a45af47b3be76 ([eed0338](https://github.com/jpe-ansible/ansible-secrets-management/commit/eed03385386c796b4bedf7ebea8802d493af84e2))
+
+
+### Bug Fixes
+
+* **openbao:** coerce the reconcile mode gates to bool ([#1314](https://github.com/jpe-ansible/ansible-secrets-management/issues/1314)) ([eed0338](https://github.com/jpe-ansible/ansible-secrets-management/commit/eed03385386c796b4bedf7ebea8802d493af84e2))
+
 ## [0.220.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.2...v0.220.3) (2026-12-23)
 
 
