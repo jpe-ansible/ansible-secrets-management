@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.227.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.226.0...v0.227.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** let the routine converge write two more workspace login roles ([#1332](https://github.com/jpe-ansible/ansible-secrets-management/issues/1332)) ([78c4832](https://github.com/jpe-ansible/ansible-secrets-management/commit/78c48329e4712d54688de8f770959a9231b84232))
+
 ## [0.226.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.225.0...v0.226.0) (2026-12-23)
 
 

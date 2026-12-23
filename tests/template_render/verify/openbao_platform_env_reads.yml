@@ -77,10 +77,9 @@
         that:
           - >-
             _terrakube_workspace_role_write_paths | sort
-            == ['auth/' ~ openbao_terrakube_jwt_auth_path
-            ~ '/role/terrakube-tf-homelab-apps-biz-docker',
-            'auth/' ~ openbao_terrakube_jwt_auth_path
-            ~ '/role/terrakube-tf-smarthome']
+            == openbao_reconcile_terrakube_role_names
+            | map('regex_replace', '^', 'auth/' ~ openbao_terrakube_jwt_auth_path ~ '/role/terrakube-')
+            | sort
           - _reconcile_text.find('    "policies" = [["config-write", "terrakube-tf-smarthome"]]') != -1
           - _reconcile_text.find('    "token_policies" = [["config-write", "terrakube-tf-smarthome"]]') != -1
           - >-
