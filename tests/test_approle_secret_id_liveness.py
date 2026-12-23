@@ -172,7 +172,7 @@ class ApproleSecretIdLiveness(unittest.TestCase):
 
     def test_reconcile_mode_fails_loudly_on_a_dead_name_instead_of_minting(self):
         fail_conds = self.tasks[RECONCILE_FAIL]["when"]
-        self.assertIn("openbao_reconcile_mode | default(false)", fail_conds)
+        self.assertIn("openbao_reconcile_mode | default(false) | bool", fail_conds)
         length_cond = next(c for c in fail_conds if "length" in c)
         self.assertEqual(
             self._render(length_cond, openbao_approle_dead_names=["observability"]).strip(),
@@ -188,7 +188,7 @@ class ApproleSecretIdLiveness(unittest.TestCase):
         # 403s if it tries -- the liveness probe only decides WHAT would be
         # minted, never lifts this gate.
         conds = self.tasks[MINT]["when"]
-        self.assertIn("not (openbao_reconcile_mode | default(false))", conds)
+        self.assertIn("not (openbao_reconcile_mode | default(false) | bool)", conds)
 
 
 if __name__ == "__main__":
