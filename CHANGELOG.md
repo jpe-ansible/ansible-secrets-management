@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.225.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.224.0...v0.225.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** add the trace_archive_b2 record and its apps grant ([#1326](https://github.com/jpe-ansible/ansible-secrets-management/issues/1326)) ([9938f16](https://github.com/jpe-ansible/ansible-secrets-management/commit/9938f168592aa9f1495bbc23f22068f0d08e4d35))
+
 ## [0.224.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.223.0...v0.224.0) (2026-12-23)
 
 
