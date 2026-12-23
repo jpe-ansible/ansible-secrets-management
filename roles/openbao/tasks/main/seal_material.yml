@@ -55,6 +55,7 @@
     owner: root
     group: "{{ openbao_group }}"
     mode: "0640"
+    validate: bao operator validate-config -config=%s
   notify: Restart openbao
 
 # The seal key normally arrives from the environment. When it is unset, keep

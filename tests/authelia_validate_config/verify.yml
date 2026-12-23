@@ -41,7 +41,7 @@
             authelia_bao_elevation_enabled: true
             authelia_approve_subject: user:ci
             authelia_approve_networks: [192.0.2.0/24]
-            authelia_wall_kiosk_networks: [192.0.2.10/32]
+            authelia_wall_kiosk_clients: [localhost]
             authelia_operator_group: test-hermes-operators
             bao_apps_secrets:
               authelia_oidc_youtrack_auth_module_id: test-auth-module
@@ -118,6 +118,26 @@
           ansible.builtin.set_fact:
             authelia_oidc_jwks_key: "{{ _authelia_oidc_jwks.content | b64decode }}"
           no_log: true
+
+        - name: Declare the guests that the source-limited rules name by host
+          ansible.builtin.add_host:
+            name: "{{ item.name }}"
+            groups: "{{ item.groups }}"
+            container_ip: localhost
+          loop:
+            - {name: router, groups: [llm_router_group]}
+            - {name: hermes-jarvis, groups: [all]}
+          changed_when: false
+
+        - name: Resolve the client networks as the role does
+          ansible.builtin.include_tasks: ../../roles/authelia/tasks/client_networks.yml
+
+        - name: Assert every source-limited rule has an address
+          ansible.builtin.assert:
+            that:
+              - authelia_wall_kiosk_networks == ['127.0.0.1/32']
+              - authelia_mcp_client_networks == ['127.0.0.1/32']
+              - authelia_bambuddy_mcp_client_networks == ['127.0.0.1/32']
 
         - name: Render the Authelia configuration
           ansible.builtin.template:

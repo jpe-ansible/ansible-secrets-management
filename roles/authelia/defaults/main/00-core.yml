@@ -77,9 +77,8 @@ authelia_portal_url: "https://authelia.{{ authelia_cookie_domain }}"
 # bypass hands out its session/sign-in routes unauthenticated.
 # Display-only kiosks (the server-room wall) cannot complete a login, so the
 # wall host is bypassed for these clients' addresses only. Clients are FQDNs
-# from the private env document (WALL_KIOSK_CLIENTS, comma-separated) and are
-# resolved on the Authelia host at converge time; Authelia rules take CIDRs,
-# so each resolves to a /32. Unset renders no rule at all (fails closed).
+# from the private env document (WALL_KIOSK_CLIENTS, comma-separated).
+# Unset renders no rule at all (fails closed).
 authelia_wall_kiosk_clients: >-
   {{ (lookup('env', 'WALL_KIOSK_CLIENTS') | default('', true)).split(',')
      | map('trim') | reject('equalto', '') | list }}
@@ -88,14 +87,18 @@ authelia_wall_kiosk_clients: >-
 authelia_wall_kiosk_domains: >-
   {{ wall_kiosk_route_names | map('regex_replace', '$', '.' ~ authelia_cookie_domain) | list }}
 
-# The LLM router guests, as single hosts: the only clients of the ticket system's MCP endpoint.
+# The LLM router guests: the only clients of the ticket system's MCP endpoint.
+authelia_mcp_clients: >-
+  {{ groups['llm_router_group'] | default([]) | map('extract', hostvars, 'container_ip') | list }}
+# Jarvis's guest: the only client of Bambuddy's MCP endpoint.
+authelia_bambuddy_mcp_clients: >-
+  {{ groups['all'] | select('equalto', 'hermes-jarvis') | map('extract', hostvars, 'container_ip') | list }}
+
+# Clients are host names; tasks/client_networks.yml looks up the /32 of each.
 authelia_mcp_client_networks: >-
-  {{ groups['llm_router_group'] | default([]) | map('extract', hostvars, 'container_ip')
-     | map('regex_replace', '$', '/32') | list }}
-# Jarvis's guest, as a single host: the only client of Bambuddy's MCP endpoint.
+  {{ authelia_mcp_clients | map('extract', authelia_client_networks | default({})) | unique | list }}
 authelia_bambuddy_mcp_client_networks: >-
-  {{ groups['all'] | select('equalto', 'hermes-jarvis') | map('extract', hostvars, 'container_ip')
-     | map('regex_replace', '$', '/32') | list }}
+  {{ authelia_bambuddy_mcp_clients | map('extract', authelia_client_networks | default({})) | unique | list }}
 
 authelia_api_bypass_default_resource: "^/api(?:/.*)?$"
 authelia_api_bypass_domains:

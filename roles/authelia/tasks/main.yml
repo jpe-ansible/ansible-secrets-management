@@ -236,8 +236,8 @@
 - name: Provision the confidential OIDC client-secret digests
   ansible.builtin.import_tasks: oidc_client_secrets.yml
 
-- name: Resolve the wall kiosk client networks
-  ansible.builtin.import_tasks: wall_kiosk.yml
+- name: Resolve the client networks of the source-limited rules
+  ansible.builtin.import_tasks: client_networks.yml
 
 - name: Validate household domains and render Authelia config
   ansible.builtin.import_tasks: render_config.yml

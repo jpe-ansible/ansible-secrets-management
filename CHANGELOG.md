@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.220.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.2...v0.220.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **authelia:** give source-limited rules addresses and check the file before use ([#1308](https://github.com/jpe-ansible/ansible-secrets-management/issues/1308)) ([95bc857](https://github.com/jpe-ansible/ansible-secrets-management/commit/95bc8578f346eb4b1514351428a7cc4e4e9fafb2))
+* **openbao:** check the server configuration before it goes live ([#1310](https://github.com/jpe-ansible/ansible-secrets-management/issues/1310)) ([abc508e](https://github.com/jpe-ansible/ansible-secrets-management/commit/abc508e3c32502b867e62672017ff5132499b448))
+
 ## [0.220.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.1...v0.220.2) (2026-12-23)
 
 
