@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.220.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.1...v0.220.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* start timers after a slow boot as well ([#1307](https://github.com/jpe-ansible/ansible-secrets-management/issues/1307)) ([9b365c0](https://github.com/jpe-ansible/ansible-secrets-management/commit/9b365c0cdad9a1816d5fec46197cfd50e3df8b52))
+
 ## [0.220.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.0...v0.220.1) (2026-12-23)
 
 
