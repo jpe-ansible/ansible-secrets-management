@@ -358,6 +358,11 @@
                  (rotate_new_prefix ~ '_SECRET_ID'): rotate_new_secret_id.json.data.secret_id,
                } }}
         status_code: 200
+      # The write repeats the same pair, so a gateway error is safe to retry.
+      register: rotate_doppler_republish
+      until: rotate_doppler_republish is succeeded
+      retries: 4
+      delay: 15
       changed_when: true
       no_log: true
       when: rotate_domain_name in openbao_rotate_doppler_sync_domains
