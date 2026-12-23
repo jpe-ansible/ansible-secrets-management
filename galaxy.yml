@@ -1,7 +1,7 @@
 ---
 namespace: dryvist
 name: secrets_management
-version: 0.228.1  # x-release-please-version
+version: 0.229.0  # x-release-please-version
 readme: README.md
 authors:
   - dryvist
@@ -21,4 +21,6 @@ build_ignore:
   - "*.tar.gz"
   - .DS_Store
   - .worktrees
+  # A link to this repository, for its own playbooks only.
+  - playbooks/collections
   - .direnv

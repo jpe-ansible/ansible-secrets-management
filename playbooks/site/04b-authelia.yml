@@ -1,0 +1,59 @@
+---
+# Authelia SSO portal: the passkey-first login in front of every ingress route
+# that asks for one.
+
+- name: Configure Authelia SSO portal
+  hosts: authelia_group
+  become: true
+  gather_facts: false
+  tags:
+    - authelia
+    - sso
+    - auth
+  pre_tasks:
+    # One login reads both paths. core/client holds the clients of the
+    # phone-approved OpenBao elevation.
+    - name: Read Authelia's secrets from OpenBao
+      ansible.builtin.include_role:
+        name: dryvist.homelab.openbao_secrets
+        apply:
+          tags:
+            - authelia
+            - sso
+            - auth
+      vars:
+        openbao_secrets_domains:
+          - name: apps
+            paths: "{{ ['apps/authelia'] + (['core/client'] if authelia_bao_elevation_enabled | bool else []) }}"
+        openbao_secrets_fail_on_missing_credentials: true
+        openbao_secrets_fail_when_unavailable: true
+        openbao_secrets_strict_reads: true
+      tags:
+        - authelia
+        - sso
+        - auth
+
+    - name: Give the authelia role its secrets
+      ansible.builtin.set_fact:
+        bao_apps_secrets: "{{ hostvars['localhost'].openbao_secrets_by_domain['apps'] }}"
+      no_log: true
+      tags:
+        - authelia
+        - sso
+        - auth
+
+    - name: Read the optional Authelia household user from OpenBao
+      ansible.builtin.include_tasks:
+        file: ../tasks/authelia_household_user.yml
+        apply:
+          tags:
+            - authelia
+            - sso
+            - auth
+      tags:
+        - authelia
+        - sso
+        - auth
+
+  roles:
+    - role: dryvist.secrets_management.authelia

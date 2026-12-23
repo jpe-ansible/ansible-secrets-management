@@ -1,0 +1,42 @@
+---
+# Loads the published infrastructure inventory and adds the containers this
+# repository works with. Managed hosts never live in the static inventory.
+- name: Load infrastructure inventory
+  hosts: localhost
+  become: false
+  gather_facts: false
+  tags: always
+  vars:
+    ansible_python_interpreter: auto_silent
+  tasks:
+    - name: Resolve the published inventory
+      ansible.builtin.include_role:
+        name: dryvist.homelab.inventory_resolve
+      vars:
+        inventory_resolve_required_keys: [constants, containers, nodes, domain]
+
+    - name: Add the containers this repository works with
+      ansible.builtin.include_role:
+        name: dryvist.homelab.inventory_resolve
+        tasks_from: add_containers
+      vars:
+        inventory_resolve_container_groups:
+          openbao_group: [openbao]
+          authelia_group: [authelia]
+          # The roles read only the addresses of these; no play here changes them.
+          traefik_group: [traefik]
+          llm_router_group: [llm-router]
+          hermes_jarvis_group: [hermes-jarvis]
+
+    # The roles read both as plain variables, and the health check reads the
+    # hostname of every other member. A variable that points at another host's
+    # variables is not visible through hostvars, so each host gets its own copy.
+    - name: Give every host the inventory data and its hostname
+      ansible.builtin.set_fact:
+        tofu_data: "{{ tofu_data }}"
+        hostname: "{{ tofu_data.containers[item].hostname }}"
+      delegate_to: "{{ item }}"
+      delegate_facts: true
+      vars:
+        ansible_connection: local
+      loop: "{{ groups['lxc_containers'] }}"

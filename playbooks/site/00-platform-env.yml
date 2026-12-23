@@ -1,0 +1,65 @@
+---
+# Machine-identity AppRole pairs, their source-address binds (*_SECRET_ID_CIDR,
+# *_CIDR, *_CIDRS) and GitHub App installation settings: read
+# the env document once, with the converge identity's token, into a localhost
+# fact that roles and delegated tasks take from hostvars['localhost'] (see
+# openbao_platform_env). Nothing falls back to the controller's environment
+# for these values.
+- name: Pre-fetch machine-identity AppRole pairs from the env document
+  hosts: localhost
+  gather_facts: false
+  become: false
+  tags:
+    - always
+  vars:
+    ansible_become: false
+    _bao_addr: "{{ lookup('env', 'BAO_ADDR') | default('', true) }}"
+    _bao_token: "{{ lookup('env', 'BAO_TOKEN') | default('', true) }}"
+    # Only pairs a role cannot run without. SLACK_ADMIN is read when present
+    # but not required: its rotator skips itself when the pair is unset
+    # (openbao_slack_rotate_role_id).
+    _required_keys: >-
+      {{ ['SNAPSHOT', 'SPLUNK_MCP_ROTATE', 'SECRET_AGE_AUDIT']
+         | product(['_ROLE_ID', '_SECRET_ID'])
+         | map('join') | map('regex_replace', '^', 'OPENBAO_APPROLE_') | list }}
+  tasks:
+    - name: Require an OpenBao endpoint and a converge token
+      ansible.builtin.assert:
+        that:
+          - _bao_addr | length > 0
+          - _bao_token | length > 0
+        fail_msg: >-
+          BAO_ADDR and BAO_TOKEN must be set (the runner exports the
+          converge identity's token) to read the env document.
+        quiet: true
+
+    - name: Read the env document
+      ansible.builtin.uri:
+        url: "{{ _bao_addr }}/v1/secret/data/platform/ansible/env"
+        headers:
+          X-Vault-Token: "{{ _bao_token }}"
+        status_code: 200
+      register: _platform_env_read
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Keep AppRole pairs, their source-address binds and GitHub App installation settings
+      ansible.builtin.set_fact:
+        openbao_platform_env_doc: >-
+          {{ _platform_env_read.json.data.data | dict2items
+             | selectattr('key', 'match', _kept_keys)
+             | items2dict }}
+      vars:
+        _kept_keys: >-
+          ^(OPENBAO_APPROLE_[A-Z0-9_]+_(ROLE|SECRET)_ID|OPENBAO_[A-Z0-9_]+_SECRET_ID_CIDR|OPENBAO_(?!APPROLE_)[A-Z0-9_]+_CIDRS?|OPENBAO_GITHUB_[A-Z0-9_]*INSTALLATION_IDS?|OPENBAO_GITHUB_APP_INSTALL_ALLOWLIST|OPENBAO_GITHUB_ENTERPRISE_ID|OPENBAO_GITHUB_HERMES_AUTHOR_PUBLIC_REPOS|OPENBAO_GITHUB_RUNNER_REGISTER_OWNERS|OPENBAO_GITHUB_PR_RECONCILE_(REPOSITORY|OWNERS|CALLER_OWNERS)|OPENBAO_GITHUB_DISPATCH_(OWNER|REPOSITORY)|GITHUB_RUNNER_((EXTRA|REVIEW)_ORGS|ENTERPRISE_NAME))\Z
+      no_log: true
+
+    - name: Require every pair a role consumes
+      ansible.builtin.assert:
+        that:
+          - _missing | length == 0
+        fail_msg: "The env document is missing {{ _missing }}."
+        quiet: true
+      vars:
+        _missing: "{{ _required_keys | reject('in', openbao_platform_env_doc) | list }}"

@@ -139,7 +139,7 @@ def test_check_mode_preview_reads_live_policy_and_only_prints_real_diffs():
 def test_rbac_tag_reaches_the_policy_sync_import():
     site_play = yaml.safe_load((ROLE.parents[1] / "playbooks/site/04a-openbao.yml").read_text())[0]
     role_include = next(
-        node for node in site_play["tasks"][0]["block"]
+        node for node in site_play["tasks"]
         if node.get("name") == "Include openbao role"
     )
     assert "openbao_rbac" in role_include["tags"]

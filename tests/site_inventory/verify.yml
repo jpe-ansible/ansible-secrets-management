@@ -1,0 +1,39 @@
+---
+# The loader gives the OpenBao and Authelia plays their hosts, addresses and values.
+#
+# Run (CI does): PROXMOX_SUBDOMAIN=lab.example.test \
+#   TOFU_INVENTORY_PATH="$PWD/tests/fixtures/inventory.json" \
+#   ansible-playbook tests/site_inventory/verify.yml
+
+- name: Load the sample inventory
+  ansible.builtin.import_playbook: ../../inventory/load_tofu.yml
+
+- name: Verify what an OpenBao member sees
+  hosts: vault-a
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Require the members, every member's hostname and the ingress addresses
+      ansible.builtin.assert:
+        that:
+          - groups.openbao_group | sort == ['vault-a', 'vault-b']
+          - groups.openbao_group | map('extract', hostvars, 'hostname') | sort == ['vault-a', 'vault-b']
+          - groups.traefik_group | map('extract', hostvars, 'container_ip') | list == ['192.0.2.14']
+          - tofu_data.domain == 'example.test'
+          - openbao_authelia_elevation_enabled | bool
+          - splunk_hec_base_url == 'https://splunk-hec.lab.example.test'
+          - postgres_ha_patroni_scopes == []
+
+- name: Verify what the Authelia guest sees
+  hosts: authelia_group
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Require the client addresses and the shared names
+      ansible.builtin.assert:
+        that:
+          - groups.llm_router_group | map('extract', hostvars, 'container_ip') | list == ['192.0.2.15']
+          - hostvars['hermes-jarvis'].container_ip == '192.0.2.16'
+          - grafana_hostname == 'charts'
+          - wall_kiosk_route_names | length > 0
+          - "'grafana' not in groups['all']"
