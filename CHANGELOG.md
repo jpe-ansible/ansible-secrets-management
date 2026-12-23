@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.223.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.222.0...v0.223.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** generate the web-reader profile keys ([#1320](https://github.com/jpe-ansible/ansible-secrets-management/issues/1320)) ([8cf991c](https://github.com/jpe-ansible/ansible-secrets-management/commit/8cf991cfdfa2938ab62accc6b2cd2238ce0562c5))
+
 ## [0.222.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.221.0...v0.222.0) (2026-12-23)
 
 
