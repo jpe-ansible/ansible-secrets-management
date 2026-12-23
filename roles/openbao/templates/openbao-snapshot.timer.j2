@@ -8,11 +8,11 @@ Documentation=https://github.com/jpe-ansible/ansible-secrets-management
 
 [Timer]
 # Start a few minutes after boot (let the node join + unseal first), then on a
-# fixed cadence. Persistent=true runs a missed snapshot after downtime.
+# fixed cadence. No Persistent= here: with it systemd skips the first run when
+# the boot takes longer than OnBootSec.
 OnBootSec=300s
 OnUnitActiveSec={{ openbao_snapshot_interval }}
 AccuracySec=1m
-Persistent=true
 
 [Install]
 WantedBy=timers.target
