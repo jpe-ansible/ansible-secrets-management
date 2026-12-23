@@ -188,6 +188,9 @@ jobs:
           PROXMOX_SUBDOMAIN: lab.example.test
           TOFU_INVENTORY_PATH: ${{ github.workspace }}/tests/fixtures/inventory.json
 
+      - name: Verify the optional household user and the key rotation playbook
+        run: ansible-playbook tests/authelia_household_inventory/verify.yml tests/rotate_key/verify_rotate_key.yml
+
       - name: Verify every non-expiring secret_id has a compensating control
         run: ansible-playbook tests/nonexpiring_secret_ids/verify.yml
 

@@ -1,0 +1,17 @@
+---
+# Wall-clock budget for a run. dryvist.homelab.converge_gate derives the cap from
+# the task duration Semaphore forwards and stops a run that is past it.
+#
+# A local play calls the role by its full name. Importing the collection's own
+# playbook would make that collection the default for the whole run, and
+# unqualified role names would resolve to its copies ahead of roles/ here.
+- name: Gate the converge on its wall-clock budget
+  hosts: localhost
+  gather_facts: false
+  become: false
+  tags:
+    - always
+  vars:
+    ansible_become: false
+  roles:
+    - role: dryvist.homelab.converge_gate
