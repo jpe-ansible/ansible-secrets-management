@@ -9,13 +9,12 @@ Documentation=https://github.com/jpe-ansible/ansible-secrets-management
 [Timer]
 # Start a few minutes after boot (let OpenBao come up first), then on a fixed
 # cadence with jitter so a fleet of nodes doesn't fire in lockstep.
-# Persistent=true runs a missed check promptly after downtime rather than
-# waiting a full period, so a guest that was down still rotates promptly.
+# No Persistent= here: with it systemd skips the first run when the boot takes
+# longer than OnBootSec.
 OnBootSec=300s
 OnUnitActiveSec={{ rotator.interval }}
 RandomizedDelaySec=30m
 AccuracySec=1m
-Persistent=true
 
 [Install]
 WantedBy=timers.target
