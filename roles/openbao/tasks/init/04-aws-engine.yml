@@ -327,4 +327,53 @@
     - openbao_aws_hermes_webhook_consumer_role_arn | length > 0
     - (openbao_aws_hermes_webhook_consumer_role_check.rc | default(1)) != 0
 
+- name: Check whether the cold archive AWS roles already exist
+  ansible.builtin.command:
+    cmd: "bao read -format=json {{ openbao_aws_mount }}/roles/{{ item.name }}"
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  loop: "{{ openbao_aws_cold_archive_roles }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: openbao_aws_cold_archive_role_checks
+  no_log: true
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_aws_engine_enabled | bool
+    - openbao_aws_iac_admin_role_arn | length > 0
+
+- name: Create the cold archive AWS roles (assumed_role, add-if-missing)
+  ansible.builtin.command:
+    cmd: >-
+      bao write {{ openbao_aws_mount }}/roles/{{ item.item.name }}
+      credential_type=assumed_role
+      role_arns={{ openbao_aws_iac_admin_role_arn | regex_replace('role/.*$', 'role/' ~ item.item.name) }}
+      default_sts_ttl={{ item.item.sts_ttl }}
+      max_sts_ttl={{ item.item.sts_ttl }}
+  environment:
+    BAO_ADDR: "{{ openbao_cli_addr }}"
+    BAO_TOKEN: "{{ openbao_bootstrap_token }}"
+  delegate_to: "{{ openbao_cli_host }}"
+  become: "{{ openbao_cli_become }}"
+  vars:
+    ansible_become: "{{ openbao_cli_become }}"
+  loop: "{{ openbao_aws_cold_archive_role_checks.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  no_log: true
+  changed_when: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_aws_engine_enabled | bool
+    - item is not skipped
+    - (item.rc | default(1)) != 0
+
 # --- GitHub secrets engine (independent GitHub App token broker) ------------
