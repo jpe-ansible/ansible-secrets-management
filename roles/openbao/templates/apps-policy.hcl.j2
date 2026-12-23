@@ -72,6 +72,15 @@ path "secrets-external/metadata/backblaze/dryvist-nautobot-backups/rw" {
   capabilities = ["read"]
 }
 
+# Same shape for the add-only key of the raw trace archive (trace_archive_b2).
+path "secrets-external/data/backblaze/jpe-homelab-llm-traces/rw" {
+  capabilities = ["read"]
+}
+
+path "secrets-external/metadata/backblaze/jpe-homelab-llm-traces/rw" {
+  capabilities = ["read"]
+}
+
 # Exact-path read of the OpenCode Go key. One leaf, no wildcard.
 path "secrets-external/data/ai/saas/opencode" {
   capabilities = ["read"]
