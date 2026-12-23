@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.222.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.221.0...v0.222.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** generate the Nautobot drift event token ([#1317](https://github.com/jpe-ansible/ansible-secrets-management/issues/1317)) ([eecf120](https://github.com/jpe-ansible/ansible-secrets-management/commit/eecf120c63a1a8ddae82b9886b046dbefbee0151))
+
 ## [0.221.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.3...v0.221.0) (2026-12-23)
 
 
