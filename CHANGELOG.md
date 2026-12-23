@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.220.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.219.0...v0.220.0) (2026-12-23)
+
+
+### Features
+
+* **agent:** qwen-code-local run j-4132cf4be3c95246 ([247ed7c](https://github.com/jpe-ansible/ansible-secrets-management/commit/247ed7cb529b48040b0e21a5748d7a68c8f6f339))
+
+
+### Bug Fixes
+
+* **openbao:** compare the whole bound_claims map in the workspace role drift check ([#1301](https://github.com/jpe-ansible/ansible-secrets-management/issues/1301)) ([247ed7c](https://github.com/jpe-ansible/ansible-secrets-management/commit/247ed7cb529b48040b0e21a5748d7a68c8f6f339))
+
 ## [0.219.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.218.0...v0.219.0) (2026-12-23)
 
 
