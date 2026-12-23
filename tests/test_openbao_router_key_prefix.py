@@ -52,6 +52,7 @@ class RouterKeyPrefixRegeneration(unittest.TestCase):
             "grafana_llm_router_key",
             "openhands_llm_router_key",
             "hermes_semaphore_converge_llm_router_key",
+            "hermes_web_reader_llm_router_key",
         ):
             with self.subTest(field=name):
                 field = _field_declaration(name)
@@ -70,6 +71,7 @@ class RouterKeyPrefixRegeneration(unittest.TestCase):
             "hermes_vikunja_clerk_api_server_key",
             "hermes_zammad_clerk_api_server_key",
             "hermes_semaphore_converge_api_server_key",
+            "hermes_web_reader_api_server_key",
             "hermes_vikunja_clerk_workstation_api_server_key",
             "hermes_vikunja_clerk_hermes_api_server_key",
             "hermes_vikunja_clerk_pepper_api_server_key",
