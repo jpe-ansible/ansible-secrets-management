@@ -19,7 +19,7 @@ PATH_BLOCK = re.compile(
     r'path "([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^]]+)\]\s*\}',
     re.MULTILINE,
 )
-AI_SEED_APPS = ("langfuse", "langflow", "phoenix", "dify")
+AI_SEED_APPS = ("langfuse", "langflow", "phoenix", "dify", "j-vizzy")
 PUBLISH_APPS = ("grafana", "status-stack", "openhands-vikunja")
 PRIVILEGED_POLICY_TEMPLATES = {
     "operator-human-policy.hcl.j2",
