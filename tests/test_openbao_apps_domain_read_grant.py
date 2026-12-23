@@ -478,6 +478,7 @@ def test_vikunja_generated_login_fields_cover_the_openhands_bot_user():
     generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]["vikunja"]
     assert generated == [
         "donna_login_password",
+        "j_vizzy_login_password",
         "hermes_login_password",
         "ai_jobs_login_password",
         "openhands_login_password",
