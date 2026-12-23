@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.229.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.228.1...v0.229.0) (2026-12-23)
+
+
+### Features
+
+* **playbooks:** deploy OpenBao and Authelia from this repository ([#1341](https://github.com/jpe-ansible/ansible-secrets-management/issues/1341)) ([eb1064c](https://github.com/jpe-ansible/ansible-secrets-management/commit/eb1064c4bcc828cc4696215f20dfb474a610b84d))
+* **playbooks:** rotate a key and verify AppRole lifetimes from this repository ([#1343](https://github.com/jpe-ansible/ansible-secrets-management/issues/1343)) ([a7aabbe](https://github.com/jpe-ansible/ansible-secrets-management/commit/a7aabbe69637356a85f5b31e8031a39d789185b5))
+
+
+### Bug Fixes
+
+* **tests:** stop the key rotation stub when a case fails ([#1344](https://github.com/jpe-ansible/ansible-secrets-management/issues/1344)) ([603f199](https://github.com/jpe-ansible/ansible-secrets-management/commit/603f199ece7758cc5f9f561ed87124ec6618a8ab))
+
 ## [0.228.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.228.0...v0.228.1) (2026-12-23)
 
 
