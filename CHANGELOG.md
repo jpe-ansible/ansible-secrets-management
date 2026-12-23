@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.228.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.228.0...v0.228.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **rotate:** retry the Doppler write after a gateway error ([#1338](https://github.com/jpe-ansible/ansible-secrets-management/issues/1338)) ([e9a2720](https://github.com/jpe-ansible/ansible-secrets-management/commit/e9a27204ea5bc3bbb0b5e8738dfa02d4da26422c))
+
 ## [0.228.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.227.0...v0.228.0) (2026-12-23)
 
 
