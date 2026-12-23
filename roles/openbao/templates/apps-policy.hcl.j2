@@ -72,6 +72,15 @@ path "secrets-external/metadata/backblaze/dryvist-nautobot-backups/rw" {
   capabilities = ["read"]
 }
 
+# Same shape for the encrypted offsite copy of the databases (postgres_backup_b2).
+path "secrets-external/data/backblaze/jpe-homelab-database-backups/rw" {
+  capabilities = ["read"]
+}
+
+path "secrets-external/metadata/backblaze/jpe-homelab-database-backups/rw" {
+  capabilities = ["read"]
+}
+
 # Same shape for the add-only key of the raw trace archive (trace_archive_b2).
 path "secrets-external/data/backblaze/jpe-homelab-llm-traces/rw" {
   capabilities = ["read"]
