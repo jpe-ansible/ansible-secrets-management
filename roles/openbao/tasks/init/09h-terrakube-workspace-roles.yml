@@ -61,8 +61,8 @@
           | default({}, true)).bound_audiences | default([])
          != [openbao_terrakube_jwt_audience]
       or (((item.1.stdout | default('{}') | from_json).data
-           | default({}, true)).bound_claims | default({}, true)).sub | default('')
-         != _terrakube_workspace_role.bound_claims.sub
+           | default({}, true)).bound_claims | default({}, true))
+         != _terrakube_workspace_role.bound_claims
       or (((item.1.stdout | default('{}') | from_json).data
            | default({}, true)).bound_claims_type | default(''))
          != _terrakube_workspace_role.bound_claims_type
