@@ -1,0 +1,6 @@
+{{ ansible_managed | comment }}
+# agentgateway-github-read mints read tokens for public repositories and nothing else.
+# The OpenBao Agent asks with a GET, which the engine answers with a new token, so `read` is enough.
+path "{{ openbao_github_agents_mount }}/token/public-read" {
+  capabilities = ["read"]
+}

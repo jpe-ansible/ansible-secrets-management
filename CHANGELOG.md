@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.228.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.227.0...v0.228.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** let the API gateway mint read tokens for public repositories ([#1335](https://github.com/jpe-ansible/ansible-secrets-management/issues/1335)) ([f3b95e5](https://github.com/jpe-ansible/ansible-secrets-management/commit/f3b95e56ade2998a858b25f11030f8da3cc2d49c))
+
 ## [0.227.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.226.0...v0.227.0) (2026-12-23)
 
 
