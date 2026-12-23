@@ -144,6 +144,7 @@ openbao_approle_class_map: >-
   {%- endfor -%}
   {%- if openbao_agentgateway_openhands_mint_secret_id_cidr | length > 0 -%}
   {%- set _ = _classes.update({
-      openbao_agentgateway_openhands_mint_approle_name: 'service-runtime'}) -%}
+      openbao_agentgateway_openhands_mint_approle_name: 'service-runtime',
+      openbao_agentgateway_github_read_approle_name: 'service-runtime'}) -%}
   {%- endif -%}
   {{ _classes }}

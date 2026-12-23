@@ -380,7 +380,7 @@ openbao_secrets_domain_approle_names: >-
       openbao_github_runner_approle_name,
       openbao_github_runner_mac_approle_name,
       openbao_hatchet_work_loop_approle_name]
-     + ([openbao_agentgateway_openhands_mint_approle_name]
+     + ([openbao_agentgateway_openhands_mint_approle_name, openbao_agentgateway_github_read_approle_name]
         if openbao_agentgateway_openhands_mint_secret_id_cidr | length > 0 else [])
      + ([openbao_dify_secret_id_issuer_approle_name]
         if openbao_dify_secret_id_issuer_targets | length > 0 else [])
