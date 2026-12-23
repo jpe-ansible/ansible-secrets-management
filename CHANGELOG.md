@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.219.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.218.0...v0.219.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** give one more agent its own task-tracker record ([#1298](https://github.com/jpe-ansible/ansible-secrets-management/issues/1298)) ([9a3b8dd](https://github.com/jpe-ansible/ansible-secrets-management/commit/9a3b8dd3a696a1803bc8671000703db103018c1a))
+
 ## [0.218.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.217.1...v0.218.0) (2026-12-22)
 
 
