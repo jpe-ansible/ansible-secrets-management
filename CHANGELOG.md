@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.224.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.223.0...v0.224.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** broker the two cold archive roles ([#1323](https://github.com/jpe-ansible/ansible-secrets-management/issues/1323)) ([2d6bae7](https://github.com/jpe-ansible/ansible-secrets-management/commit/2d6bae7d43b18926edf19cda725f96575fe0c476))
+
 ## [0.223.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.222.0...v0.223.0) (2026-12-23)
 
 
