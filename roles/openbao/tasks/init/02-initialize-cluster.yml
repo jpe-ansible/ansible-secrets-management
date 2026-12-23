@@ -358,7 +358,7 @@
       {{ openbao_ai_admin_window_manageable_policies
          if (openbao_ai_admin_window_mode | default(false) | bool)
          else (openbao_policies
-               if not (openbao_reconcile_mode | default(false))
+               if not (openbao_reconcile_mode | default(false) | bool)
                else (openbao_policies
                      | rejectattr('name', 'in', openbao_reconcile_policy_excluded_names)
                      | list)) }}
@@ -366,7 +366,7 @@
       {{ openbao_ai_admin_window_manageable_approles
          if (openbao_ai_admin_window_mode | default(false) | bool)
          else (openbao_approles
-               if not (openbao_reconcile_mode | default(false))
+               if not (openbao_reconcile_mode | default(false) | bool)
                else (openbao_approles
                      | rejectattr('manage_secret_id', 'defined')
                      | rejectattr('name', 'in', openbao_reconcile_excluded_policies)
@@ -424,7 +424,7 @@
       the break-glass and inert human-gated tiers, which this identity cannot
       write BY DESIGN -- a change to one of those needs a run with
       OPENBAO_PROVISIONING_TOKEN.
-  when: openbao_reconcile_mode | default(false)
+  when: openbao_reconcile_mode | default(false) | bool
 
 # Skipping provisioning is the intended default for a routine converge, but it
 # is indistinguishable from having provisioned: every gated step below reports
