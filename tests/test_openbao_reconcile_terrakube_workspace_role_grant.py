@@ -14,6 +14,7 @@ from openbao_reconcile_bounds_helpers import (
     _stanzas,
     rendered_defaults,
 )
+from test_openbao_select import condition
 
 ROOT = Path(__file__).resolve().parents[1]
 INIT = ROOT / "roles/openbao/tasks/init.yml"
@@ -136,3 +137,42 @@ def test_bounded_reconcile_imports_only_the_allowlisted_role_tasks():
     role_tasks = yaml.safe_load(ROLE_TASKS.read_text(encoding="utf-8"))
     assert role_tasks[0]["loop"] == "{{ openbao_terrakube_role_workspaces }}"
     assert "openbao_terrakube_role_workspaces | zip(" in role_tasks[1]["loop"]
+
+
+def test_workspace_role_drift_compares_the_whole_bound_claims_map(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    workspace = next(
+        ws for ws in values["openbao_terrakube_workspaces"] if ws["name"] == "tf-smarthome"
+    )
+    declared = json.loads(
+        _render(WORKSPACE_ROLE_TEMPLATE, {**values, "terrakube_workspace": workspace})
+    )
+    reconcile = next(
+        task
+        for task in yaml.safe_load(ROLE_TASKS.read_text(encoding="utf-8"))
+        if task.get("name") == "Reconcile Terrakube workspace JWT roles"
+    )
+    drift = next(
+        condition_text
+        for condition_text in reconcile["when"]
+        if "bound_claims" in str(condition_text)
+    )
+
+    def reconcile_needed(live_claims):
+        # OpenBao returns both policy keys and stores token_ttl as seconds,
+        # not as the declared duration string.
+        live = {
+            **declared,
+            "token_policies": declared["policies"],
+            "token_ttl": int(declared["token_ttl"].removesuffix("m")) * 60,
+            "bound_claims": live_claims,
+        }
+        return condition(drift, {
+            **values,
+            "item": [workspace, {"rc": 0, "stdout": json.dumps({"data": live})}],
+            "_terrakube_workspace_role": declared,
+        })
+
+    # An equal live map is no drift; an extra live key is, even when sub matches.
+    assert not reconcile_needed(dict(declared["bound_claims"]))
+    assert reconcile_needed({**declared["bound_claims"], "groups_claim": "groups"})
