@@ -182,6 +182,12 @@ jobs:
       - name: Verify the execution plane's credential is bounded elsewhere
         run: ansible-playbook tests/plane_identity_bounds/verify.yml
 
+      - name: Verify the hosts and values the site playbook loads
+        run: ansible-playbook tests/site_inventory/verify.yml
+        env:
+          PROXMOX_SUBDOMAIN: lab.example.test
+          TOFU_INVENTORY_PATH: ${{ github.workspace }}/tests/fixtures/inventory.json
+
       - name: Verify every non-expiring secret_id has a compensating control
         run: ansible-playbook tests/nonexpiring_secret_ids/verify.yml
 

@@ -9,3 +9,7 @@ exclude_paths:
   - venv
   - "**/*.enc.yaml"
   - "**/*.enc.yml"
+
+# Everything under inventory/ counts as an inventory file by default; this one is a playbook.
+kinds:
+  - playbook: "**/inventory/load_tofu.yml"
