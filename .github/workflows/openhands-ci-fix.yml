@@ -20,7 +20,7 @@ jobs:
       id-token: write
       issues: write
       pull-requests: write
-    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix-oidc.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix-oidc.yml@v4
     with:
       runner_label: review
       repo_context: An Ansible collection for managing OpenBao, Authelia, secret rotation, and voter health.
