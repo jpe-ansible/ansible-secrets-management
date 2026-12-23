@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.220.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.220.0...v0.220.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** pass the model key to the shared repair workflow ([#1304](https://github.com/jpe-ansible/ansible-secrets-management/issues/1304)) ([7811c88](https://github.com/jpe-ansible/ansible-secrets-management/commit/7811c88bef2bace26746f9e42584ea367b238562))
+
 ## [0.220.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.219.0...v0.220.0) (2026-12-23)
 
 
