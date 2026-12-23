@@ -161,6 +161,9 @@ openbao_openhands_approle_name: openhands
 # agentgateway-openhands-mint: the gateway guest can mint only OpenHands-tier sets.
 openbao_agentgateway_openhands_mint_policy_name: agentgateway-openhands-mint
 openbao_agentgateway_openhands_mint_approle_name: agentgateway-openhands-mint
+# agentgateway-github-read: the gateway guest can mint only the read set for public repositories.
+openbao_agentgateway_github_read_policy_name: agentgateway-github-read
+openbao_agentgateway_github_read_approle_name: agentgateway-github-read
 # GitHub Actions OIDC workload identity. The publish workflow presents the
 # token GitHub mints for its own job, so the runner stores no credential at
 # all; the role name is the policy name, as everywhere else here.
