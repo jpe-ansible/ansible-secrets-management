@@ -40,6 +40,14 @@ openbao_aws_hermes_webhook_consumer_role_name: hermes-webhook-consumer
 openbao_aws_hermes_webhook_consumer_role_arn: >-
   {{ lookup('env', 'OPENBAO_AWS_HERMES_WEBHOOK_CONSUMER_ROLE_ARN') | default('', true) }}
 openbao_aws_hermes_webhook_consumer_sts_ttl: 15m
+# The cold archive's two assumed_role brokers. The IAM roles live in the same
+# account as the IaC admin role, so their ARNs derive from its ARN. The TTLs
+# match each IAM role's own session limit: a first upload runs for hours.
+openbao_aws_cold_archive_roles:
+  - name: cold-archive-deployer
+    sts_ttl: 1h
+  - name: cold-archive-writer
+    sts_ttl: 12h
 # Webhook values use this subpath in separate mounts: the HMAC secret in
 # secrets-external and the Function URL in config. The AWS workspace writes
 # both; tofu-github reads both and hermes-private reads only the HMAC secret.

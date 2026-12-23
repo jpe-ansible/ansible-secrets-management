@@ -125,7 +125,7 @@ openbao_terrakube_workspaces:
     additional_policies:
       - "{{ openbao_arrangement_policy_prefix }}tf-homelab-apps-biz-docker"
   - name: tofu-proxmox-aws-infra
-    api_update: [aws/sts/tf-proxmox]
+    api_update: [aws/sts/tf-proxmox, aws/sts/cold-archive-deployer]
   - name: tofu-proxmox-servarr-config
     kv_read: [apps/media, sonarr/main/rw, radarr/main/rw]
   # Smart-home firewall and guests: the UniFi provider credential and the
