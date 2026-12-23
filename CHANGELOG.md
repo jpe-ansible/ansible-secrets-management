@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.226.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.225.0...v0.226.0) (2026-12-23)
+
+
+### Features
+
+* **openbao:** add the postgres_backup_b2 record and its apps grant ([#1329](https://github.com/jpe-ansible/ansible-secrets-management/issues/1329)) ([39083ce](https://github.com/jpe-ansible/ansible-secrets-management/commit/39083cecc37bb33e4adbf6c38fa19966f05d9765))
+
 ## [0.225.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.224.0...v0.225.0) (2026-12-23)
 
 
