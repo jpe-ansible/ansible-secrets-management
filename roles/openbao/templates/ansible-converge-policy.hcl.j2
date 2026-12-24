@@ -315,15 +315,17 @@ path "{{ openbao_kv_mount }}/metadata/ai/donna" {
   capabilities = ["read"]
 }
 
-# J Vizzy's Vikunja token: the vikunja role publishes it here. The same grant on this single secret.
-path "{{ openbao_kv_mount }}/data/ai/j-vizzy" {
+{% for agent in openbao_guest_agent_names %}
+# {{ agent | replace('-', ' ') | title }}'s Vikunja token: the vikunja role publishes it here. The same grant on this single secret.
+path "{{ openbao_kv_mount }}/data/ai/{{ agent }}" {
   capabilities = ["create", "update", "read"]
 }
 
-path "{{ openbao_kv_mount }}/metadata/ai/j-vizzy" {
+path "{{ openbao_kv_mount }}/metadata/ai/{{ agent }}" {
   capabilities = ["read"]
 }
 
+{% endfor %}
 # Langfuse project-key pair for the hermes-private agent: the ai-orchestration
 # play writes it to this record. Same narrow create/update/read grant as the
 # ai/hermes and ai/donna records above — deliberately NOT a wildcard.

@@ -459,7 +459,7 @@ def test_hatchet_apps_reader_has_exact_read_only_leaf_grants():
 
 
 def test_agent_tier_fields_stay_off_their_app_leaf():
-    generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]
+    generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"] | {"vikunja": _vikunja_fields({})}
     promoted = _yaml(PROMOTED_FILE)["openbao_promoted_app_secrets"]
     readers = agent_tier_values()["openbao_app_agent_tier_readers"]
 
@@ -474,11 +474,22 @@ def test_agent_tier_fields_stay_off_their_app_leaf():
     assert "vikunja" in _read_apps(_yaml(NAMES_FILE))
 
 
+def _vikunja_fields(roster: dict) -> list[str]:
+    templar = Templar(loader=DataLoader())
+    names = _yaml(DEFAULTS / "05k-roster-agents.yml")["openbao_guest_agent_names"]
+    templar.available_variables = {
+        "openbao_tofu_agents": roster,
+        "openbao_guest_agent_names": trust_as_template(names),
+    }
+    fields = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]["vikunja"]
+    return templar.template(trust_as_template(fields))
+
+
 def test_vikunja_generated_login_fields_cover_the_openhands_bot_user():
-    generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]["vikunja"]
+    generated = _vikunja_fields({"hermes-demo-agent": {"name": "demo-agent"}, "logical": {}})
     assert generated == [
         "donna_login_password",
-        "j_vizzy_login_password",
+        "demo_agent_login_password",
         "hermes_login_password",
         "ai_jobs_login_password",
         "openhands_login_password",
