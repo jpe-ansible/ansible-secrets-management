@@ -185,7 +185,7 @@ def test_dev_server_enforces_config_and_metadata_parameter_bounds(
 def test_dev_server_pins_a_repository_write_role_and_its_policy(monkeypatch):
     binary = shutil.which("bao")
     assert binary, "the bao binary must be on PATH for the local dev-server ACL check"
-    monkeypatch.setenv("OPENBAO_GITHUB_EVERYDAY_APP_ID", "12345")
+    monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_APP_ID", "12345")
     monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS", "ExampleOrg/fixture")
     monkeypatch.setenv(
         "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS",

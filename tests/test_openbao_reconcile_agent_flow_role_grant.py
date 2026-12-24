@@ -104,7 +104,7 @@ def test_a_different_token_policy_set_is_refused_on_the_named_role(rendered_defa
 
 def test_only_a_write_role_limited_to_one_repository_is_granted(rendered_defaults, monkeypatch):
     values, _approles, _policies = rendered_defaults
-    monkeypatch.setenv("OPENBAO_GITHUB_EVERYDAY_APP_ID", "12345")
+    monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_APP_ID", "12345")
     monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS", "ExampleOrg/fixture,OtherOrg")
     monkeypatch.setenv(
         "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS", "example-org/shared/.github/workflows/write.yml"
