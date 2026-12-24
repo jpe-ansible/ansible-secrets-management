@@ -127,6 +127,23 @@
           - client_id: hermes-pepper-dashboard
             host: hermes-pepper
 
+    - name: Build the client list for an agent without a published route
+      ansible.builtin.set_fact:
+        _authelia_unrouted_clients: "{{ authelia_oidc_hermes_agents }}"
+      vars:
+        tofu_data:
+          hermes_agents: {agent-without-route: {}}
+          ingress: []
+      ignore_errors: true
+      register: _authelia_unrouted
+
+    - name: Assert the render stops and names that agent
+      ansible.builtin.assert:
+        that:
+          - _authelia_unrouted is failed
+          - "'agent-without-route' in _authelia_unrouted.msg"
+        fail_msg: an agent without a published route must stop the render.
+
     - name: Assert every Hermes client uses the operator-only public PKCE refresh contract
       ansible.builtin.assert:
         that:
