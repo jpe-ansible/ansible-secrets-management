@@ -5,12 +5,14 @@
 # Subject: OIDC relying parties (client ids, redirect URIs, secrets).
 
 # Hermes Dashboard clients are public PKCE clients with no client secret: one per
-# agent in tofu_data.hermes_agents, which the published inventory keys by
-# hostname. Each host gets a distinct callback so PKCE authorization codes cannot
-# be redeemed by another Dashboard instance.
+# agent in tofu_data.hermes_agents. The Dashboard signs in under the hostname of
+# its published route, which can differ from the container key and from the guest's
+# own hostname, so the name comes from the route. Each host gets a distinct callback
+# so PKCE authorization codes cannot be redeemed by another instance.
 authelia_oidc_hermes_agents: >-
   {%- set _clients = [] -%}
-  {%- for _host in tofu_data.hermes_agents | sort -%}
+  {%- set _routes = tofu_data.ingress | selectattr('name', 'in', tofu_data.hermes_agents) -%}
+  {%- for _host in _routes | map(attribute='hostname') | sort -%}
   {%- set _ = _clients.append({'client_id': _host ~ '-dashboard', 'host': _host}) -%}
   {%- endfor -%}
   {{ _clients }}

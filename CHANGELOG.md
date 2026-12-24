@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.230.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.230.0...v0.230.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **authelia:** name each Dashboard client after its guest's hostname ([#1358](https://github.com/jpe-ansible/ansible-secrets-management/issues/1358)) ([3c91fc8](https://github.com/jpe-ansible/ansible-secrets-management/commit/3c91fc8ed701e167c4de9984fb3a68030526e65d))
+* **authelia:** name each Dashboard client after its published route ([#1362](https://github.com/jpe-ansible/ansible-secrets-management/issues/1362)) ([2ef5442](https://github.com/jpe-ansible/ansible-secrets-management/commit/2ef54421193c94a6a5c4c7086e5dc0c1f042b0bd))
+
 ## [0.230.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.229.2...v0.230.0) (2026-12-24)
 
 
