@@ -101,12 +101,12 @@ def test_network_workspace_reads_the_unifi_terrakube_leaf(rendered_defaults):
     assert stanzas["secret/data/unifi/main/terrakube"] == ["read"]
 
 
-def test_slack_apps_is_not_in_config_write_workspaces(rendered_defaults):
+def test_slack_app_workspaces_are_not_in_config_write_workspaces(rendered_defaults):
     values, _, _ = rendered_defaults
     config_write_workspaces = _render_value(
         values, values["openbao_config_write_terrakube_workspaces"]
     )
-    assert "slack-apps" not in config_write_workspaces
+    assert not {"slack-apps", "tf-agents"} & set(config_write_workspaces)
 
 
 def test_tf_cloudflare_is_not_in_config_write_workspaces(rendered_defaults):
