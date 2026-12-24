@@ -15,6 +15,7 @@
         service_ports:
           authelia_portal: 9091
       hermes_agents: {}
+      containers: {}
     authelia_oidc_hmac_secret: x
     authelia_oidc_jwks_key: x
     wall_kiosk_route_names: [wall, glance]
