@@ -256,6 +256,7 @@ def _render_caller_policy(defaults):
     return environment.get_template("pr-reconcile-policy.hcl.j2").render(
         ansible_managed="managed",
         openbao_github_everyday_mount="github",
+        openbao_github_openhands_mount="github-openhands",
         openbao_github_pr_reconcile_caller_owners=defaults[
             "openbao_github_pr_reconcile_caller_owners"
         ],
@@ -312,21 +313,22 @@ def test_caller_policy_requires_repositories_and_pins_owners_and_a_narrower_perm
     defaults = _render_defaults({CALLER_OWNERS_KEY: "example-org,example-other"})
     caller = defaults["openbao_github_pr_reconcile_caller_permissions"]
     sweep = defaults["openbao_github_pr_reconcile_permissions"]
-    assert caller == {"contents": "write", "pull_requests": "write", "statuses": "write"}
-    # Never wider than the sweep: every scope is one the sweep holds at the same level.
-    assert all(sweep.get(name) == level for name, level in caller.items())
+    assert caller == {"actions": "read", "checks": "read", "contents": "write", "pull_requests": "write"}
+    # Never wider than the sweep: every scope is one the sweep holds, at the same level or above.
+    assert all(sweep.get(name) in (level, "write") for name, level in caller.items())
     rendered = _render_caller_policy(defaults)
-    assert re.findall(r'(?m)^path "([^"]+)" \{', rendered) == ["github/token"]
+    assert re.findall(r'(?m)^path "([^"]+)" \{', rendered) == ["github-openhands/token"]
     assert 'capabilities = ["create", "update"]' in rendered
     assert 'required_parameters = ["org_name", "permissions", "repositories"]' in rendered
     assert '"org_name" = ["example-org", "example-other"]' in rendered
     assert (
-        '"permissions" = [{ "contents" = "write", "pull_requests" = "write", "statuses" = "write" }]'
+        '"permissions" = [{ "actions" = "read", "checks" = "read", '
+        '"contents" = "write", "pull_requests" = "write" }]'
     ) in rendered
     assert '"repositories" = []' in rendered
     assert '"installation_id" = []' in rendered
     assert '"repository_ids" = []' in rendered
-    for scope in ('"actions"', '"checks"', '"issues"', '"workflows"'):
+    for scope in ('"issues"', '"statuses"', '"workflows"'):
         assert scope not in rendered
 
 

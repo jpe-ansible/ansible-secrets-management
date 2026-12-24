@@ -49,11 +49,12 @@ openbao_github_pr_reconcile_caller_owners: >-
 openbao_github_pr_reconcile_caller_enabled: >-
   {{ openbao_github_pr_reconcile_caller_owners | length > 0 }}
 # A single-repository reconcile updates branches, labels and comments on pull
-# requests and sets commit statuses; it never dispatches or reruns a workflow.
+# requests and reads their checks and runs; it never dispatches or reruns a workflow.
 openbao_github_pr_reconcile_caller_permissions:
+  actions: read
+  checks: read
   contents: write
   pull_requests: write
-  statuses: write
 
 # Each policy is declared only while its inputs are set. Unset, it is retired
 # (deleted if it exists) and its OIDC role is removed, so an empty owner list can
