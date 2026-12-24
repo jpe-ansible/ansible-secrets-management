@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.229.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.229.0...v0.229.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** set the Molecule limit from measured times ([#1347](https://github.com/jpe-ansible/ansible-secrets-management/issues/1347)) ([0e6e5eb](https://github.com/jpe-ansible/ansible-secrets-management/commit/0e6e5ebb775562fe7571c60f13a86cc4434c99f6))
+
 ## [0.229.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.228.1...v0.229.0) (2026-12-23)
 
 
