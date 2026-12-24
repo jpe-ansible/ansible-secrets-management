@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.231.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.230.1...v0.231.0) (2026-12-24)
+
+
+### Features
+
+* **openbao:** render and read the policies of a run faster ([#1357](https://github.com/jpe-ansible/ansible-secrets-management/issues/1357)) ([16796bb](https://github.com/jpe-ansible/ansible-secrets-management/commit/16796bb0903169e380d503357e5d2b55fa4c8509))
+
+
+### Bug Fixes
+
+* **authelia:** stop the render for an agent without a published route ([#1363](https://github.com/jpe-ansible/ansible-secrets-management/issues/1363)) ([bb7944a](https://github.com/jpe-ansible/ansible-secrets-management/commit/bb7944a7005929fc4106fdec6a1647887545f2ed))
+
 ## [0.230.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.230.0...v0.230.1) (2026-12-24)
 
 
