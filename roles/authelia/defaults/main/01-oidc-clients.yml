@@ -4,27 +4,16 @@
 # a single main.yml grew past the repo's per-file token gate.
 # Subject: OIDC relying parties (client ids, redirect URIs, secrets).
 
-# Hermes Dashboard clients are public PKCE clients with no client secret. Keep
-# this explicit list in sync with the hermes_agents keys published by the
-# OpenTofu inventory in dryvist/ansible-proxmox-ai. That Authelia play does not
-# consume tofu_data.hermes_agents. Its hermes_agent role maps the `hermes`
-# identity to hostname `hermes`, and named identities to `hermes-<identity>`
-# (roles/hermes_agent/defaults/main/50-webhook-persona-api.yml).
-# Each host gets a distinct callback so PKCE authorization codes cannot be
-# redeemed by another Dashboard instance.
-authelia_oidc_hermes_agents:
-  - client_id: hermes-dashboard
-    host: hermes
-  - client_id: hermes-donna-dashboard
-    host: hermes-donna
-  - client_id: hermes-j-vizzy-dashboard
-    host: hermes-j-vizzy
-  - client_id: hermes-jarvis-dashboard
-    host: hermes-jarvis
-  - client_id: hermes-pepper-dashboard
-    host: hermes-pepper
-  - client_id: hermes-private-dashboard
-    host: hermes-private
+# Hermes Dashboard clients are public PKCE clients with no client secret: one per
+# agent in tofu_data.hermes_agents, which the published inventory keys by
+# hostname. Each host gets a distinct callback so PKCE authorization codes cannot
+# be redeemed by another Dashboard instance.
+authelia_oidc_hermes_agents: >-
+  {%- set _clients = [] -%}
+  {%- for _host in tofu_data.hermes_agents | sort -%}
+  {%- set _ = _clients.append({'client_id': _host ~ '-dashboard', 'host': _host}) -%}
+  {%- endfor -%}
+  {{ _clients }}
 
 # Homarr and Langfuse are confidential clients (server-side NextAuth apps that
 # can hold a secret), unlike Hermes/Donna's public-PKCE pattern — per
