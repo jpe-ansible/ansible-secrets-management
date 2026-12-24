@@ -19,6 +19,8 @@
         hermes-demo: {}
       containers:
         hermes-demo: {hostname: hermes-demo}
+      ingress:
+        - {name: hermes-demo, hostname: hermes-demo}
 
   tasks:
     - name: Create a temporary directory for the render and release binary
