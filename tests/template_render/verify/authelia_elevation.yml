@@ -16,6 +16,7 @@
           authelia_portal: 9091
       hermes_agents: {}
       containers: {}
+      ingress: []
     authelia_oidc_hmac_secret: x
     authelia_oidc_jwks_key: x
     wall_kiosk_route_names: [wall, glance]

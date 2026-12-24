@@ -14,15 +14,21 @@
       constants:
         service_ports:
           authelia_portal: 9091
-      # As published: the main agent's container key is not its hostname.
+      # As published: the route of the main agent has another hostname than its guest.
       hermes_agents:
         hermes-pepper: {}
         hermes-agent: {}
         hermes-donna: {}
       containers:
-        hermes-agent: {hostname: hermes}
+        hermes-agent: {hostname: hermes-agent}
         hermes-donna: {hostname: hermes-donna}
         hermes-pepper: {hostname: hermes-pepper}
+      ingress:
+        - {name: hermes-pepper, hostname: hermes-pepper}
+        - {name: hermes-agent, hostname: hermes}
+        - {name: hermes-agent-api, hostname: hermes-api}
+        - {name: hermes-donna, hostname: hermes-donna}
+        - {name: grafana, hostname: grafana}
     authelia_oidc_hmac_secret: x
     authelia_oidc_jwks_key: x
     # Supplied by inventory/group_vars/all.yml at run time; the kiosk bypass
