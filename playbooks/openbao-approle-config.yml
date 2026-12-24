@@ -1,6 +1,6 @@
 ---
-# Converge only selected OpenBao AppRoles or RBAC policies, and optionally sync
-# the reconcile policy, through the operator's admin-window proxy. This is the
+# Converge only selected OpenBao AppRoles, RBAC policies or GitHub Actions login
+# roles, and optionally sync the reconcile policy, through the operator's admin-window proxy. This is the
 # human-gated path for objects the reconcile identity may not write; it reuses
 # the role's own selection, arrangement, policy-sync, RBAC policy and AppRole
 # tasks.
@@ -15,6 +15,7 @@
 #     -e '{"openbao_select":{"approles":["<name>"],"reconcile_policy":["openbao-reconcile"]}}' [--check]
 #   Policy-only runs use: -e '{"openbao_select":{"policies":["<policy-name>"]}}' [--check]
 #   GitHub App mount-only runs use: -e '{"openbao_select":{"github_app_mounts":["github-enterprise"]}}' [--check]
+#   GitHub Actions login roles use: -e '{"openbao_select":{"github_oidc_roles":["<role-name>"]}}' [--check]
 - name: Converge selected OpenBao configuration through the admin window
   hosts: localhost
   connection: local
@@ -38,14 +39,15 @@
     - name: Require the agent-tier readers from the shared app login rows
       ansible.builtin.import_tasks: ../roles/openbao/tasks/require_agent_tier_readers.yml
 
-    - name: Require a nonempty AppRole, RBAC-policy, reconcile-policy or GitHub App mount selection
+    - name: Require a nonempty selection of supported kinds
       ansible.builtin.assert:
         that:
           - openbao_select | default({}) is mapping
           - openbao_select | default({}) | length > 0
           - >-
             openbao_select | default({})
-            | difference(['approles', 'policies', 'reconcile_policy', 'github_app_mounts']) | length == 0
+            | difference(['approles', 'policies', 'reconcile_policy', 'github_app_mounts', 'github_oidc_roles'])
+            | length == 0
           - >-
             openbao_select | default({}) | dict2items | map(attribute='value')
             | reject('sequence') | list | length == 0
@@ -60,7 +62,7 @@
             | map('length') | select('equalto', 0) | list | length == 0
         fail_msg: >-
           Set openbao_select to nonempty lists under approles, policies,
-          reconcile_policy and/or github_app_mounts only.
+          reconcile_policy, github_app_mounts and/or github_oidc_roles only.
         quiet: true
 
     - name: Require the admin-window proxy address
@@ -325,6 +327,28 @@
               and 'update' in _policy_sync_capabilities
               .get('sys/policies/acl/' ~ openbao_reconcile_policy_name, [])
               and (_per_app_mount_paths | difference(_policy_sync_update_paths) | length) == 0)
+
+    - name: Reconcile selected GitHub Actions login roles through the role task
+      ansible.builtin.import_tasks: ../roles/openbao/tasks/init/09c-github-oidc.yml
+      when: openbao_select.github_oidc_roles is defined
+
+    - name: Reconcile selected GitHub agent-flow login roles through the role task
+      ansible.builtin.import_tasks: ../roles/openbao/tasks/init/09d-github-agent-oidc.yml
+      when: openbao_select.github_oidc_roles is defined
+
+    # In check mode a write that would run has no skip_reason; one that is up to date has.
+    - name: Report GitHub write login roles that would be written in check mode
+      ansible.builtin.debug:
+        msg: "Login role {{ item.item.name }} would be written, bound to {{ item.item.bound_claims }}."
+      loop: >-
+        {{ openbao_github_oidc_write_role_writes.results | default([])
+           | rejectattr('skip_reason', 'defined') | list }}
+      loop_control:
+        label: "{{ item.item.name }}"
+      changed_when: true
+      when:
+        - ansible_check_mode
+        - openbao_select.github_oidc_roles is defined
 
     - name: Declare selected AppRoles and reconcile their policies and bounds
       ansible.builtin.import_tasks: ../roles/openbao/tasks/init/10-approles.yml

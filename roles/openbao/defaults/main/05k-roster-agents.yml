@@ -10,6 +10,9 @@ openbao_ai_agents: >-
   {%- set _ = _keyed.update({(_name if _name is string and _name | length > 0 else _key): _agent}) -%}
   {%- endfor -%}
   {{ _keyed }}
+# Agents with a guest of their own: a physical entry carries `name`. The vikunja role logs each one in.
+openbao_guest_agent_names: >-
+  {{ openbao_tofu_agents.values() | selectattr('name', 'defined') | map(attribute='name') | select | sort }}
 # True when two entries resolve to one name, which would drop an agent from the keyed roster.
 openbao_roster_agent_name_clash: "{{ openbao_ai_agents | length != openbao_tofu_agents | length }}"
 

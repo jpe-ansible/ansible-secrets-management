@@ -14,6 +14,10 @@
       constants:
         service_ports:
           authelia_portal: 9091
+      hermes_agents:
+        hermes-pepper: {}
+        hermes: {}
+        hermes-donna: {}
     authelia_oidc_hmac_secret: x
     authelia_oidc_jwks_key: x
     # Supplied by inventory/group_vars/all.yml at run time; the kiosk bypass
@@ -98,25 +102,19 @@
         _authelia_rules: >-
           {{ (_authelia_raw.content | b64decode | from_yaml)['access_control']['rules'] }}
 
-    - name: Assert Hermes OIDC defaults match the six-agent roster
+    - name: Assert one Hermes client per agent of the published inventory, in host order
       ansible.builtin.assert:
         that:
           - authelia_oidc_hermes_agents == _expected_hermes_agents
-        fail_msg: the Hermes OIDC defaults must cover every live identity and hostname.
+        fail_msg: the Hermes OIDC defaults must cover every agent the inventory publishes.
       vars:
         _expected_hermes_agents:
           - client_id: hermes-dashboard
             host: hermes
           - client_id: hermes-donna-dashboard
             host: hermes-donna
-          - client_id: hermes-j-vizzy-dashboard
-            host: hermes-j-vizzy
-          - client_id: hermes-jarvis-dashboard
-            host: hermes-jarvis
           - client_id: hermes-pepper-dashboard
             host: hermes-pepper
-          - client_id: hermes-private-dashboard
-            host: hermes-private
 
     - name: Assert every Hermes client uses the operator-only public PKCE refresh contract
       ansible.builtin.assert:
