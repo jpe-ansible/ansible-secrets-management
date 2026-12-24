@@ -857,6 +857,7 @@
     BAO_TOKEN: "{{ openbao_bootstrap_token }}"
   delegate_to: "{{ openbao_cli_host }}"
   become: "{{ openbao_cli_become }}"
+  register: openbao_github_oidc_write_role_writes
   no_log: true
   changed_when: true
   when:
