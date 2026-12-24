@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.232.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.231.0...v0.232.0) (2026-12-24)
+
+
+### Features
+
+* **openbao:** add the read-only role of the tf-agents workspace ([#1367](https://github.com/jpe-ansible/ansible-secrets-management/issues/1367)) ([126a3eb](https://github.com/jpe-ansible/ansible-secrets-management/commit/126a3eb8d8709ad29b682b1fe063aa7216b4fae2))
+
 ## [0.231.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.230.1...v0.231.0) (2026-12-24)
 
 
