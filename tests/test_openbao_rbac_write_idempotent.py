@@ -92,6 +92,25 @@ def write_fires(name, existing, rendered):
 
 
 class ExistingMapReadsTheRightKey(unittest.TestCase):
+    def test_a_policy_read_in_one_step_is_kept_and_not_read_again(self):
+        direct = {"apps": POLICY_BODY.strip()}
+        final_expr = _task(EXISTING_TASK)["ansible.builtin.set_fact"]["openbao_existing_policy_map"]
+        self.assertEqual(
+            _render(final_expr, {
+                "openbao_direct_policy_map": direct,
+                "_openbao_existing_policy_pairs": [{"key": "ssh-ca", "value": "x"}],
+            }),
+            direct | {"ssh-ca": "x"},
+        )
+        read = _task("Read existing RBAC policy contents")
+        for name, expected in (("apps", False), ("ssh-ca", True)):
+            self.assertEqual(all(_render(condition, {
+                "openbao_bootstrap_token": "s.test",
+                "openbao_existing_policy_names": ["apps", "ssh-ca"],
+                "openbao_direct_policy_map": direct,
+                "item": {"name": name},
+            }, wrap=True) for condition in read["when"]), expected)
+
     def test_top_level_policy_key_is_read(self):
         got = existing_map("apps", json.dumps({"policy": SERVER_STORED}))
         self.assertEqual(got["apps"], POLICY_BODY.strip())
