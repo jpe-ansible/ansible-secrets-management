@@ -141,7 +141,7 @@ def test_selection_and_proxy_refusal_asserts_fire_for_missing_inputs():
 
     selection_guard = _named_task(
         tasks,
-        "Require a nonempty AppRole, RBAC-policy, reconcile-policy or GitHub App mount selection",
+        "Require a nonempty selection of supported kinds",
     )
     assert "reconcile_policy" in selection_guard["ansible.builtin.assert"]["fail_msg"]
     assert "policies" in selection_guard["ansible.builtin.assert"]["fail_msg"]
@@ -164,6 +164,7 @@ def test_selection_and_proxy_refusal_asserts_fire_for_missing_inputs():
         {"policies": ["example"]},
         {"reconcile_policy": ["openbao-reconcile"]},
         {"github_app_mounts": ["github-enterprise"]},
+        {"github_oidc_roles": ["example-role"]},
         {"approles": ["example"], "reconcile_policy": ["openbao-reconcile"]},
         {"approles": ["example"], "policies": ["example-policy"]},
         {"policies": ["example-policy"], "reconcile_policy": ["openbao-reconcile"]},
@@ -261,6 +262,33 @@ def test_selected_github_app_mounts_run_only_the_role_mount_task_and_diff_in_che
     )
     assert "ansible.utils.fact_diff" in undeclared
     assert "ansible_check_mode" in undeclared["when"]
+
+
+def test_selected_login_roles_run_only_when_selected_and_never_remove_a_role():
+    playbook = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))
+    tasks = list(_play_tasks(playbook[0]))
+    imported = {
+        task["ansible.builtin.import_tasks"].rsplit("/", 1)[-1]: task["when"]
+        for task in tasks
+        if "oidc" in str(task.get("ansible.builtin.import_tasks", ""))
+    }
+    assert imported == dict.fromkeys(
+        ("09c-github-oidc.yml", "09d-github-agent-oidc.yml"),
+        "openbao_select.github_oidc_roles is defined",
+    )
+
+    for name in imported:
+        for task in yaml.safe_load((INIT_TASKS / name).read_text(encoding="utf-8")):
+            if "bao delete" in str(task.get("ansible.builtin.command", "")):
+                assert "openbao_select | default({}) | length == 0" in task["when"], task["name"]
+
+    report = _named_task(tasks, "Report GitHub write login roles that would be written in check mode")
+    loop_expression = report["loop"].strip()
+    writes = [{"item": {"name": "due"}}, {"item": {"name": "current"}, "skip_reason": "Conditional result was False"}]
+    assert _render_expression(
+        loop_expression[2:-2].strip(),
+        {"openbao_github_oidc_write_role_writes": {"results": writes}},
+    ) == [writes[0]]
 
 
 def test_check_mode_reports_create_and_policy_drift_without_running_writes():
