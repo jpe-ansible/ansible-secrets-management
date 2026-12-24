@@ -43,9 +43,11 @@
   when: openbao_bootstrap_token is defined
 
 # One task reads every stored policy from the controller, because each looped item below costs a
-# process start. A policy that the lookup cannot read (denied, or an address it cannot use such as
-# a socket) is left out here and goes to the next task, which classifies the failure. Only a Linux
-# controller takes this way: macOS stops a forked worker that opens a connection.
+# process start. A policy that the lookup cannot read for any reason (denied, a broken connection, an
+# address it cannot use such as a socket) is left out here, and the next task reads it once more. A
+# second denial stops the run. After any other second failure the policy counts as different: a full
+# run stops there, and a run with a selection writes the declared text. Only a Linux controller takes
+# this way: macOS stops a forked worker that opens a connection.
 - name: Read in one step the stored RBAC policies
   ansible.builtin.set_fact:
     openbao_direct_policy_map: "{{ _openbao_direct_policy_pairs | items2dict }}"
