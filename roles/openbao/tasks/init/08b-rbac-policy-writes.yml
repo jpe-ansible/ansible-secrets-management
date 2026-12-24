@@ -42,6 +42,32 @@
          else (openbao_policies_raw.stdout | default('[]', true) | from_json) }}
   when: openbao_bootstrap_token is defined
 
+# One task reads every stored policy from the controller, because each looped item below costs a
+# process start. A policy that the lookup cannot read for any reason (denied, a broken connection, an
+# address it cannot use such as a socket) is left out here, and the next task reads it once more. A
+# second denial stops the run. After any other second failure the policy counts as different: a full
+# run stops there, and a run with a selection writes the declared text. Only a Linux controller takes
+# this way: macOS stops a forked worker that opens a connection.
+- name: Read in one step the stored RBAC policies
+  ansible.builtin.set_fact:
+    openbao_direct_policy_map: "{{ _openbao_direct_policy_pairs | items2dict }}"
+  vars:
+    _openbao_direct_policy_pairs: >-
+      {%- set _pairs = [] -%}
+      {%- if openbao_cli_host == 'localhost' and openbao_cli_addr is match('https?://')
+          and lookup('ansible.builtin.pipe', 'uname') == 'Linux' -%}
+      {%- for policy in openbao_rbac_policy_targets if policy.name in openbao_existing_policy_names -%}
+      {%- set _found = lookup('community.hashi_vault.vault_read', 'sys/policies/acl/' ~ policy.name,
+          url=openbao_cli_addr, auth_method='token', token=openbao_bootstrap_token, errors='ignore') -%}
+      {%- if _found is mapping and _found.data.policy is defined -%}
+      {%- set _ = _pairs.append({'key': policy.name, 'value': _found.data.policy | trim}) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- endif -%}
+      {{ _pairs }}
+  no_log: true
+  when: openbao_bootstrap_token is defined
+
 - name: Read existing RBAC policy contents
   ansible.builtin.command:
     cmd: "bao policy read -format=json {{ item.name }}"
@@ -69,6 +95,7 @@
   when:
     - openbao_bootstrap_token is defined
     - item.name in openbao_existing_policy_names
+    - item.name not in openbao_direct_policy_map
 
 - name: FAIL -- an existing RBAC policy read was DENIED, so absence cannot be concluded
   vars:
@@ -108,7 +135,8 @@
 # than re-copying the accumulated dict on every one of ~60 iterations.
 - name: Build the existing RBAC policy content map
   ansible.builtin.set_fact:
-    openbao_existing_policy_map: "{{ _openbao_existing_policy_pairs | items2dict }}"
+    openbao_existing_policy_map: >-
+      {{ openbao_direct_policy_map | default({}) | combine(_openbao_existing_policy_pairs | items2dict) }}
   vars:
     _openbao_existing_policy_pairs: >-
       {%- set _pairs = [] -%}

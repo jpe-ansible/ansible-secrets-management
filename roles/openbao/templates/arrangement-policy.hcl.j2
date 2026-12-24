@@ -16,12 +16,30 @@
   )
 }}
 {% endif %}
+{# Every identity with a grant has a policy of its own, and that policy checks these grants when
+   it is rendered. Checking the whole arrangement here would repeat the work for each policy.
+   Only a grant of an unknown identity has no such policy, so every policy looks for one. #}
+{% set _unknown = arrangement.grants | default([]) | map(attribute='identity') | difference(identities.keys() | list) %}
+{% if _unknown %}
+{{
+  undef(hint='arrangement-policy: grant references unknown identity ' ~ _unknown | first)
+  | mandatory('arrangement-policy: grant references unknown identity')
+}}
+{% endif %}
+{% set _unknown_raw = arrangement.raw_grants | map(attribute='identity') | difference(identities.keys() | list) %}
+{% if _unknown_raw %}
+{{
+  undef(hint='arrangement-policy: raw grant references unknown identity ' ~ _unknown_raw | first)
+  | mandatory('arrangement-policy: raw grant references unknown identity')
+}}
+{% endif %}
+{% set _raw_grants = arrangement.raw_grants | selectattr('identity', 'equalto', identity_name) | list %}
 {# Keep legacy path grants while allowing sectioned grants to share the
    homelab collection's validated path builder. `scope` selects the admin
    mount; `zone` names the admin target zone for those entries. #}
 {% set _grants = [] %}
 {% set _section_keys = ['zone', 'service', 'instance', 'access', 'scope', 'config', 'setting'] %}
-{% for grant in arrangement.grants | default([]) %}
+{% for grant in arrangement.grants | default([]) | selectattr('identity', 'equalto', identity_name) %}
 {% set _grant_sections = grant | dict2items
    | selectattr('key', 'in', _section_keys) | items2dict %}
 {% if (grant.path is defined and _grant_sections)
@@ -57,14 +75,6 @@
 {% set restricted_classes = openbao_arrangement_restricted_classes %}
 
 {% for grant in _grants %}
-{% set grant_identity = identities.get(grant.identity) %}
-{% if grant_identity is none %}
-{{
-  undef(
-    hint='arrangement-policy: grant references unknown identity ' ~ grant.identity
-  ) | mandatory('arrangement-policy: grant references unknown identity')
-}}
-{% endif %}
 {% set grant_segments = grant.path.split('/') %}
 {% set grant_zone = grant_segments[0] %}
 {% if '*' in grant.path %}
@@ -76,7 +86,7 @@
   )
 }}
 {% endif %}
-{% if grant_identity['class'] != 'operator' and (grant_zone == '+' or (grant_zone == 'admin' and grant_segments[1] == '+')) %}
+{% if current_identity['class'] != 'operator' and (grant_zone == '+' or (grant_zone == 'admin' and grant_segments[1] == '+')) %}
 {{
   undef(
     hint='arrangement-policy: only operator identities may wildcard the zone segment'
@@ -99,7 +109,7 @@
   ) | mandatory('arrangement-policy: grant references undeclared zone')
 }}
 {% endif %}
-{% if grant_identity['class'] in restricted_classes %}
+{% if current_identity['class'] in restricted_classes %}
 {% if grant_zone == 'admin' or grant_zone in restricted_zone_names %}
 {{
   undef(hint='arrangement-policy: forbidden admin/restricted-zone grant')
@@ -109,16 +119,8 @@
 {% endif %}
 {% endfor %}
 
-{% for grant in arrangement.raw_grants %}
-{% set grant_identity = identities.get(grant.identity) %}
-{% if grant_identity is none %}
-{{
-  undef(
-    hint='arrangement-policy: raw grant references unknown identity ' ~ grant.identity
-  ) | mandatory('arrangement-policy: raw grant references unknown identity')
-}}
-{% endif %}
-{% if grant_identity['class'] != 'operator' and grant.path.startswith('+') %}
+{% for grant in _raw_grants %}
+{% if current_identity['class'] != 'operator' and grant.path.startswith('+') %}
 {{
   undef(
     hint='arrangement-policy: only operator identities may have a raw grant starting with +'
@@ -138,7 +140,6 @@
 
 {% set stanzas = [] %}
 {% for grant in _grants %}
-{% if grant.identity == identity_name %}
 {% set grant_segments = grant.path.split('/') %}
 {% set mount = grant_segments[0] %}
 {% set rest = grant_segments[1:] | join('/') %}
@@ -150,13 +151,10 @@
 {% if 'list' in grant_capabilities %}
 {% set _ = stanzas.append({'path': mount ~ '/metadata/' ~ rest, 'capabilities': ['list', 'read']}) %}
 {% endif %}
-{% endif %}
 {% endfor %}
 
-{% for grant in arrangement.raw_grants %}
-{% if grant.identity == identity_name %}
+{% for grant in _raw_grants %}
 {% set _ = stanzas.append({'path': grant.path, 'capabilities': grant.capabilities}) %}
-{% endif %}
 {% endfor %}
 
 {% if current_identity['class'] in restricted_classes %}
