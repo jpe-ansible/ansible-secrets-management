@@ -84,6 +84,8 @@ openbao_oauthapp_slack_client_credentials_mount: secrets-external
 openbao_oauthapp_slack_client_credentials_prefix: slack/
 openbao_oauthapp_slack_client_id_field: SLACK_CLIENT_ID
 openbao_oauthapp_slack_client_secret_field: SLACK_CLIENT_SECRET
+# One app is not listed: muse, whose client holds one static bot token and
+# cannot refresh it. Its token is kept in KV instead.
 openbao_oauthapp_slack_apps:
   - name: homelab-ops
     tokens: [bot]

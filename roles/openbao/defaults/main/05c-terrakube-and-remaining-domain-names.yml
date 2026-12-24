@@ -159,6 +159,11 @@ openbao_terrakube_workspaces:
     # values map it plans from.
     kv_read_external: [slack/workspace/config]
     kv_read_config: [slack/apps]
+  - name: tf-agents
+    # Manages the Slack apps of the agents group. Reads the Slack
+    # app-configuration token and the map of its app IDs.
+    kv_read_external: [slack/workspace/config]
+    kv_read_config: [slack/agents]
 # The desired-state document (deployment.json) in the `config` mount. A root
 # without config-write that plans from it reads the data leaf; the ansible
 # converge identities read only the leaf's metadata, which carries its version.
@@ -439,7 +444,7 @@ openbao_approle_audit_approle_name: approle-audit
 openbao_config_write_policy_name: config-write
 # Terrakube workspaces whose JWT role also carries config-write. The webhook
 # producer and consumer use path-scoped config grants instead; the org-secrets
-# workspace has no config access. slack-apps has read-only grants. The
+# workspace has no config access. slack-apps and tf-agents have read-only grants.
 # tf-cloudflare has one read grant and one scoped write grant on its own mount.
 # The per-tier Proxmox state units (tf-proxmox-*) and the app deployment root
 # write no values to the general config mount. tofu-proxmox uses exact path
@@ -449,6 +454,7 @@ openbao_config_write_terrakube_workspaces: >-
      | rejectattr('name', 'equalto', openbao_terrakube_org_secrets_workspace_name)
      | rejectattr('name', 'equalto', 'tofu-github')
      | rejectattr('name', 'equalto', 'slack-apps')
+     | rejectattr('name', 'equalto', 'tf-agents')
      | rejectattr('name', 'equalto', 'tf-cloudflare')
      | rejectattr('name', 'equalto', 'tofu-proxmox')
      | rejectattr('name', 'match', '^tf-proxmox-')

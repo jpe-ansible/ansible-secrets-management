@@ -184,6 +184,7 @@ openbao_reconcile_agent_flow_role_names:
 # A workspace listed here has its JWT role written by the reconcile identity by exact path.
 openbao_reconcile_terrakube_role_names:
   - slack-apps
+  - tf-agents
   - tf-cloudflare
   - tf-homelab-apps-biz-docker
   - tf-smarthome

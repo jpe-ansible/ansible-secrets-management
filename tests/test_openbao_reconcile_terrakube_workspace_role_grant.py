@@ -31,6 +31,7 @@ def _denied_keys(body):
 # Each allowlisted workspace and the complete policy list its role carries.
 EXPECTED_ROLE_POLICIES = {
     "slack-apps": ["terrakube-slack-apps"],
+    "tf-agents": ["terrakube-tf-agents"],
     "tf-cloudflare": ["terrakube-tf-cloudflare", "terrakube-tf-cloudflare-ingress"],
     "tf-homelab-apps-biz-docker": [
         "arrangement-tf-homelab-apps-biz-docker",
