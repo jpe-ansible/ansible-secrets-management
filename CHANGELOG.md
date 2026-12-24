@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.230.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.229.2...v0.230.0) (2026-12-24)
+
+
+### Features
+
+* **openbao:** select GitHub Actions login roles in the admin-window playbook ([#1354](https://github.com/jpe-ansible/ansible-secrets-management/issues/1354)) ([0fa9052](https://github.com/jpe-ansible/ansible-secrets-management/commit/0fa9052a5cc4aaf0274816a546986e934f159aaf))
+* **openbao:** take the agents with their own guest from the published roster ([#1351](https://github.com/jpe-ansible/ansible-secrets-management/issues/1351)) ([82991f5](https://github.com/jpe-ansible/ansible-secrets-management/commit/82991f57da530fcfe4ff01706ae198b079f04c7e))
+
 ## [0.229.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.229.1...v0.229.2) (2026-12-24)
 
 
