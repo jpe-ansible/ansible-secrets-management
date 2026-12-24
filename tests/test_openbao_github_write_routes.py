@@ -142,7 +142,7 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
     workflow = "example-org/example-repo/.github/workflows/write.yml"
     _set_inputs(
         monkeypatch,
-        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
+        OPENBAO_GITHUB_OPENHANDS_APP_ID="12345",
         OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS="ExampleOrg",
         OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS=workflow,
     )
@@ -152,7 +152,7 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
     openhands_route = output["routes"][0]
     assert openhands_route == {
         "prefix": "openhands-write",
-        "mount": "github",
+        "mount": "github-openhands",
         "app_id": "12345",
         "orgs": ["ExampleOrg"],
         "workflows": [workflow],
@@ -184,13 +184,13 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
     ]
     policy_text = _render_route_policy(defaults, output["policies"][0])
     assert _policy_lines(policy_text) == [
-        'path "github/token/openhands-write-exampleorg" {',
+        'path "github-openhands/token/openhands-write-exampleorg" {',
         '  capabilities = ["create", "read", "update"]',
         "}",
     ]
     assert _route_policy_paths(policy_text) == [
         (
-            "github/token/openhands-write-exampleorg",
+            "github-openhands/token/openhands-write-exampleorg",
             '"create", "read", "update"',
         )
     ]
@@ -246,7 +246,7 @@ def test_repository_entry_limits_the_set_and_role_to_that_repository(
     workflow = "example-org/shared/.github/workflows/write.yml"
     _set_inputs(
         monkeypatch,
-        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
+        OPENBAO_GITHUB_OPENHANDS_APP_ID="12345",
         OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS="ExampleOrg/Fixture.Repo,OtherOrg",
         OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS=workflow,
     )
@@ -263,7 +263,7 @@ def test_repository_entry_limits_the_set_and_role_to_that_repository(
     }
     assert "repositories" not in output["sets"][1]
     assert _route_policy_paths(_render_route_policy(defaults, output["policies"][0])) == [
-        (f"github/token/{name}", '"create", "read", "update"')
+        (f"github-openhands/token/{name}", '"create", "read", "update"')
     ]
     assert all(_repo_route_checks(defaults, output, output["routes"][0]))
 
@@ -287,7 +287,7 @@ def test_repository_entry_limits_the_set_and_role_to_that_repository(
 def test_mount_rejects_an_inexact_repository_entry(write_route_defaults, monkeypatch, entry):
     _set_inputs(
         monkeypatch,
-        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
+        OPENBAO_GITHUB_OPENHANDS_APP_ID="12345",
         OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS=entry,
         OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS="example-org/shared/.github/workflows/write.yml",
     )
@@ -615,7 +615,7 @@ def test_openhands_workflows_route_uses_the_shared_ref_suffix_fallback(
     orgs = ["ExampleOrg", "SecondOrg"]
     _set_inputs(
         monkeypatch,
-        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
+        OPENBAO_GITHUB_OPENHANDS_APP_ID="12345",
         OPENBAO_GITHUB_OPENHANDS_WORKFLOWS_ORGS=",".join(orgs),
         OPENBAO_GITHUB_OPENHANDS_WORKFLOWS_WORKFLOWS=",".join(workflows),
     )
@@ -629,7 +629,7 @@ def test_openhands_workflows_route_uses_the_shared_ref_suffix_fallback(
     assert "workflow_ref_suffixes" not in route
     assert route == {
         "prefix": "openhands-workflows",
-        "mount": "github",
+        "mount": "github-openhands",
         "app_id": "12345",
         "orgs": orgs,
         "workflows": workflows,
@@ -663,7 +663,7 @@ def test_openhands_workflows_route_uses_the_shared_ref_suffix_fallback(
     ]
 
 
-def test_everyday_mount_contains_every_openhands_write_route_set(
+def test_openhands_mount_alone_contains_every_openhands_write_route_set(
     write_route_defaults, monkeypatch,
 ):
     _set_inputs(
@@ -703,20 +703,22 @@ def test_everyday_mount_contains_every_openhands_write_route_set(
     route_sets = [
         permission_set
         for route in output["routes"]
-        if route["mount"] == "github"
+        if route["mount"] == "github-openhands"
         for permission_set in output["sets"]
         if permission_set["tier"] == route["prefix"]
     ]
     assert [item["tier"] for item in route_sets] == [
         "openhands-write",
         "openhands-workflows",
-        "gate-checks",
     ]
-    assert openhands_mount["permission_sets"] == pilot_sets
     def _names(sets):
         return sorted(item["name"] for item in sets)
 
-    assert _names(everyday_mount["permission_sets"]) == _names(read_sets + route_sets)
+    assert _names(openhands_mount["permission_sets"]) == _names(pilot_sets + route_sets)
+    assert [item["tier"] for item in everyday_mount["permission_sets"]] == [
+        *(item["tier"] for item in read_sets),
+        "gate-checks",
+    ]
 
     tasks = yaml.safe_load(APP_SET_CHECKS_TASKS.read_text(encoding="utf-8"))
     route_assertion = next(
@@ -729,7 +731,7 @@ def test_everyday_mount_contains_every_openhands_write_route_set(
     mount_expression = route_assertion["ansible.builtin.assert"]["that"][0]
     context = {
         **overrides,
-        "gm": everyday_mount,
+        "gm": openhands_mount,
         "openbao_github_write_routes": output["routes"],
         "openbao_github_write_permission_sets": output["sets"],
     }
@@ -747,7 +749,7 @@ def test_everyday_mount_contains_every_openhands_write_route_set(
     rendered_assertion = _rendered(
         defaults, "{{ " + mount_expression.strip() + " }}", **assertion_context
     )
-    assert base_sets == read_sets
+    assert base_sets == pilot_sets
     assert mount_route_sets == route_sets
     assert rendered_assertion is True
 
@@ -755,8 +757,8 @@ def test_everyday_mount_contains_every_openhands_write_route_set(
     reordered_context = {
         **assertion_context,
         "gm": {
-            **everyday_mount,
-            "permission_sets": list(reversed(everyday_mount["permission_sets"])),
+            **openhands_mount,
+            "permission_sets": list(reversed(openhands_mount["permission_sets"])),
         },
     }
     for expression in (mount_expression, unique_expression):
@@ -766,9 +768,9 @@ def test_everyday_mount_contains_every_openhands_write_route_set(
     duplicate_context = {
         **assertion_context,
         "gm": {
-            **everyday_mount,
-            "permission_sets": everyday_mount["permission_sets"]
-            + everyday_mount["permission_sets"][-1:],
+            **openhands_mount,
+            "permission_sets": openhands_mount["permission_sets"]
+            + openhands_mount["permission_sets"][-1:],
         },
     }
     assert _rendered(
@@ -776,10 +778,10 @@ def test_everyday_mount_contains_every_openhands_write_route_set(
     ) is False
 
     missing_route_mount = {
-        **everyday_mount,
+        **openhands_mount,
         "permission_sets": [
             permission_set
-            for permission_set in everyday_mount["permission_sets"]
+            for permission_set in openhands_mount["permission_sets"]
             if permission_set["tier"] != "openhands-workflows"
         ],
     }
@@ -950,7 +952,7 @@ def test_generic_oidc_role_task_inputs_preserve_openhands_payload_and_add_claude
 ):
     _set_inputs(
         monkeypatch,
-        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
+        OPENBAO_GITHUB_OPENHANDS_APP_ID="12345",
         OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS="ExampleOrg",
         **{
             "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS": (

@@ -314,11 +314,11 @@ openbao_github_openhands_workflows_permissions: >-
 # A write route is one GitHub App's token boundary. Keep this list as the single
 # input to write sets, policies, mount entries, and OIDC roles. Each `orgs` entry
 # is an org, or owner/repo for a set and role limited to that one repository.
-# The OpenHands routes mint from the everyday App.
+# The OpenHands routes mint from the OpenHands App.
 openbao_github_write_routes:
   - prefix: "{{ openbao_github_openhands_write_set_prefix }}"
-    mount: "{{ openbao_github_everyday_mount }}"
-    app_id: "{{ openbao_github_everyday_app_id }}"
+    mount: "{{ openbao_github_openhands_mount }}"
+    app_id: "{{ openbao_github_openhands_app_id }}"
     orgs: "{{ openbao_github_openhands_write_orgs }}"
     workflows: "{{ openbao_github_openhands_write_workflows }}"
     workflow_ref_suffixes: ["@refs/heads/main", "@refs/tags/v*"]
@@ -329,8 +329,8 @@ openbao_github_write_routes:
     # in any org, so that owner may also call each org's role.
     extra_repository_owners: "{{ openbao_github_openhands_write_extra_owners }}"
   - prefix: "{{ openbao_github_openhands_workflows_set_prefix }}"
-    mount: "{{ openbao_github_everyday_mount }}"
-    app_id: "{{ openbao_github_everyday_app_id }}"
+    mount: "{{ openbao_github_openhands_mount }}"
+    app_id: "{{ openbao_github_openhands_app_id }}"
     orgs: "{{ openbao_github_openhands_workflows_orgs }}"
     workflows: "{{ openbao_github_openhands_workflows_workflows }}"
     permissions: "{{ openbao_github_openhands_workflows_permissions }}"

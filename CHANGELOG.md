@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.229.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.229.1...v0.229.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **openbao:** mint the OpenHands write routes from the OpenHands App ([#1350](https://github.com/jpe-ansible/ansible-secrets-management/issues/1350)) ([390100d](https://github.com/jpe-ansible/ansible-secrets-management/commit/390100d6564d2d96bd94cce4e73e826cd1812292))
+
 ## [0.229.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.229.0...v0.229.1) (2026-12-24)
 
 
