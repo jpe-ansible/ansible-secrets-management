@@ -335,8 +335,8 @@ def test_openhands_mount_and_pilot_are_declared_without_a_private_key(
     assert len(mounts) == 1
     assert mounts[0]["app_id"] == "fixture-app-id"
     assert mounts[0]["private_key"] == ""
-    # The OpenHands write sets mint from the everyday App, not this mount.
-    assert mounts[0]["permission_sets"] == sets
+    # The pilot set and the OpenHands write sets mint from the same App.
+    assert mounts[0]["permission_sets"] == sets + write_sets
 
 
 def test_openhands_mount_has_one_repository_scoped_set_with_exact_permissions(
