@@ -89,11 +89,9 @@ jobs:
       scenario_require_molecule_yml: true
       scenario_name_profile: lower_underscore
       runner_label: ubuntu-latest
-      discover_timeout_minutes: 360
-      pull_request_discover_timeout_minutes: 1
-      timeout_minutes: 360
-      # The openbao scenario's slowest pull-request job in a 22-run sample is
-      # 6.5 minutes; this is that times 1.5 (9.75), rounded up.
+      discover_timeout_minutes: 2
+      pull_request_discover_timeout_minutes: 2
+      timeout_minutes: 10 # slowest good run 398 s
       pull_request_timeout_minutes: 10
       python_version: "3.14"
       python_install_mode: uv_packages
@@ -258,7 +256,7 @@ jobs:
           ANSIBLE_GALAXY_SERVER_TIMEOUT: "60"
 
       - name: Install Nix
-        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3
+        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
 
       - name: Run the pytest shard
         env:
