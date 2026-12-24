@@ -560,6 +560,10 @@ def test_native_window_grant_allows_exact_rbac_paths_and_keeps_self_protection(w
     assert result[f"sys/policies/acl/{plane_policy}"] == ["create", "read", "update"]
     for path in paths[8:]:
         assert result[path] == ["deny"]
+    text = 'path "secret/data/fixture" { capabilities = ["read"] }'
+    assert _call(base, parent, "PUT", f"sys/policies/acl/{policy}", {"policy": text})[0] == 204
+    status, result = _call(base, parent, "GET", f"sys/policies/acl/{policy}")
+    assert (status, result["data"]["policy"]) == (200, text)
 
 
 def test_native_session_cannot_write_attached_policies_or_widen_issuance(window_server):
