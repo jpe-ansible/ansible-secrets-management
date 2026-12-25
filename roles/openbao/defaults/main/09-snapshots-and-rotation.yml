@@ -20,8 +20,6 @@
 # "Never lost" already holds regardless: Raft HA live copies + recovery
 # shares (paper) + the seal key (Doppler tier-0) + the ZFS/PBS-backed data dir.
 openbao_snapshot_enabled: true
-# Reserved for the S3 follow-up above (bucket already created by object_storage).
-openbao_snapshot_s3_bucket: openbao-snapshots
 # Timer cadence (systemd OnUnitActiveSec) and how many local snapshots to keep.
 openbao_snapshot_interval: "6h"
 openbao_snapshot_retain: 14
