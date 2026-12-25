@@ -15,3 +15,7 @@ exclude_paths:
 # Everything under inventory/ counts as an inventory file by default; this one is a playbook.
 kinds:
   - playbook: "**/inventory/load_tofu.yml"
+
+# The lint does not list this supported version yet.
+supported_ansible_also:
+  - "2.21.0"

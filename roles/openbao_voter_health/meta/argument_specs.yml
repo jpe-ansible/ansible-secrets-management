@@ -1,0 +1,83 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy the read-only OpenBao Raft-voter health telemetry timer.
+    description:
+      - Renders the EnvironmentFile, sampling script, systemd service, and timer units to sample
+        each OpenBao Raft voter and ship one event per voter per cycle to Splunk HEC.
+      - Removes the retired sampling script path after confirming it differs from the live path.
+      - >-
+        Not checked at the start, because the value comes from the inventory or the run:
+        openbao_group, splunk_hec_base_url, tofu_data.
+    options:
+      openbao_voter_health_enabled:
+        type: bool
+        default: true
+        description:
+          - Gates every task in the role, including assertion, template deployment, timer enablement,
+            and removal of the retired script path.
+      openbao_voter_health_service_name:
+        type: str
+        default: openbao-voter-health
+        description:
+          - Base name used for the systemd service and timer unit files, enabling the timer, and
+            restarting it from the handler.
+      openbao_voter_health_script_path:
+        type: path
+        default: /usr/local/sbin/openbao-voter-health.sh
+        description:
+          - Destination path of the rendered sampling script (mode 0755), referenced by ExecStart
+            in the systemd service and asserted distinct from the retired script path.
+      openbao_voter_health_env_file:
+        type: path
+        default: /etc/openbao/openbao-voter-health.env
+        description:
+          - Destination path of the rendered EnvironmentFile (mode 0600, no_log), loaded by the
+            systemd service and sourced by the sampling script.
+      openbao_voter_health_retired_script_path:
+        type: path
+        default: /usr/local/bin/openbao-voter-health.sh
+        description:
+          - Legacy sampling script path asserted distinct from openbao_voter_health_script_path
+            and removed with state absent.
+      openbao_voter_health_interval:
+        type: str
+        default: "5min"
+        description:
+          - Value rendered into OnUnitActiveSec in the systemd timer unit between sampling sweeps.
+      openbao_voter_health_timeout_seconds:
+        type: int
+        default: 5
+        description:
+          - Per-request curl timeout in seconds rendered into the sampling script for voter probes
+            and Splunk HEC posts.
+      openbao_voter_health_splunk_hec_token:
+        type: str
+        default: "{{ lookup('env', 'SPLUNK_HEC_TOKEN') | default('', true) }}"
+        no_log: true
+        description:
+          - Splunk HEC token asserted non-empty when enabled and written to SPLUNK_HEC_TOKEN in
+            the EnvironmentFile.
+      openbao_voter_health_splunk_index:
+        type: str
+        default: openbao_audit
+        description:
+          - Splunk index name written to SPLUNK_INDEX in the EnvironmentFile for shipped events.
+      openbao_voter_health_splunk_sourcetype:
+        type: str
+        default: "openbao:voter:health"
+        description:
+          - Splunk sourcetype written to SPLUNK_SOURCETYPE in the EnvironmentFile for shipped events.
+      openbao_voter_health_role_id:
+        type: str
+        default: "{{ lookup('env', 'OPENBAO_APPROLE_VOTER_HEALTH_ROLE_ID') | default('', true) }}"
+        description:
+          - Optional AppRole role ID written to OPENBAO_VOTER_HEALTH_ROLE_ID in the EnvironmentFile;
+            not read by the sampling script yet.
+      openbao_voter_health_secret_id:
+        type: str
+        default: "{{ lookup('env', 'OPENBAO_APPROLE_VOTER_HEALTH_SECRET_ID') | default('', true) }}"
+        no_log: true
+        description:
+          - Optional AppRole secret ID written to OPENBAO_VOTER_HEALTH_SECRET_ID in the
+            EnvironmentFile; not read by the sampling script yet.

@@ -21,6 +21,13 @@ Internal CA trust anchors live on the isolated `int-cert` KV v2 mount, with one 
 ansible-galaxy install -r requirements.yml --force
 ```
 
+Build and install the collection locally:
+
+```sh
+ansible-galaxy collection build
+ansible-galaxy collection install ./dryvist-secrets_management-*.tar.gz
+```
+
 ## Usage
 
 Consume a role by its fully qualified name, for example `dryvist.secrets_management.openbao`.
@@ -101,9 +108,18 @@ release-please (simple type) maintains `CHANGELOG.md`. `VERSION` and the `versio
 `galaxy.yml` move together; the `x-release-please-version` marker on that line lets
 release-please update it.
 
-## Contributing
+## Tested with
 
-Open a pull request against `develop`. Run `pre-commit run --all-files` before pushing.
+- ansible-core 2.21
+- ansible-core 2.22
+
+## Support and contributing
+
+- Report issues at [GitHub Issues](https://github.com/jpe-ansible/ansible-secrets-management/issues).
+- Run `pre-commit run --all-files` before opening a pull request.
+- This collection follows the [Ansible Code of Conduct](https://docs.ansible.com/ansible/latest/community/code_of_conduct.html).
+- Releases follow semantic versioning; see [CHANGELOG.md](CHANGELOG.md).
+- See the [Ansible collection contributor guide](https://docs.ansible.com/projects/ansible/latest/community/collection_contributors/index.html).
 
 ## License
 
