@@ -17,9 +17,9 @@ WRITE_RETRY_BACKOFF_SECONDS=1
 # on a rejected rotation, so -f alone would not catch a dead refresh token;
 # the caller checks .ok itself.
 slack_rotate_call() {
-  curl -sf --max-time 15 -X POST \
+  printf '%s' "$1" | curl -sf --max-time 15 -X POST \
     -H 'Content-Type: application/x-www-form-urlencoded' \
-    --data-urlencode "refresh_token=$1" \
+    --data-urlencode refresh_token@- \
     "https://slack.com/api/tooling.tokens.rotate"
 }
 

@@ -98,7 +98,7 @@ bao_login() {
 
 # Prints the raw OpenBao response for the rotator's own KV-v2 entry.
 kv_read() {
-  curl -sf --max-time 10 -H "X-Vault-Token: $1" "${BAO_ADDR}/v1/${KV_DATA_PATH}"
+  curl -sf --max-time 10 -H @<(printf 'X-Vault-Token: %s\n' "$1") "${BAO_ADDR}/v1/${KV_DATA_PATH}"
 }
 
 # Full-body CAS write. $1=token $2=expected version $3=JSON "data" object.
@@ -107,9 +107,9 @@ kv_read() {
 # an adopt-and-continue).
 kv_write_cas() {
   local tok="$1" ver="$2" data="$3"
-  curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST \
-    -H "X-Vault-Token: ${tok}" \
-    -d "{\"options\":{\"cas\":${ver}},\"data\":${data}}" "${BAO_ADDR}/v1/${KV_DATA_PATH}"
+  printf '{"options":{"cas":%s},"data":%s}' "${ver}" "${data}" \
+    | curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST \
+      -H @<(printf 'X-Vault-Token: %s\n' "${tok}") --data-binary @- "${BAO_ADDR}/v1/${KV_DATA_PATH}"
 }
 
 # Stamps custom_metadata.rotated_<field> with the current UTC time — the
@@ -123,7 +123,7 @@ kv_write_cas() {
 stamp_rotation() {
   local field="$1" tok="$2" now
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  curl -sf --max-time 10 -X PATCH -H "X-Vault-Token: ${tok}" \
+  curl -sf --max-time 10 -X PATCH -H @<(printf 'X-Vault-Token: %s\n' "${tok}") \
     -H 'Content-Type: application/merge-patch+json' \
     -d "{\"custom_metadata\": {\"rotated_${field}\": \"${now}\"}}" \
     "${BAO_ADDR}/v1/${KV_METADATA_PATH}" >/dev/null \

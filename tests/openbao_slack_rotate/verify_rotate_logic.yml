@@ -32,7 +32,7 @@
     ansible_become: false
     _template_dir: "../../roles/openbao/templates"
     # Mirror roles/openbao/defaults/main.yml so the fixture matches production.
-    openbao_api_addr: "http://openbao-test:8200"
+    openbao_api_port: 8200
     openbao_slack_rotate_interval: "6h"
     openbao_slack_rotate_safety_margin: 14400 # 4h
     openbao_slack_rotate_ntfy_url: ""
@@ -61,12 +61,20 @@
         state: directory
         mode: "0755"
 
-    # Stubs OpenBao AppRole login, the KV-v2 read/write, and Slack's rotate
-    # endpoint. Distinguishes a KV read from a KV write by the script's own
-    # curl flags (kv_write_cas always passes -o; kv_read never does) rather
-    # than parsing the request body — simpler and exactly matches how the
-    # script actually calls curl. Every URL hit is appended to STUB_CALL_LOG
-    # so the tests below can assert Slack was (or wasn't) called.
+    # Stands in for the shared bao-approle CLI; login always succeeds.
+    - name: Install the stub bao-approle
+      ansible.builtin.copy:
+        dest: "{{ fixture_dir }}/bin/bao-approle"
+        mode: "0755"
+        content: |
+          #!/usr/bin/env bash
+          [ "${1:-}" = login ] || exit 64
+          echo test-vault-token
+
+    # Stubs the KV-v2 read/write and Slack's rotate endpoint, and checks the
+    # body each write receives on stdin. A KV write is the call with -o.
+    # Every URL hit is appended to STUB_CALL_LOG so the tests below can
+    # assert Slack was (or wasn't) called.
     - name: Install the stub curl
       ansible.builtin.copy:
         dest: "{{ fixture_dir }}/bin/curl"
@@ -75,21 +83,26 @@
           #!/usr/bin/env bash
           url="${!#}"
           printf '%s\n' "${url}" >> "${STUB_CALL_LOG:-/dev/null}"
+          case "$*" in
+            *test-vault-token* | *oldrefresh* | *newrefresh*)
+              echo "stub curl: a credential is in the arguments" >&2
+              exit 1
+              ;;
+          esac
           is_write=0
           for a in "$@"; do
             [ "${a}" = "-o" ] && is_write=1
           done
           case "${url}" in
-            */auth/approle/login)
-              echo '{"auth":{"client_token":"test-vault-token"}}'
-              ;;
             https://slack.com/api/tooling.tokens.rotate)
+              [ "$(cat)" = oldrefresh ] || exit 1
               json="{\"ok\":true,\"token\":\"xoxe.xoxp-new\",\"refresh_token\":\"xoxe-newrefresh\","
               json="${json}\"team_id\":\"T1\",\"user_id\":\"U1\",\"iat\":1000,\"exp\":${STUB_NEW_EXP:-0}}"
               echo "${json}"
               ;;
             */secrets-external/data/slack/workspace/config)
               if [ "${is_write}" = "1" ]; then
+                jq -e '.options.cas == 5 and .data.app_config_refresh_token == "xoxe-newrefresh"' >/dev/null || exit 1
                 echo "${STUB_WRITE_CODE:-200}"
               else
                 json="{\"data\":{\"data\":{\"app_config_token\":\"oldtok\",\"app_config_refresh_token\":\"oldrefresh\","
