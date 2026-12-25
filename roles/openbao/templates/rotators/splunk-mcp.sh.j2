@@ -44,7 +44,7 @@ splunk_curl() {
 # non-zero) when neither is available, which the caller treats as "rotate".
 current_age_days() {
   local tok="$1" meta stamp updated epoch now
-  meta="$(curl -sf --max-time 10 -H "X-Vault-Token: ${tok}" "${BAO_ADDR}/v1/${KV_METADATA_PATH}")" || return 1
+  meta="$(curl -sf --max-time 10 -H @<(printf 'X-Vault-Token: %s\n' "${tok}") "${BAO_ADDR}/v1/${KV_METADATA_PATH}")" || return 1
   stamp="$(json "${meta}" ".data.custom_metadata.rotated_${FIELD}")"
   if [ -n "${stamp}" ]; then
     epoch="$(epoch_of "${stamp}")" || return 1
@@ -73,7 +73,7 @@ do_rotate() {
 
   bao_tok="$(bao_login)" || fail "AppRole login failed"
 
-  minter="$(curl -sf --max-time 10 -H "X-Vault-Token: ${bao_tok}" "${BAO_ADDR}/v1/${MINTER_DATA_PATH}")" \
+  minter="$(curl -sf --max-time 10 -H @<(printf 'X-Vault-Token: %s\n' "${bao_tok}") "${BAO_ADDR}/v1/${MINTER_DATA_PATH}")" \
     || fail "reading minter secret at ${MINTER_DATA_PATH} failed — the splunk-rotator service-account credentials are not seeded"
   mgmt_url="$(json "${minter}" '.data.data.mgmt_url')"
   user="$(json "${minter}" '.data.data.username')"
@@ -98,7 +98,7 @@ do_rotate() {
   probe_body='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"openbao-rotate","version":"1"}}}'
   probe_file="$(mktemp)"
   probe_status="$(curl -s --max-time 15 -o "${probe_file}" -w '%{http_code}' \
-    -H "Authorization: Bearer ${new_tok}" -H 'Accept: application/json, text/event-stream' \
+    -H @<(printf 'Authorization: Bearer %s\n' "${new_tok}") -H 'Accept: application/json, text/event-stream' \
     -H 'Content-Type: application/json' -d "${probe_body}" "${mgmt_url}/services/mcp")"
   if [ "${probe_status}" != "200" ] || [ -z "$(jq -r '.result // empty' <"${probe_file}" 2>/dev/null)" ]; then
     rm -f "${probe_file}"
@@ -111,7 +111,7 @@ do_rotate() {
   case "${cur_ver}" in '' | *[!0-9]*) cur_ver=0 ;; esac
   merged="$(json "${entry}" '.data.data')"
   [ -n "${merged}" ] && [ "${merged}" != "null" ] || merged='{}'
-  merged="$(printf '%s' "${merged}" | jq -c --arg k "${FIELD}" --arg v "${new_tok}" '. + {($k): $v}')"
+  merged="$(printf '%s' "${merged}" | new_tok="${new_tok}" jq -c --arg k "${FIELD}" '. + {($k): env.new_tok}')"
 
   code="$(kv_write_cas "${bao_tok}" "${cur_ver}" "${merged}")"
   if [ "${code}" != "200" ]; then
