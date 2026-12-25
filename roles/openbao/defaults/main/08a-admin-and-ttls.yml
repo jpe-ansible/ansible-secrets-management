@@ -128,6 +128,7 @@ openbao_approle_secret_id_ttl_overrides_base:
   open-llm: "{{ openbao_host_held_secret_id_ttl }}"
   ci-resolver: "{{ openbao_host_held_secret_id_ttl }}"
   git-mirror: "{{ openbao_rotated_domain_secret_id_ttl }}"
+  git-gate: "{{ openbao_rotated_domain_secret_id_ttl }}"
   openhands: "{{ openbao_host_held_secret_id_ttl }}"
   llm-router-agent-keys: "{{ openbao_rotated_domain_secret_id_ttl }}"
   agentgateway-agent-keys: "{{ openbao_rotated_domain_secret_id_ttl }}"
@@ -185,9 +186,10 @@ openbao_approle_secret_id_num_uses_overrides:
   # ci-resolver redeems its secret_id for dispatcher jobs; its scheduled
   # rotation and shared single-host CIDR bound the unlimited-use pair.
   ci-resolver: 0
-  # git-mirror redeems its secret_id on every token mint, so a use cap would
-  # strand it between rotations. Bounded by its 36h ttl and scheduled rotation.
+  # git-mirror and git-gate redeem their secret_id on every token mint, so a use cap would
+  # strand them between rotations. Bounded by its 36h ttl and scheduled rotation.
   git-mirror: 0
+  git-gate: 0
   # openhands: unlimited uses, bounded by scheduled rotation and its secret_id
   # CIDR bind, as for ci-resolver.
   openhands: 0
