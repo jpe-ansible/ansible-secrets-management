@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.233.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.232.1...v0.233.0) (2026-12-25)
+
+
+### Features
+
+* **openbao:** one token per coding repository and a mount for the App that merges ([#1370](https://github.com/jpe-ansible/ansible-secrets-management/issues/1370)) ([65c5798](https://github.com/jpe-ansible/ansible-secrets-management/commit/65c5798dcae1f19011371df068f03de8bdc58e35))
+
 ## [0.232.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.232.0...v0.232.1) (2026-12-25)
 
 
