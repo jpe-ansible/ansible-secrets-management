@@ -16,7 +16,7 @@ openbao_github_pr_reconcile_runner_environment: self-hosted
 openbao_github_pr_reconcile_token_ttl: 5m
 openbao_github_pr_reconcile_token_max_ttl: 10m
 
-# Owners whose everyday-App installation the sweep may mint for, by name.
+# Owners whose merge-App installation the sweep may mint for, by name.
 openbao_pr_reconcile_owners: >-
   {{ (openbao_platform_env['OPENBAO_GITHUB_PR_RECONCILE_OWNERS'] | default('', true)).split(',')
      | map('trim') | reject('equalto', '') | list }}
@@ -78,13 +78,6 @@ openbao_github_openhands_write_extra_owners: [JacobPEvans]
 openbao_github_write_workflow_ref_suffix: "{{ openbao_github_openhands_write_workflow_ref_suffix }}"
 openbao_github_claude_write_token_ttl: 15m
 openbao_github_claude_write_token_max_ttl: 15m
-openbao_github_gate_checks_token_ttl: 15m
-openbao_github_gate_checks_token_max_ttl: 15m
-# The gate's check token binds only to the shared workflows on main or a
-# release tag, never a pull request or branch ref.
-openbao_github_gate_checks_workflow_ref_suffixes:
-  - "@refs/heads/main"
-  - "@refs/tags/v*"
 openbao_github_openhands_workflows_token_ttl: 5m
 openbao_github_openhands_workflows_token_max_ttl: 10m
 # `bound_claims` is what the role task sends and what the reconcile policy pins. A route may

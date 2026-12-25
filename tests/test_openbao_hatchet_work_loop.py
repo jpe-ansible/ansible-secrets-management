@@ -14,22 +14,26 @@ BIND_TASK = "Assert the hatchet-work-loop bind, when supplied, lists single addr
 def test_policy_mints_only_the_read_set_of_one_public_repository():
     github = _defaults("03-github-engine.yml")
     set_name = github["openbao_github_work_loop_read_set_name"]
-    (read_set,) = github["openbao_github_work_loop_read_permission_sets"]
+    (read_set,) = _render(
+        github["openbao_github_work_loop_read_permission_sets"],
+        {"openbao_github_work_loop_read_set_name": set_name, "openbao_github_openhands_app_id": "fixture"},
+    )
     policy = _render(
         TEMPLATE.read_text(encoding="utf-8"),
         {
             "ansible_managed": "test fixture",
             "openbao_github_work_loop_read_set_name": set_name,
             "openbao_github_permission_sets": [
-                {"name": name, "mount": "github"} for name in (set_name, "other-set")
+                {"name": name, "mount": "github-openhands"} for name in (set_name, "other-set")
             ],
         },
     )
 
     assert read_set["permissions"] == {"metadata": "read"}
-    assert read_set["repositories"] == ["ansible-proxmox-apps"]
-    assert re.findall(r'(?m)^path "([^"]+)"', policy) == [f"github/token/{set_name}"]
-    assert "openbao_github_work_loop_read_permission_sets" in github["openbao_github_admin_permission_sets"]
+    assert (read_set["org_name"], read_set["repositories"]) == ("jpe-ansible", ["ansible-collection-platform"])
+    assert "installation_id" not in read_set
+    assert re.findall(r'(?m)^path "([^"]+)"', policy) == [f"github-openhands/token/{set_name}"]
+    assert "openbao_github_work_loop_read_permission_sets" not in github["openbao_github_admin_permission_sets"]
 
 
 def test_identity_is_a_rotated_host_login_with_a_short_token():

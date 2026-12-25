@@ -242,7 +242,6 @@ openbao_ntfy_approle_name: ntfy
 # list itself is seeded out of band, never through this converge.
 openbao_disclosure_denylist_mount: secrets-external
 openbao_disclosure_denylist_path: github-org/disclosure-denylist
-openbao_disclosure_denylist_field: terms
 openbao_disclosure_denylist_metadata:
   owner: JacobPEvans/.github
   reader: "GitHub org secret DISCLOSURE_DENYLIST, applied by the github-org-secrets workspace"
