@@ -604,18 +604,29 @@ def test_openproject_secret_is_promoted_and_prefetched():
     }
 
 
-@pytest.mark.parametrize("source", ["vikunja", "zammad"])
-def test_task_webhook_secret_is_its_own_generated_apps_leaf(source):
-    leaf, field = f"{source}-task-webhook", f"{source}_task_webhook_secret"
+def test_vikunja_task_webhook_secret_is_its_own_generated_apps_leaf():
     generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]
-    assert generated[leaf] == [field]
-    assert not any(field in fields for app, fields in generated.items() if app != leaf)
-    assert f"apps/{leaf}" in _apps_domain_paths()
-    assert leaf in _read_apps(_yaml(NAMES_FILE))
+    assert generated["vikunja-task-webhook"] == ["vikunja_task_webhook_secret"]
+    assert not any(
+        "vikunja_task_webhook_secret" in fields for app, fields in generated.items() if app != "vikunja-task-webhook"
+    )
+    assert "apps/vikunja-task-webhook" in _apps_domain_paths()
+    assert "vikunja-task-webhook" in _read_apps(_yaml(NAMES_FILE))
 
     policy = _render_apps_policy(_read_apps(_yaml(NAMES_FILE)))
     for kind in ("data", "metadata"):
-        assert f'path "secret/{kind}/apps/{leaf}"' in policy
+        assert f'path "secret/{kind}/apps/vikunja-task-webhook"' in policy
+
+
+def test_zammad_task_webhook_secret_is_read_by_hermes_but_not_by_the_apps_reader():
+    leaf, names = "zammad-task-webhook", _yaml(NAMES_FILE)
+    assert _yaml(GENERATED_FILE)["openbao_generated_app_secrets"][leaf] == ["zammad_task_webhook_secret"]
+    assert f"apps/{leaf}" not in _apps_domain_paths()
+    assert leaf not in _render_apps_policy(_read_apps(names))
+    assert {grant for grant in _policy_grants(_render_hermes_policy(())) if leaf in grant[0]} == {
+        (f"secret/data/apps/{leaf}", ("read",)),
+        (f"secret/metadata/apps/{leaf}", ("read",)),
+    }
 
 
 def test_openhands_fields_are_prefetched_by_the_apps_domain():

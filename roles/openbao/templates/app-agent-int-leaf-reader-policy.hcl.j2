@@ -1,10 +1,10 @@
 {{ ansible_managed | comment }}
-# A reader can inspect exactly one int-zone agent credential leaf, including its
+# A reader can inspect exactly one credential leaf of its mount, including its
 # KV-v2 metadata. It cannot list the mount or reach any other leaf.
-path "int/data/{{ item.path }}" {
+path "{{ item.mount }}/data/{{ item.path }}" {
   capabilities = ["read"]
 }
 
-path "int/metadata/{{ item.path }}" {
+path "{{ item.mount }}/metadata/{{ item.path }}" {
   capabilities = ["read"]
 }
