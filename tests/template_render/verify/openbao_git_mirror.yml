@@ -26,6 +26,7 @@
       - github-docs-publisher-policy.hcl
       - github-ci-resolver-policy.hcl
       - openhands-policy.hcl
+      - git-gate-policy.hcl
       - hatchet-eval-status-policy.hcl
       - github-mint-policy.hcl
       - github-read-policy.hcl
@@ -50,6 +51,8 @@
     # set_fact, not task vars: include_vars outranks task vars.
     - name: Pin the installation IDs for the eight owners
       ansible.builtin.set_fact:
+        openbao_github_openhands_app_id: "2001"
+        openbao_github_openhands_shared_permission_sets: [{name: openhands-pilot, tier: openhands}]
         openbao_github_dryvist_installation_id: "1001"
         openbao_github_jacobpevans_installation_id: "1002"
         openbao_github_admin_personal_installation_id: "1003"
@@ -161,6 +164,17 @@
              | map('regex_findall', '(?m)^path "([^"]+)"') | flatten
              | select('search', 'git-mirror') | list) == []
         fail_msg: A policy other than git-mirror grants a git-mirror token path.
+
+    - name: Assert the git-gate policy grants the private rules and one set for each repository
+      ansible.builtin.assert:
+        that:
+          - >-
+            (_policy_raw.results | selectattr('item', 'equalto', 'other-git-gate-policy.hcl')
+             | map(attribute='content') | first | b64decode | regex_findall('(?m)^path "([^"]+)"'))
+            == [openbao_kv_mount ~ '/data/apps/git-gate']
+               + (openbao_github_openhands_pilot_repos | map('lower') | map('replace', '/', '-')
+                  | map('regex_replace', '^', openbao_github_openhands_mount ~ '/token/openhands-pilot-') | list)
+        fail_msg: The git-gate policy must reach its rules and the sets of one repository each, nothing else.
 
     - name: Assert the AppRole uses the git-mirror policy on the machine class
       ansible.builtin.assert:

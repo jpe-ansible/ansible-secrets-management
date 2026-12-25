@@ -1,0 +1,13 @@
+{{ ansible_managed | comment }}
+# git-gate reads the private rules of its check and mints the coder's sets, each for one repository. The set of
+# more than one repository, another tier and a raw token path are out of reach.
+path "{{ openbao_kv_mount }}/data/apps/git-gate" {
+  capabilities = ["read"]
+}
+{% for permission_set in openbao_github_permission_sets | selectattr('tier', 'equalto', 'openhands')
+   | selectattr('name', 'ne', openbao_github_openhands_set_prefix) %}
+
+path "{{ permission_set.mount }}/token/{{ permission_set.name }}" {
+  capabilities = ["create", "read", "update"]
+}
+{% endfor %}
