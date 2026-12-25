@@ -96,6 +96,12 @@
           args=("$@")
           url="${args[-1]}"
           printf '%s\n' "${url}" >> "${STUB_CALL_LOG:-/dev/null}"
+          case "$*" in
+            *test-vault-token* | *tok-new*)
+              echo "stub curl: a credential is in the arguments" >&2
+              exit 1
+              ;;
+          esac
           outfile=""
           has_o=0
           for i in "${!args[@]}"; do
@@ -121,6 +127,7 @@
               ;;
             *"/data/ai/mcp/splunk")
               if [ "${has_o}" = "1" ]; then
+                jq -e '.options.cas == 3 and .data.SPLUNK_MCP_TOKEN == "tok-new"' >/dev/null || exit 1
                 echo "${STUB_WRITE_CODE:-200}"
               else
                 echo '{"data":{"data":{"SPLUNK_MCP_TOKEN":"oldtoken"},"metadata":{"version":3}}}'

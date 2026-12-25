@@ -99,7 +99,7 @@ EOF
 
   if [ -n "${SPLUNK_HEC_URL:-}" ] && [ -n "${SPLUNK_HEC_TOKEN:-}" ]; then
     if curl -fsS --max-time "${TIMEOUT}" \
-      -H "Authorization: Splunk ${SPLUNK_HEC_TOKEN}" \
+      -H @<(printf 'Authorization: Splunk %s\n' "${SPLUNK_HEC_TOKEN}") \
       -d "${event}" "${SPLUNK_HEC_URL}" >/dev/null 2>&1; then
       ship_count=$((ship_count + 1))
     else
