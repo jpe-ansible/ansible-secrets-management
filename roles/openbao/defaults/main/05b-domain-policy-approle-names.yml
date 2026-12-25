@@ -155,6 +155,9 @@ openbao_github_ci_resolver_approle_name: ci-resolver
 # three read-only installation sets named in 03-github-engine.yml.
 openbao_github_git_mirror_policy_name: git-mirror
 openbao_github_git_mirror_approle_name: git-mirror
+# git-gate: the identity on the same guest that scans pushed commits and publishes them, one repository per token.
+openbao_git_gate_policy_name: git-gate
+openbao_git_gate_approle_name: git-gate
 # openhands: the OpenHands service-runtime identity.
 openbao_openhands_policy_name: openhands
 openbao_openhands_approle_name: openhands
