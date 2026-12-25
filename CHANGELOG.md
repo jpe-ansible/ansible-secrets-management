@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.235.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.0...v0.235.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **openbao:** read the git-gate rules from their declared leaf ([#1385](https://github.com/jpe-ansible/ansible-secrets-management/issues/1385)) ([45addc7](https://github.com/jpe-ansible/ansible-secrets-management/commit/45addc7ecabf3266680cc8d2b13c86734c969360))
+
 ## [0.235.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.234.0...v0.235.0) (2026-12-25)
 
 
