@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.232.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.232.0...v0.232.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **openbao:** pass credentials to curl through a file descriptor ([#1371](https://github.com/jpe-ansible/ansible-secrets-management/issues/1371)) ([86b030d](https://github.com/jpe-ansible/ansible-secrets-management/commit/86b030d34819f6119b34e95860a6db816da1837f))
+
 ## [0.232.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.231.0...v0.232.0) (2026-12-24)
 
 
