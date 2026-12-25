@@ -5,6 +5,7 @@ exclude_paths:
   - .git
   - .worktrees/
   - .direnv/
+  - .ansible
   - .venv
   - venv
   - "**/*.enc.yaml"

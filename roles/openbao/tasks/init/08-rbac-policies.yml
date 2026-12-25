@@ -245,6 +245,22 @@
     - openbao_bootstrap_token is defined
     - openbao_github_ci_resolver_repos | default([]) | length == 0
 
+# Both policies grant only the merge App's token endpoint. In a selected run the
+# mount itself may be out of scope, but its App ID is still required.
+- name: Assert the merge App's mount is declared before a PR Reconcile policy points at it
+  ansible.builtin.assert:
+    that:
+      - openbao_github_merge_enabled | bool
+    fail_msg: >-
+      A PR Reconcile policy is declared, but the mount {{ openbao_github_merge_mount }} is not.
+      Set OPENBAO_GITHUB_MERGE_APP_ID to the ID of an App that no other mount uses.
+    quiet: true
+  when:
+    - openbao_bootstrap_token is defined
+    - >-
+      openbao_rbac_policy_targets | map(attribute='name')
+      | intersect(openbao_pr_reconcile_policies | map(attribute='name')) | length > 0
+
 - name: Warn when PR reconcile configuration is incomplete
   ansible.builtin.debug:
     msg: >-

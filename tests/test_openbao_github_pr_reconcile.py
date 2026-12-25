@@ -14,6 +14,7 @@ TASKS = ROOT / "roles/openbao/tasks/init/09c-github-oidc.yml"
 POLICIES = DEFAULTS / "07c-base-policies.yml"
 TEMPLATES = ROOT / "roles/openbao/templates"
 RBAC = ROOT / "roles/openbao/tasks/init/08-rbac-policies.yml"
+APP_MOUNT = ROOT / "roles/openbao/tasks/init/05b-github-app-mount.yml"
 REPOSITORY_KEY = "OPENBAO_GITHUB_PR_RECONCILE_REPOSITORY"
 OWNERS_KEY = "OPENBAO_GITHUB_PR_RECONCILE_OWNERS"
 CALLER_OWNERS_KEY = "OPENBAO_GITHUB_PR_RECONCILE_CALLER_OWNERS"
@@ -398,3 +399,34 @@ def test_caller_oidc_role_write_is_named_in_check_mode_and_its_error_is_shown():
     assert refused["when"] == "(openbao_github_oidc_pr_reconcile_caller_role_write.rc | default(0)) != 0"
     assert "openbao_github_oidc_pr_reconcile_caller_role_write.stderr" in refused[
         "ansible.builtin.fail"]["msg"]
+
+
+def test_a_reconcile_policy_needs_the_merge_mount_and_its_first_key():
+    environment = NativeEnvironment()
+    environment.filters["bool"] = bool
+    environment.filters["intersect"] = lambda left, right: [item for item in left if item in right]
+
+    def holds(expression, **variables):
+        return environment.from_string("{{ " + expression + " }}").render(**variables)
+
+    declared = _find_task(
+        yaml.safe_load(RBAC.read_text(encoding="utf-8")),
+        "Assert the merge App's mount is declared before a PR Reconcile policy points at it",
+    )
+    assert declared["ansible.builtin.assert"]["that"] == ["openbao_github_merge_enabled | bool"]
+    policies = [{"name": "pr-reconcile"}]
+    for selected, applies in (([{"name": "pr-reconcile"}, {"name": "other"}], True), ([{"name": "other"}], False)):
+        assert holds(declared["when"][-1], openbao_rbac_policy_targets=selected,
+                     openbao_pr_reconcile_policies=policies) is applies
+
+    key = _find_task(
+        yaml.safe_load(APP_MOUNT.read_text(encoding="utf-8")),
+        "Require the private key for the first configuration of mount {{ gm.mount }}",
+    )
+    (condition,) = key["ansible.builtin.assert"]["that"]
+    assert holds(condition, gm={"private_key": "fixture"}) and not holds(condition, gm={"private_key": ""})
+    for mount, configured, applies in (("github-merge", False, True), ("github-merge", True, False), ("github", False, False)):
+        assert all(holds(
+            item, gm={"mount": mount}, openbao_github_merge_mount="github-merge",
+            openbao_github_app_mount_absent_check_mode=False, openbao_github_app_mount_configured=configured,
+        ) for item in key["when"]) is applies
