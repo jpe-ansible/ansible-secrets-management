@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.234.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.233.0...v0.234.0) (2026-12-25)
+
+
+### Features
+
+* **openbao:** let the agent tests read the Slack tester's token ([00217e8](https://github.com/jpe-ansible/ansible-secrets-management/commit/00217e8e913cabb70385d4c9ce7f760226e78b77))
+* **openbao:** let the evaluation runner read the entry it needs ([#1378](https://github.com/jpe-ansible/ansible-secrets-management/issues/1378)) ([00217e8](https://github.com/jpe-ansible/ansible-secrets-management/commit/00217e8e913cabb70385d4c9ce7f760226e78b77))
+
 ## [0.233.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.232.1...v0.233.0) (2026-12-25)
 
 
