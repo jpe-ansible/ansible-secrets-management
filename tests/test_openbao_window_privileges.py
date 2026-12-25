@@ -719,7 +719,7 @@ def test_native_window_writes_oidc_roles_only_with_declared_policies(window_serv
     assert _call(base, "root", "POST", "sys/auth/approle", {"type": "approle"})[0] == 204
     parent = _parent(base, values)
     set_policy = values["openbao_github_pr_reconcile_policy_name"]
-    undeclared = f"{values['openbao_github_gate_checks_set_prefix']}-undeclared"
+    undeclared = f"{values['openbao_github_gate_review_set_prefix']}-undeclared"
 
     def role(policies, field="token_policies"):
         return {"role_type": "jwt", "user_claim": "sub",
@@ -752,9 +752,9 @@ def test_native_window_writes_oidc_roles_only_with_declared_policies(window_serv
 
 def test_window_oidc_role_policies_are_exact_declared_names(rendered_defaults):
     values, _, _ = rendered_defaults
-    write_role = {"name": "gate-checks-exampleorg"}
+    write_role = {"name": "gate-review-exampleorg"}
     rendered = _templar(_trust(dict(values, openbao_github_write_oidc_roles=[write_role]))).template(
         _trust(values["openbao_ai_admin_window_oidc_role_policies"]))
-    assert "gate-checks-exampleorg" in rendered
+    assert "gate-review-exampleorg" in rendered
     assert values["openbao_ci_evals_policy_name"] in rendered
     assert not [name for name in rendered if "*" in name or "," in name]

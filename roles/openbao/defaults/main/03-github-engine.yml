@@ -281,7 +281,6 @@ openbao_github_openhands_permission_sets: >-
   {{ _sets }}
 openbao_github_openhands_write_set_prefix: openhands-write
 openbao_github_claude_write_set_prefix: claude-write
-openbao_github_gate_checks_set_prefix: gate-checks
 openbao_github_gate_review_set_prefix: gate-review
 openbao_github_openhands_workflows_set_prefix: openhands-workflows
 # These route permission profiles are the single literal source for the exact
@@ -299,9 +298,6 @@ openbao_github_write_permission_profiles:
     contents: read
     metadata: read
     pull_requests: write
-  gate-checks:
-    checks: write
-    metadata: read
   gate-review:
     checks: write
     metadata: read
@@ -315,8 +311,6 @@ openbao_github_openhands_write_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_openhands_write_set_prefix] }}
 openbao_github_claude_write_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_claude_write_set_prefix] }}
-openbao_github_gate_checks_permissions: >-
-  {{ openbao_github_write_permission_profiles[openbao_github_gate_checks_set_prefix] }}
 openbao_github_openhands_workflows_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_openhands_workflows_set_prefix] }}
 # A write route is one GitHub App's token boundary. Keep this list as the single
@@ -352,16 +346,6 @@ openbao_github_write_routes:
     permissions: "{{ openbao_github_claude_write_permissions }}"
     token_ttl: "{{ openbao_github_claude_write_token_ttl }}"
     token_max_ttl: "{{ openbao_github_claude_write_token_max_ttl }}"
-  # The AI Merge Gate's check-run token, minted from the everyday App.
-  - prefix: "{{ openbao_github_gate_checks_set_prefix }}"
-    mount: "{{ openbao_github_everyday_mount }}"
-    app_id: "{{ openbao_github_everyday_app_id }}"
-    orgs: "{{ openbao_github_gate_checks_orgs }}"
-    workflows: "{{ openbao_github_gate_checks_workflows }}"
-    workflow_ref_suffixes: "{{ openbao_github_gate_checks_workflow_ref_suffixes }}"
-    permissions: "{{ openbao_github_gate_checks_permissions }}"
-    token_ttl: "{{ openbao_github_gate_checks_token_ttl }}"
-    token_max_ttl: "{{ openbao_github_gate_checks_token_max_ttl }}"
   # A separate App publishes checks and reviews; incomplete inputs declare no grants.
   - prefix: "{{ openbao_github_gate_review_set_prefix }}"
     mount: "{{ openbao_github_gate_review_mount }}"
@@ -391,9 +375,6 @@ openbao_github_openhands_write_permission_sets: >-
 openbao_github_claude_write_permission_sets: >-
   {{ openbao_github_write_permission_sets
      | selectattr('tier', 'equalto', openbao_github_claude_write_set_prefix) | list }}
-openbao_github_gate_checks_permission_sets: >-
-  {{ openbao_github_write_permission_sets
-     | selectattr('tier', 'equalto', openbao_github_gate_checks_set_prefix) | list }}
 openbao_github_gate_review_permission_sets: >-
   {{ openbao_github_write_permission_sets
      | selectattr('tier', 'equalto', openbao_github_gate_review_set_prefix) | list }}

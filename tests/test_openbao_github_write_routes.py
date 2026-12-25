@@ -50,6 +50,8 @@ ROUTE_ENV = (
     "OPENBAO_GITHUB_GATE_REVIEW_APP_PRIVATE_KEY",
     "OPENBAO_GITHUB_GATE_REVIEW_ORGS",
     "OPENBAO_GITHUB_GATE_REVIEW_WORKFLOWS",
+    "OPENBAO_GITHUB_MERGE_APP_ID",
+    "OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY",
     "OPENBAO_GITHUB_AGENTS_APP_ID",
     "OPENBAO_GITHUB_HERMES_APP_ID",
     "OPENBAO_GITHUB_WORK_APP_ID",
@@ -63,8 +65,6 @@ ROUTE_ENV = (
     "OPENBAO_GITHUB_CLAUDE_WRITE_ORGS",
     "OPENBAO_GITHUB_CLAUDE_WRITE_WORKFLOWS",
     "OPENBAO_GITHUB_EVERYDAY_APP_ID",
-    "OPENBAO_GITHUB_GATE_CHECKS_ORGS",
-    "OPENBAO_GITHUB_GATE_CHECKS_WORKFLOWS",
     "OPENBAO_GITHUB_OPENHANDS_WORKFLOWS_ORGS",
     "OPENBAO_GITHUB_OPENHANDS_WORKFLOWS_WORKFLOWS",
     "OPENBAO_GITHUB_PR_RECONCILE_REPOSITORY",
@@ -166,7 +166,6 @@ def test_openhands_only_keeps_literal_existing_outputs_and_selection_candidates(
         "openhands-write",
         "openhands-workflows",
         "claude-write",
-        "gate-checks",
         "gate-review",
     ]
 
@@ -394,70 +393,6 @@ def test_claude_route_creates_one_org_bound_set_policy_and_role_per_org(
     ]
 
 
-def test_gate_checks_route_binds_main_and_release_tags_on_the_everyday_mount(
-    write_route_defaults, monkeypatch,
-):
-    workflows = [
-        "example-org/example-repo/.github/workflows/gate.yml",
-        "example-org/example-repo/.github/workflows/check.yml",
-    ]
-    _set_inputs(
-        monkeypatch,
-        OPENBAO_GITHUB_EVERYDAY_APP_ID="12345",
-        OPENBAO_GITHUB_GATE_CHECKS_ORGS="ExampleOrg,example-org",
-        OPENBAO_GITHUB_GATE_CHECKS_WORKFLOWS=",".join(workflows),
-    )
-    defaults, _approles, _policies = write_route_defaults
-    output = _write_route_values(write_route_defaults)
-
-    route = next(item for item in output["routes"] if item["prefix"] == "gate-checks")
-    assert route == {
-        "prefix": "gate-checks",
-        "mount": "github",
-        "app_id": "12345",
-        "orgs": ["ExampleOrg", "example-org"],
-        "workflows": workflows,
-        "workflow_ref_suffixes": ["@refs/heads/main", "@refs/tags/v*"],
-        "permissions": {"checks": "write", "metadata": "read"},
-        "token_ttl": "15m",
-        "token_max_ttl": "15m",
-    }
-    gate_sets = [item for item in output["sets"] if item["tier"] == "gate-checks"]
-    assert [item["name"] for item in gate_sets] == [
-        "gate-checks-exampleorg",
-        "gate-checks-example-org",
-    ]
-    everyday = next(item for item in output["mounts"] if item["mount"] == "github")
-    assert everyday["permission_sets"] == (
-        _rendered(defaults, "{{ openbao_github_read_permission_sets }}") + gate_sets
-    )
-    for policy in (
-        item for item in output["policies"] if item["name"].startswith("gate-checks-")
-    ):
-        assert _route_policy_paths(_render_route_policy(defaults, policy)) == [
-            (f"github/token/{policy['name']}", '"create", "read", "update"')
-        ]
-    refs = [
-        f"{workflow}{suffix}"
-        for workflow in workflows
-        for suffix in ("@refs/heads/main", "@refs/tags/v*")
-    ]
-    gate_roles = [r for r in output["roles"] if r["set"]["tier"] == "gate-checks"]
-    assert gate_roles
-    assert all(r["bound_claims"]["job_workflow_ref"] == refs for r in gate_roles)
-    for template_name in ("ai-orchestrator-policy.hcl.j2", "openhands-policy.hcl.j2"):
-        rendered = render_template(
-            TEMPLATES / template_name,
-            dict(
-                defaults,
-                openbao_kv_mount="secret",
-                openbao_github_permission_sets=output["permission_sets"],
-                ansible_managed="test fixture",
-            ),
-        )
-        assert "gate-checks-" not in rendered
-
-
 GATE_REVIEW_INPUTS = {
     "OPENBAO_GITHUB_GATE_REVIEW_APP_ID": "98765",
     "OPENBAO_GITHUB_GATE_REVIEW_APP_PRIVATE_KEY": "fixture-only",
@@ -495,7 +430,7 @@ def test_gate_review_missing_inputs_declare_no_objects(
     "OPENBAO_GITHUB_EVERYDAY_APP_ID", "OPENBAO_GITHUB_CLAUDE_APP_ID",
     "OPENBAO_GITHUB_OPENHANDS_APP_ID", "OPENBAO_GITHUB_PERSONAL_APP_ID",
     "OPENBAO_GITHUB_AGENTS_APP_ID", "OPENBAO_GITHUB_HERMES_APP_ID",
-    "OPENBAO_GITHUB_WORK_APP_ID",
+    "OPENBAO_GITHUB_WORK_APP_ID", "OPENBAO_GITHUB_MERGE_APP_ID",
 ])
 def test_gate_review_cannot_reuse_any_configured_app(
     write_route_defaults, monkeypatch, existing_app_env,
@@ -523,6 +458,49 @@ def test_gate_review_rejects_untrusted_workflow_paths(
     output = _write_route_values(write_route_defaults)
     assert not any(item["tier"] == "gate-review" for item in output["sets"])
     assert not any(item["mount"] == "github-gate-review" for item in output["mounts"])
+
+
+MERGE_INPUTS = {
+    "OPENBAO_GITHUB_MERGE_APP_ID": "87654",
+    "OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY": "fixture-only",
+}
+
+
+def test_merge_app_declares_its_mount_without_sets(write_route_defaults, monkeypatch):
+    _set_inputs(monkeypatch, **MERGE_INPUTS)
+    defaults, _approles, _policies = write_route_defaults
+    mounts = [
+        item for item in _write_route_values(write_route_defaults)["mounts"]
+        if item["mount"] == "github-merge"
+    ]
+    assert mounts == [{
+        "mount": "github-merge", "app_id": "87654",
+        "private_key": "fixture-only", "permission_sets": [],
+    }]
+    assert "github-merge" in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}")
+
+
+@pytest.mark.parametrize("change", [
+    *({name: ""} for name in MERGE_INPUTS),
+    {"OPENBAO_GITHUB_MERGE_APP_ID": "87654x"},
+    *({name: "087654"} for name in (
+        "OPENBAO_GITHUB_APP_ID", "OPENBAO_GITHUB_PEPPER_APP_ID",
+        "OPENBAO_GITHUB_RUNNER_APP_ID", "OPENBAO_GITHUB_ENTERPRISE_APP_ID",
+        "OPENBAO_GITHUB_ENTERPRISE_READ_APP_ID",
+        "OPENBAO_GITHUB_EVERYDAY_APP_ID", "OPENBAO_GITHUB_CLAUDE_APP_ID",
+        "OPENBAO_GITHUB_OPENHANDS_APP_ID", "OPENBAO_GITHUB_PERSONAL_APP_ID",
+        "OPENBAO_GITHUB_AGENTS_APP_ID", "OPENBAO_GITHUB_HERMES_APP_ID",
+        "OPENBAO_GITHUB_WORK_APP_ID", "OPENBAO_GITHUB_GATE_REVIEW_APP_ID",
+    )),
+])
+def test_merge_app_needs_complete_inputs_and_an_app_of_its_own(
+    write_route_defaults, monkeypatch, change,
+):
+    _set_inputs(monkeypatch, **{**MERGE_INPUTS, **change})
+    defaults, _approles, _policies = write_route_defaults
+    output = _write_route_values(write_route_defaults)
+    assert not any(item["mount"] == "github-merge" for item in output["mounts"])
+    assert "github-merge" not in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}")
 
 
 def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(
@@ -678,10 +656,6 @@ def test_openhands_mount_alone_contains_every_openhands_write_route_set(
         OPENBAO_GITHUB_OPENHANDS_WORKFLOWS_WORKFLOWS=(
             "example-org/example-repo/.github/workflows/publish.yml"
         ),
-        OPENBAO_GITHUB_GATE_CHECKS_ORGS="ThirdOrg",
-        OPENBAO_GITHUB_GATE_CHECKS_WORKFLOWS=(
-            "example-org/example-repo/.github/workflows/gate.yml"
-        ),
     )
     defaults, _approles, _policies = write_route_defaults
     overrides = {"openbao_github_openhands_pilot_repos": ["example-org/pilot-repo"]}
@@ -716,10 +690,7 @@ def test_openhands_mount_alone_contains_every_openhands_write_route_set(
         return sorted(item["name"] for item in sets)
 
     assert _names(openhands_mount["permission_sets"]) == _names(pilot_sets + route_sets)
-    assert [item["tier"] for item in everyday_mount["permission_sets"]] == [
-        *(item["tier"] for item in read_sets),
-        "gate-checks",
-    ]
+    assert everyday_mount["permission_sets"] == read_sets
 
     tasks = yaml.safe_load(APP_SET_CHECKS_TASKS.read_text(encoding="utf-8"))
     route_assertion = next(

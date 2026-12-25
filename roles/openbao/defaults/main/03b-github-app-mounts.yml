@@ -7,12 +7,13 @@
 # supplied private key is written on first configuration, or for a mount listed
 # in openbao_github_app_key_rotate_mounts.
 #
-#   github         everyday read/write and gate checks
+#   github         everyday read/write
 #   github-agents  untrusted-tier public read/write, scoped by configured installations
 #   github-hermes  review split by visibility; allowlisted public authoring
 #   github-work    read and App-grant write over one installation, no sets
 #   github-pepper  one repository-scoped read set
 #   github-openhands one pilot set per approved repository, the work loop's read set and the OpenHands write sets
+#   github-merge   raw tokens for the two PR Reconcile policies, no sets
 #   github-enterprise-read  human-gated raw-token read tier
 #   github-enterprise       human-gated raw-token admin tier
 #   github-enterprise-owner human-gated stored owner token, readable by the admin tiers only
@@ -269,7 +270,7 @@ openbao_github_gate_review_orgs: >-
 openbao_github_gate_review_workflows: >-
   {{ openbao_github_write_workflows_by_prefix[openbao_github_gate_review_set_prefix] }}
 # Compare numeric IDs so alternate spellings cannot reuse any configured App.
-openbao_github_gate_review_existing_app_ids: >-
+openbao_github_configured_app_ids: >-
   {{ [openbao_github_app_id, openbao_github_everyday_app_id, openbao_github_claude_app_id,
       openbao_github_openhands_app_id, openbao_github_personal_app_id,
       openbao_github_pepper_app_id, openbao_github_runner_app_id,
@@ -283,7 +284,8 @@ openbao_github_gate_review_existing_app_ids: >-
 # Removing inputs does not revoke an existing installation or delete live objects.
 openbao_github_gate_review_enabled: >-
   {{ openbao_github_gate_review_app_id is match('^[1-9][0-9]*$')
-     and openbao_github_gate_review_app_id | int not in openbao_github_gate_review_existing_app_ids
+     and openbao_github_gate_review_app_id | int
+         not in openbao_github_configured_app_ids + [openbao_github_merge_app_id | int]
      and openbao_github_gate_review_app_private_key | length > 0
      and openbao_github_gate_review_orgs | length > 0
      and openbao_github_gate_review_orgs
@@ -292,6 +294,19 @@ openbao_github_gate_review_enabled: >-
      and openbao_github_gate_review_workflows
          | reject('match', '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$')
          | list | length == 0 }}
+# The App that merges and updates pull requests. A branch rule can name an App but
+# not a workflow, so this ID must belong to no other mount. It holds no sets: the
+# PR Reconcile policies pin owner and permissions on its raw token endpoint.
+openbao_github_merge_mount: github-merge
+openbao_github_merge_app_id: >-
+  {{ lookup('env', 'OPENBAO_GITHUB_MERGE_APP_ID') | default('', true) | trim }}
+openbao_github_merge_app_private_key: >-
+  {{ lookup('env', 'OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY') | default('', true) | trim }}
+openbao_github_merge_enabled: >-
+  {{ openbao_github_merge_app_id is match('^[1-9][0-9]*$')
+     and openbao_github_merge_app_id | int
+         not in openbao_github_configured_app_ids + [openbao_github_gate_review_app_id | int]
+     and openbao_github_merge_app_private_key | length > 0 }}
 # The approved permission profile keys define the suffixes used by the shared
 # org/workflow input parser below (for example, `openhands-write` maps to
 # OPENHANDS_WRITE).
@@ -328,10 +343,6 @@ openbao_github_claude_write_orgs: >-
   {{ openbao_github_write_orgs_by_prefix[openbao_github_claude_write_set_prefix] }}
 openbao_github_claude_write_workflows: >-
   {{ openbao_github_write_workflows_by_prefix[openbao_github_claude_write_set_prefix] }}
-openbao_github_gate_checks_orgs: >-
-  {{ openbao_github_write_orgs_by_prefix[openbao_github_gate_checks_set_prefix] }}
-openbao_github_gate_checks_workflows: >-
-  {{ openbao_github_write_workflows_by_prefix[openbao_github_gate_checks_set_prefix] }}
 openbao_github_openhands_workflows_orgs: >-
   {{ openbao_github_write_orgs_by_prefix[openbao_github_openhands_workflows_set_prefix] }}
 openbao_github_openhands_workflows_workflows: >-
@@ -409,8 +420,7 @@ openbao_github_app_mounts_base:
   - mount: "{{ openbao_github_everyday_mount }}"
     app_id: "{{ openbao_github_everyday_app_id }}"
     private_key: "{{ lookup('env', 'OPENBAO_GITHUB_EVERYDAY_APP_PRIVATE_KEY') | default('', true) }}"
-    permission_sets: >-
-      {{ openbao_github_read_permission_sets + openbao_github_gate_checks_permission_sets }}
+    permission_sets: "{{ openbao_github_read_permission_sets }}"
   - mount: "{{ openbao_github_agents_mount }}"
     app_id: "{{ lookup('env', 'OPENBAO_GITHUB_AGENTS_APP_ID') | default('', true) }}"
     private_key: "{{ lookup('env', 'OPENBAO_GITHUB_AGENTS_APP_PRIVATE_KEY') | default('', true) }}"
@@ -463,6 +473,11 @@ openbao_github_app_mounts: >-
           'private_key': openbao_github_gate_review_app_private_key,
           'permission_sets': openbao_github_gate_review_permission_sets}]
         if openbao_github_gate_review_enabled | bool else [])
+     + ([{'mount': openbao_github_merge_mount,
+          'app_id': openbao_github_merge_app_id,
+          'private_key': openbao_github_merge_app_private_key,
+          'permission_sets': []}]
+        if openbao_github_merge_enabled | bool else [])
      + ([{'mount': openbao_github_pepper_mount,
           'app_id': openbao_github_pepper_app_id,
           'private_key': openbao_github_pepper_app_private_key,
@@ -485,7 +500,8 @@ openbao_github_app_mount_names_candidates: >-
       openbao_github_enterprise_read_mount,
       openbao_github_enterprise_mount,
       openbao_github_runner_mount]
-     + ([openbao_github_gate_review_mount] if openbao_github_gate_review_enabled | bool else []) }}
+     + ([openbao_github_gate_review_mount] if openbao_github_gate_review_enabled | bool else [])
+     + ([openbao_github_merge_mount] if openbao_github_merge_enabled | bool else []) }}
 
 # Mount names must match this shape to reach the admin policy.
 openbao_github_app_mount_name_pattern: '^github(-[a-z0-9]+)*$'

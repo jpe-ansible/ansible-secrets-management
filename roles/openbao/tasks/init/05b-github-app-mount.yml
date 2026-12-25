@@ -206,9 +206,6 @@
         contents: read
         metadata: read
         pull_requests: write
-      gate-checks:
-        checks: write
-        metadata: read
       gate-review:
         checks: write
         metadata: read

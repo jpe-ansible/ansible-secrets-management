@@ -1,4 +1,4 @@
-"""PR reconciliation mints only pinned owner tokens from the raw everyday endpoint."""
+"""PR reconciliation mints only pinned owner tokens from the raw merge-App endpoint."""
 
 import re
 from pathlib import Path
@@ -61,7 +61,7 @@ def _render_policy(defaults):
     environment.filters["comment"] = lambda value: "# " + str(value)
     return environment.get_template("pr-reconcile-sweep-policy.hcl.j2").render(
         ansible_managed="managed",
-        openbao_github_everyday_mount="github",
+        openbao_github_merge_mount="github-merge",
         openbao_pr_reconcile_owners=defaults["openbao_pr_reconcile_owners"],
         openbao_github_pr_reconcile_permissions=defaults[
             "openbao_github_pr_reconcile_permissions"
@@ -141,14 +141,16 @@ def test_policy_pins_owner_names_and_permission_map_on_the_raw_endpoint():
     )
     rendered = _render_policy(defaults)
     paths = re.findall(r'(?m)^path "([^"]+)" \{', rendered)
-    assert paths == ["github/token"]
+    assert paths == ["github-merge/token"]
     assert 'capabilities = ["create", "update"]' in rendered
     assert 'required_parameters = ["org_name", "permissions"]' in rendered
     owners = ", ".join(f'"{owner}"' for owner in defaults["openbao_pr_reconcile_owners"])
     assert f'"org_name" = [{owners}]' in rendered
     assert (
         '"permissions" = [{ "actions" = "write", "checks" = "read", "contents" = "write", '
-        '"pull_requests" = "write", "statuses" = "write" }]'
+        '"pull_requests" = "write", "statuses" = "write" }, '
+        '{ "actions" = "write", "checks" = "read", "contents" = "write", '
+        '"pull_requests" = "write", "statuses" = "write", "workflows" = "write" }]'
     ) in rendered
     assert '"installation_id" = []' in rendered
     assert '"repository_ids" = []' in rendered
@@ -255,7 +257,7 @@ def _render_caller_policy(defaults):
     environment.filters["comment"] = lambda value: "# " + str(value)
     return environment.get_template("pr-reconcile-policy.hcl.j2").render(
         ansible_managed="managed",
-        openbao_github_everyday_mount="github",
+        openbao_github_merge_mount="github-merge",
         openbao_github_pr_reconcile_caller_owners=defaults[
             "openbao_github_pr_reconcile_caller_owners"
         ],
@@ -316,7 +318,7 @@ def test_caller_policy_requires_repositories_and_pins_owners_and_a_narrower_perm
     # Never wider than the sweep: every scope is one the sweep holds at the same level.
     assert all(sweep.get(name) == level for name, level in caller.items())
     rendered = _render_caller_policy(defaults)
-    assert re.findall(r'(?m)^path "([^"]+)" \{', rendered) == ["github/token"]
+    assert re.findall(r'(?m)^path "([^"]+)" \{', rendered) == ["github-merge/token"]
     assert 'capabilities = ["create", "update"]' in rendered
     assert 'required_parameters = ["org_name", "permissions", "repositories"]' in rendered
     assert '"org_name" = ["example-org", "example-other"]' in rendered
