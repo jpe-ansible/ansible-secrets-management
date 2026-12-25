@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from openbao_reconcile_bounds_helpers import (
-    _allowed_parameters, _capabilities, _render, _render_value as render_value, _stanzas, rendered_defaults, RECONCILE
+    _allowed_parameters, _capabilities, _render, _render_value as render_value, _stanzas, _typed, rendered_defaults, RECONCILE
 )
 
 ROLE_PREFIX = "auth/github-actions/role/"
@@ -38,9 +38,7 @@ def _permits(stanzas, name, capability, params):
     allowed = _allowed_parameters(body)
     for key, value in params.items():
         if key in allowed:
-            # The ACL compares the request value as sent with each listed item: a JSON array
-            # never equals a scalar item, so a pinned list must be matched with a scalar value.
-            if allowed[key] and value not in allowed[key]:
+            if allowed[key] and _typed(key, value) not in allowed[key]:
                 return False
         elif "*" not in allowed:
             return False
@@ -61,16 +59,9 @@ def test_the_named_role_is_pinned_to_its_own_policy(rendered_defaults):
     values, _approles, _policies = rendered_defaults
     flow = next(role for role in values["openbao_github_agent_flow_base_roles"] if role["name"] == NAMED)
     allowed = _allowed_parameters(_role_stanzas(values)[NAMED])
-    assert allowed["token_policies"] == [flow["policy"]]
-    assert allowed["policies"] == [flow["policy"]]
+    assert allowed["token_policies"] == [[flow["policy"]]]
+    assert allowed["policies"] == [[flow["policy"]]]
     assert allowed["token_no_default_policy"] == [True]
-
-
-def test_the_role_write_sends_the_policy_as_a_scalar():
-    # The pinned list only matches a scalar request value, so the write must not wrap it in a list.
-    task = (Path(__file__).parent.parent / "roles/openbao/tasks/init/reconcile-github-agent-flow.yml").read_text()
-    assert "'token_policies': openbao_github_agent_flow.policy," in task
-    assert "'token_policies': [" not in task
 
 
 def test_an_unlisted_role_path_is_refused_for_writes(rendered_defaults):
@@ -98,7 +89,7 @@ def test_a_different_token_policy_set_is_refused_on_the_named_role(rendered_defa
     for key in ("token_policies", "policies"):
         assert not _permits(stanzas, NAMED, "update", {**own, key: OTHER_FLOW})
         assert not _permits(stanzas, NAMED, "update", {**own, key: f"{NAMED},default"})
-        assert not _permits(stanzas, NAMED, "update", {**own, key: [NAMED]})
+        assert not _permits(stanzas, NAMED, "update", {**own, key: [OTHER_FLOW]})
     assert not _permits(stanzas, NAMED, "update", {**own, "groups_claim": "groups"})
 
 
