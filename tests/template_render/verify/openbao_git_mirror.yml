@@ -171,7 +171,7 @@
           - >-
             (_policy_raw.results | selectattr('item', 'equalto', 'other-git-gate-policy.hcl')
              | map(attribute='content') | first | b64decode | regex_findall('(?m)^path "([^"]+)"'))
-            == [openbao_kv_mount ~ '/data/apps/git-gate']
+            == ['int/data/git-gate/main/ro']
                + (openbao_github_openhands_pilot_repos | map('lower') | map('replace', '/', '-')
                   | map('regex_replace', '^', openbao_github_openhands_mount ~ '/token/openhands-pilot-') | list)
         fail_msg: The git-gate policy must reach its rules and the sets of one repository each, nothing else.
