@@ -242,7 +242,7 @@
          | list }}
     # Each mount keeps its declared base sets beside all of its write routes.
     _write_route_base_sets: >-
-      {{ openbao_github_openhands_permission_sets
+      {{ openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets
          if gm.mount == openbao_github_openhands_mount
          else openbao_github_read_permission_sets
          if gm.mount == openbao_github_everyday_mount

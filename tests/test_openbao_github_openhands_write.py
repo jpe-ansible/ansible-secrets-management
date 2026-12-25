@@ -151,6 +151,7 @@ def test_write_sets_are_exact_org_scoped_and_omitted_without_inputs():
             "openbao_github_read_permission_sets": [],
             "openbao_github_personal_permission_sets": [],
             "openbao_github_openhands_permission_sets": [],
+            "openbao_github_work_loop_read_permission_sets": [],
             "openbao_github_write_permission_sets_with_mounts": [
                 {**item, "mount": "github-openhands"} for item in sets
             ],

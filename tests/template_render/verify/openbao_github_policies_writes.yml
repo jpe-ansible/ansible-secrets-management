@@ -263,7 +263,7 @@
   vars:
     gm:
       mount: "{{ openbao_github_openhands_mount }}"
-      permission_sets: "{{ openbao_github_openhands_permission_sets }}"
+      permission_sets: "{{ openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets }}"
 
 - name: Pin Pepper to an empty list and the legacy single-name input
   ansible.builtin.set_fact:
@@ -408,7 +408,9 @@
       - _openhands_mounts | length == 1
       - _openhands_mounts[0].app_id == openbao_github_openhands_app_id
       - _openhands_mounts[0].private_key == openbao_github_openhands_app_private_key
-      - _openhands_mounts[0].permission_sets == openbao_github_openhands_permission_sets
+      - >-
+        _openhands_mounts[0].permission_sets
+        == openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets
       - _openhands_policy_sets | length == 1
       - _openhands_policy_sets[0].mount == openbao_github_openhands_mount
       - >-

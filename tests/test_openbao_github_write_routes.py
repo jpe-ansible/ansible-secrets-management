@@ -697,7 +697,9 @@ def test_openhands_mount_alone_contains_every_openhands_write_route_set(
         defaults, "{{ openbao_github_read_permission_sets }}", **overrides
     )
     pilot_sets = _rendered(
-        defaults, "{{ openbao_github_openhands_permission_sets }}", **overrides
+        defaults,
+        "{{ openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets }}",
+        **overrides,
     )
     route_sets = [
         permission_set

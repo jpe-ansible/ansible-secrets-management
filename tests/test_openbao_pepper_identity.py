@@ -291,6 +291,10 @@ PILOT_PERMISSIONS = {
 }
 
 
+def _work_loop_sets(values):
+    return _render_value(values, "{{ openbao_github_work_loop_read_permission_sets }}")
+
+
 def _openhands_sets_and_mounts(values):
     sets = _render_value(values, "{{ openbao_github_openhands_permission_sets }}")
     mounts = _render_value(values, "{{ openbao_github_app_mounts }}")
@@ -335,7 +339,7 @@ def test_openhands_mount_and_pilot_are_declared_without_a_private_key(
     assert mounts[0]["app_id"] == "fixture-app-id"
     assert mounts[0]["private_key"] == ""
     # The pilot set and the OpenHands write sets mint from the same App.
-    assert mounts[0]["permission_sets"] == sets + write_sets
+    assert mounts[0]["permission_sets"] == sets + _work_loop_sets(pepper_defaults) + write_sets
 
 
 def test_openhands_mount_has_one_repository_scoped_set_with_exact_permissions(
@@ -359,7 +363,7 @@ def test_openhands_mount_has_one_repository_scoped_set_with_exact_permissions(
     write_sets = _render_value(
         pepper_defaults, "{{ openbao_github_openhands_write_permission_sets }}"
     )
-    assert mounts[0]["permission_sets"] == sets + write_sets
+    assert mounts[0]["permission_sets"] == sets + _work_loop_sets(pepper_defaults) + write_sets
 
     registered_sets = _render_value(
         pepper_defaults, "{{ openbao_github_permission_sets }}"
