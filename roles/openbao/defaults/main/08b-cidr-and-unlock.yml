@@ -325,6 +325,8 @@ openbao_approle_cli_parameters: >-
         if (_approle.name in openbao_arrangement_policy_identities
             and _approle.name not in (openbao_seed_writer_approles | map(attribute='name') | list))
         else [] -%}
+  {%- set _clerk_policy = [openbao_agent_board_clerk_approle_policies[_approle.name]]
+        if _approle.name in openbao_agent_board_clerk_approle_policies else [] -%}
   {%- if _approle.name in openbao_loopback_client_approles
         and '127.0.0.1/32' not in (_cidr_csv | split(',') | map('trim') | list) -%}
   {%- set _cidr_csv = ((_cidr_csv | trim ~ ',') if (_cidr_csv | trim | length > 0) else '')
@@ -332,7 +334,7 @@ openbao_approle_cli_parameters: >-
   {%- endif -%}
   {%- set _ = _parameters.update({_approle.name: {
       'token_policies': (((_approle.token_policies | default([_approle.policy]))
-          + _arrangement_policy) | unique | join(',')),
+          + _arrangement_policy + _clerk_policy) | unique | join(',')),
       'bind_secret_id': ((_approle.bind_secret_id | default(openbao_approle_bind_secret_id)) | bool | string | lower),
       'token_ttl': (_approle.token_ttl | default(openbao_approle_token_ttl) | string),
       'token_max_ttl': (_approle.token_max_ttl | default(openbao_approle_token_max_ttl) | string),
