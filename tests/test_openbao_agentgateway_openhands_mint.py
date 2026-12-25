@@ -22,6 +22,8 @@ APPROLE_NAME = "agentgateway-openhands-mint"
 POLICY_NAME = "agentgateway-openhands-mint"
 ADDRESS_KEY = "OPENBAO_AGENTGATEWAY_OPENHANDS_MINT_SECRET_ID_CIDR"
 REPOSITORIES_VARIABLE = "openbao_github_openhands_pilot_repos"
+SHARED_REPOSITORY_KEY = "OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS"
+SHARED_INSTALLATION_KEY = "OPENBAO_GITHUB_OPENHANDS_DRYVIST_INSTALLATION_ID"
 APP_ID_KEY = "OPENBAO_GITHUB_OPENHANDS_APP_ID"
 APP_PRIVATE_KEY_KEY = "OPENBAO_GITHUB_OPENHANDS_APP_PRIVATE_KEY"
 APPROLE_TASKS = ROOT / "roles/openbao/tasks/init/10-approles.yml"
@@ -43,6 +45,7 @@ def gateway_defaults(monkeypatch):
         ADDRESS_KEY,
         APP_ID_KEY,
         APP_PRIVATE_KEY_KEY,
+        SHARED_REPOSITORY_KEY,
         "OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS",
         "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS",
         "OPENBAO_GITHUB_OPENHANDS_WORKFLOWS_ORGS",
@@ -302,6 +305,37 @@ def test_a_pilot_set_must_match_its_entry_and_the_exact_permission_map(
     values = dict(gateway_defaults, openbao_github_openhands_permissions=item["permissions"])
 
     assert _assertion_holds(task, values, item=item) is holds
+
+
+@pytest.mark.parametrize(("installation", "repository", "declared"), [
+    ("303", ".fixture-shared", True),
+    ("", ".fixture-shared", False),
+    ("303", "", False),
+    ("303", "fixture-one,fixture-two", False),
+])
+def test_the_shared_set_stays_one_repository_of_its_installation(
+    gateway_defaults, monkeypatch, installation, repository, declared
+):
+    _configure_openhands_pilot(gateway_defaults, monkeypatch, repos=["example-org/fixture-one"])
+    monkeypatch.setenv(SHARED_REPOSITORY_KEY, repository)
+    gateway_defaults["openbao_platform_env"][SHARED_INSTALLATION_KEY] = installation
+    sets = _render_value(gateway_defaults, "{{ openbao_github_openhands_permission_sets }}")
+    shared = _named(sets, "openhands-pilot")
+
+    assert shared == ([{
+        "name": "openhands-pilot", "tier": "openhands", "installation_id": installation,
+        "repositories": [repository], "permissions": PILOT_PERMISSIONS,
+    }] if declared else [])
+    assert len(sets) == 1 + len(shared)
+    assert _assertion_holds(
+        _assert_task(APP_SET_CHECKS, "Assert the OpenHands pilot repository list"),
+        gateway_defaults, gm={"mount": "github-openhands", "permission_sets": sets},
+    )
+    each = _assert_task(APP_SET_CHECKS, "Assert each OpenHands pilot set is scoped to one repository")
+    assert all(_assertion_holds(each, gateway_defaults, item=item) for item in sets)
+    for change in ({"installation_id": "404"}, {"repositories": []}, {"repositories": ["one", "two"]},
+                   {"permissions": {**PILOT_PERMISSIONS, "workflows": "write"}}, {"org_name": "example-org"}):
+        assert not any(_assertion_holds(each, gateway_defaults, item={**item, **change}) for item in shared)
 
 
 def test_the_approved_repositories_pass_both_checks(gateway_defaults, monkeypatch):

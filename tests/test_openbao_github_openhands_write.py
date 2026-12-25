@@ -171,6 +171,7 @@ def test_write_sets_are_exact_org_scoped_and_omitted_without_inputs():
             "example-org/fixture-one",
             "example-org/fixture-two",
         ],
+        "openbao_github_openhands_shared_permission_sets": [],
     }
     pilot_sets = _render(
         engine["openbao_github_openhands_permission_sets"], engine_values

@@ -251,6 +251,9 @@ openbao_github_personal_app_private_key: >-
 # route mount exists only with its App ID and at least one generated set; its
 # key is optional until a human configures the mount.
 openbao_github_openhands_mount: github-openhands
+# The installation that owns the shared pilot set's repository; the key's name says DRYVIST, the set selects by ID.
+openbao_github_openhands_installation_id: >-
+  {{ openbao_platform_env['OPENBAO_GITHUB_OPENHANDS_DRYVIST_INSTALLATION_ID'] | default('', true) }}
 openbao_github_openhands_app_id: >-
   {{ lookup('env', 'OPENBAO_GITHUB_OPENHANDS_APP_ID') | default('', true) }}
 openbao_github_openhands_app_private_key: >-

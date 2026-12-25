@@ -157,7 +157,8 @@
     quiet: true
   vars:
     _openhands_pilot_sets: >-
-      {{ gm.permission_sets | selectattr('tier', 'equalto', 'openhands') | list }}
+      {{ gm.permission_sets | selectattr('tier', 'equalto', 'openhands')
+         | rejectattr('name', 'equalto', openbao_github_openhands_set_prefix) | list }}
     _openhands_pilot_expected_names: >-
       {{ openbao_github_openhands_pilot_repos | map('lower')
          | map('replace', '/', '-')
@@ -168,16 +169,16 @@
   ansible.builtin.assert:
     that:
       - item.tier == 'openhands'
-      - item.org_name is string
-      - item.org_name is match('^[A-Za-z0-9][A-Za-z0-9-]*$')
-      - item.installation_id is not defined
+      - _shared or (item.org_name is defined and item.org_name is string)
+      - _shared or item.org_name is match('^[A-Za-z0-9][A-Za-z0-9-]*$')
+      - _shared or item.installation_id is not defined
       - item.repositories | default([]) | length == 1
       - item.repositories | default([]) | first is match('^[A-Za-z0-9_.-]+$')
       - >-
-        item.name == openbao_github_openhands_set_prefix ~ '-' ~ item.org_name | lower
+        _shared or item.name == openbao_github_openhands_set_prefix ~ '-' ~ item.org_name | lower
         ~ '-' ~ item.repositories | default(['']) | first | lower
       - >-
-        item.org_name ~ '/' ~ item.repositories | default(['']) | first
+        _shared or item.org_name ~ '/' ~ item.repositories | default(['']) | first
         in openbao_github_openhands_pilot_repos
       - >-
         item.permissions
@@ -186,8 +187,14 @@
     fail_msg: >-
       {{ gm.mount }}/permissionset/{{ item.name }} must name exactly one
       approved repository of its owner, carry the exact pilot permission map,
-      and hold no installation ID.
+      and hold no installation ID. Only {{ openbao_github_openhands_set_prefix }}
+      names one repository of its configured installation instead.
     quiet: true
+  vars:
+    _shared: >-
+      {{ item.name == openbao_github_openhands_set_prefix and item.org_name is not defined
+         and item.installation_id | default('') | string is match('^[1-9][0-9]*$')
+         and item.installation_id | string == openbao_github_openhands_installation_id | string }}
   loop: >-
     {{ gm.permission_sets | selectattr('tier', 'equalto', 'openhands') | list }}
   loop_control:

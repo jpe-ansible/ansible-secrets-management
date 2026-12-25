@@ -278,7 +278,16 @@ openbao_github_openhands_permission_sets: >-
       'permissions': openbao_github_openhands_permissions}) -%}
   {%- endfor -%}
   {%- endif -%}
-  {{ _sets }}
+  {{ _sets + openbao_github_openhands_shared_permission_sets }}
+# The set of a runtime that does not read the sets above: one repository of one
+# installation, both from the environment.
+openbao_github_openhands_shared_permission_sets: >-
+  {{ [{'name': openbao_github_openhands_set_prefix, 'tier': 'openhands',
+       'installation_id': openbao_github_openhands_installation_id,
+       'repositories': [lookup('env', 'OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS')],
+       'permissions': openbao_github_openhands_permissions}]
+     if openbao_github_openhands_app_id | length > 0 and openbao_github_openhands_installation_id | length > 0
+        and lookup('env', 'OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS') is match('^[A-Za-z0-9_.-]+$') else [] }}
 openbao_github_openhands_write_set_prefix: openhands-write
 openbao_github_claude_write_set_prefix: claude-write
 openbao_github_gate_review_set_prefix: gate-review
