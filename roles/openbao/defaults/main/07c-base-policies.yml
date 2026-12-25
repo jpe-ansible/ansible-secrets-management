@@ -86,9 +86,6 @@ openbao_github_write_policies: >-
   {%- endfor -%}
   {%- endfor -%}
   {{ _policies }}
-openbao_github_openhands_write_policies: >-
-  {{ openbao_github_write_policies
-     | selectattr('set.tier', 'equalto', openbao_github_openhands_write_set_prefix) | list }}
 openbao_agentgateway_openhands_mint_policies: >-
   {{ ([{'name': openbao_agentgateway_openhands_mint_policy_name,
         'template': 'agentgateway-openhands-mint-policy.hcl.j2'}]

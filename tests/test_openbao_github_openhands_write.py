@@ -151,6 +151,7 @@ def test_write_sets_are_exact_org_scoped_and_omitted_without_inputs():
             "openbao_github_read_permission_sets": [],
             "openbao_github_personal_permission_sets": [],
             "openbao_github_openhands_permission_sets": [],
+            "openbao_github_work_loop_read_permission_sets": [],
             "openbao_github_write_permission_sets_with_mounts": [
                 {**item, "mount": "github-openhands"} for item in sets
             ],
@@ -165,16 +166,26 @@ def test_write_sets_are_exact_org_scoped_and_omitted_without_inputs():
 
     engine_values = {
         **engine,
-        "openbao_github_openhands_installation_id": "303",
         "openbao_github_openhands_app_id": "12345",
-        "openbao_github_openhands_pilot_repos": ["fixture-repo"],
+        "openbao_github_openhands_pilot_repos": [
+            "example-org/fixture-one",
+            "example-org/fixture-two",
+        ],
+        "openbao_github_openhands_shared_permission_sets": [],
     }
     pilot_sets = _render(
         engine["openbao_github_openhands_permission_sets"], engine_values
     )
-    assert len(pilot_sets) == 1
-    assert pilot_sets[0]["name"] == "openhands-pilot"
-    assert pilot_sets[0]["repositories"] == ["fixture-repo"]
+    assert [item["name"] for item in pilot_sets] == [
+        "openhands-pilot-example-org-fixture-one",
+        "openhands-pilot-example-org-fixture-two",
+    ]
+    assert [item["org_name"] for item in pilot_sets] == ["example-org"] * 2
+    assert [item["repositories"] for item in pilot_sets] == [
+        ["fixture-one"],
+        ["fixture-two"],
+    ]
+    assert all("installation_id" not in item for item in pilot_sets)
 
 
 def test_openhands_write_policy_is_only_declared_for_configured_sets():
@@ -225,7 +236,7 @@ def test_openhands_pilot_policy_stays_scoped_to_pilot_set():
         openbao_kv_mount="secret",
         openbao_github_permission_sets=[
             {
-                "name": "openhands-pilot",
+                "name": "openhands-pilot-example-org-fixture-repo",
                 "mount": "github-openhands",
                 "tier": "openhands",
             },
@@ -241,7 +252,10 @@ def test_openhands_pilot_policy_stays_scoped_to_pilot_set():
             },
         ],
     )
-    assert 'path "github-openhands/token/openhands-pilot"' in pilot_policy
+    assert (
+        'path "github-openhands/token/openhands-pilot-example-org-fixture-repo"'
+        in pilot_policy
+    )
     assert 'path "github-openhands/token/openhands-write-exampleorg"' not in pilot_policy
     assert 'path "github-openhands/token/openhands-write-example-org"' not in pilot_policy
     assert re.findall(
@@ -249,7 +263,7 @@ def test_openhands_pilot_policy_stays_scoped_to_pilot_set():
         pilot_policy,
     ) == [
         (
-            "github-openhands/token/openhands-pilot",
+            "github-openhands/token/openhands-pilot-example-org-fixture-repo",
             '"create", "read", "update"',
         ),
         ("secret/data/apps/openhands", '"read"'),

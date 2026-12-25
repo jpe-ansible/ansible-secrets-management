@@ -350,10 +350,6 @@ openbao_github_write_scope_cidr_classes: >-
                 | list)) }}
 openbao_github_write_scope_token_ttl: 30m
 
-# Deadman TTL on the per-repo write lease (KV lock under
-# secret/locks/github-write/): a crashed holder's claim self-expires via KV-v2
-# delete_version_after — no janitor process.
-openbao_github_write_lock_ttl: 15m
 # Terrakube native workload identity. The API signs a short-lived JWT per job;
 # OpenBao verifies it through internal OIDC discovery and binds the exact
 # organization/workspace `sub` claim before issuing a short-lived token.

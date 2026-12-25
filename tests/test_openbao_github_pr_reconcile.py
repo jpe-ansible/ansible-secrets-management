@@ -1,8 +1,10 @@
-"""PR reconciliation mints only pinned owner tokens from the raw everyday endpoint."""
+"""PR reconciliation mints only pinned owner tokens from the raw endpoints of two Apps."""
 
+import json
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 from jinja2 import Environment, FileSystemLoader
 from jinja2.nativetypes import NativeEnvironment
@@ -14,6 +16,8 @@ TASKS = ROOT / "roles/openbao/tasks/init/09c-github-oidc.yml"
 POLICIES = DEFAULTS / "07c-base-policies.yml"
 TEMPLATES = ROOT / "roles/openbao/templates"
 RBAC = ROOT / "roles/openbao/tasks/init/08-rbac-policies.yml"
+INIT = ROOT / "roles/openbao/tasks/init.yml"
+APP_MOUNT = ROOT / "roles/openbao/tasks/init/05b-github-app-mount.yml"
 REPOSITORY_KEY = "OPENBAO_GITHUB_PR_RECONCILE_REPOSITORY"
 OWNERS_KEY = "OPENBAO_GITHUB_PR_RECONCILE_OWNERS"
 CALLER_OWNERS_KEY = "OPENBAO_GITHUB_PR_RECONCILE_CALLER_OWNERS"
@@ -61,6 +65,7 @@ def _render_policy(defaults):
     environment.filters["comment"] = lambda value: "# " + str(value)
     return environment.get_template("pr-reconcile-sweep-policy.hcl.j2").render(
         ansible_managed="managed",
+        openbao_github_merge_mount="github-merge",
         openbao_github_everyday_mount="github",
         openbao_pr_reconcile_owners=defaults["openbao_pr_reconcile_owners"],
         openbao_github_pr_reconcile_permissions=defaults[
@@ -141,15 +146,15 @@ def test_policy_pins_owner_names_and_permission_map_on_the_raw_endpoint():
     )
     rendered = _render_policy(defaults)
     paths = re.findall(r'(?m)^path "([^"]+)" \{', rendered)
-    assert paths == ["github/token"]
+    assert paths == ["github-merge/token", "github/token"]
     assert 'capabilities = ["create", "update"]' in rendered
     assert 'required_parameters = ["org_name", "permissions"]' in rendered
     owners = ", ".join(f'"{owner}"' for owner in defaults["openbao_pr_reconcile_owners"])
     assert f'"org_name" = [{owners}]' in rendered
-    assert (
+    assert rendered.count(
         '"permissions" = [{ "actions" = "write", "checks" = "read", "contents" = "write", '
         '"pull_requests" = "write", "statuses" = "write" }]'
-    ) in rendered
+    ) == 2
     assert '"installation_id" = []' in rendered
     assert '"repository_ids" = []' in rendered
     assert '"repositories"' not in rendered
@@ -255,6 +260,7 @@ def _render_caller_policy(defaults):
     environment.filters["comment"] = lambda value: "# " + str(value)
     return environment.get_template("pr-reconcile-policy.hcl.j2").render(
         ansible_managed="managed",
+        openbao_github_merge_mount="github-merge",
         openbao_github_everyday_mount="github",
         openbao_github_pr_reconcile_caller_owners=defaults[
             "openbao_github_pr_reconcile_caller_owners"
@@ -316,7 +322,7 @@ def test_caller_policy_requires_repositories_and_pins_owners_and_a_narrower_perm
     # Never wider than the sweep: every scope is one the sweep holds at the same level.
     assert all(sweep.get(name) == level for name, level in caller.items())
     rendered = _render_caller_policy(defaults)
-    assert re.findall(r'(?m)^path "([^"]+)" \{', rendered) == ["github/token"]
+    assert re.findall(r'(?m)^path "([^"]+)" \{', rendered) == ["github-merge/token", "github/token"]
     assert 'capabilities = ["create", "update"]' in rendered
     assert 'required_parameters = ["org_name", "permissions", "repositories"]' in rendered
     assert '"org_name" = ["example-org", "example-other"]' in rendered
@@ -396,3 +402,70 @@ def test_caller_oidc_role_write_is_named_in_check_mode_and_its_error_is_shown():
     assert refused["when"] == "(openbao_github_oidc_pr_reconcile_caller_role_write.rc | default(0)) != 0"
     assert "openbao_github_oidc_pr_reconcile_caller_role_write.stderr" in refused[
         "ansible.builtin.fail"]["msg"]
+
+
+def _holds(expression, **variables):
+    environment = NativeEnvironment()
+    environment.filters["bool"] = bool
+    environment.filters["from_json"] = json.loads
+    environment.filters["intersect"] = lambda left, right: [item for item in left if item in right]
+    return environment.from_string("{{ " + expression + " }}").render(**variables)
+
+
+@pytest.mark.parametrize(("policy", "merge_enabled", "listing", "openhands_app_id", "stops"), [
+    ("pr-reconcile", True, '{"github-merge/": {}}', "", False),
+    ("pr-reconcile", True, '{"github/": {}}', "", True),
+    ("pr-reconcile", True, "", "", True),
+    ("pr-reconcile", False, '{"github-merge/": {}}', "", True),
+    ("openhands", False, "", "12345", False),
+    ("openhands", False, "", "", True),
+    ("other", False, "", "", False),
+])
+def test_a_selected_policy_stops_the_run_while_its_token_path_is_missing(
+    policy, merge_enabled, listing, openhands_app_id, stops
+):
+    listing_task = _find_task(yaml.safe_load(INIT.read_text(encoding="utf-8")), "List the enabled secrets engines")
+    assert _holds(listing_task["when"], openbao_select={"policies": [policy]})
+    variables = {
+        "openbao_bootstrap_token": "fixture",
+        "openbao_rbac_policy_targets": [{"name": policy}],
+        "openbao_pr_reconcile_policies": [{"name": "pr-reconcile"}],
+        "openbao_openhands_policy_name": "openhands",
+        "openbao_github_merge_mount": "github-merge",
+        "openbao_github_merge_enabled": merge_enabled,
+        "openbao_mounts_raw": {"stdout": listing},
+        "openbao_github_openhands_app_id": openhands_app_id,
+    }
+    tasks = yaml.safe_load(RBAC.read_text(encoding="utf-8"))
+    checks = [_find_task(tasks, name) for name in (
+        "Assert the merge App's mount exists before a PR Reconcile policy points at it",
+        "Assert the OpenHands App ID before the openhands policy is written without its token paths",
+    )]
+    assert any(
+        all(_holds(item, **variables) for item in check["when"])
+        and not all(_holds(item, **variables) for item in check["ansible.builtin.assert"]["that"])
+        for check in checks
+    ) is stops
+
+
+def test_the_merge_mount_needs_its_first_key():
+    holds = _holds
+    key = _find_task(
+        yaml.safe_load(APP_MOUNT.read_text(encoding="utf-8")),
+        "Require the private key for the first configuration of mount {{ gm.mount }}",
+    )
+    (condition,) = key["ansible.builtin.assert"]["that"]
+    assert holds(condition, gm={"private_key": "fixture"}) and not holds(condition, gm={"private_key": ""})
+    for mount, absent, configured, applies in (
+        ("github-merge", False, False, True), ("github-merge", True, False, True),
+        ("github-merge", False, True, False), ("github", False, False, False),
+    ):
+        assert all(holds(
+            item, gm={"mount": mount}, openbao_github_merge_mount="github-merge",
+            openbao_github_app_mount_absent_check_mode=absent, openbao_github_app_mount_configured=configured,
+        ) for item in key["when"]) is applies
+
+
+def test_the_policies_of_the_removed_gate_checks_route_are_retired():
+    owners = ("dryvist", "jacobpevans", "jacobpevans-ai", "jpe-ansible", "jpe-nix")
+    assert {f"gate-checks-{owner}" for owner in owners} <= set(_retired(_render_defaults({})))

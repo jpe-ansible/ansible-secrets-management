@@ -1,5 +1,7 @@
 """Shared fixtures and parsers for OpenBao reconcile bound tests."""
 
+import copy
+import functools
 import json
 import os
 import re
@@ -53,7 +55,7 @@ def rendered_defaults(monkeypatch, request):
 
 
 def render_defaults(monkeypatch, tofu_data):
-    """Render the role defaults once; fixtures choose how often to call it."""
+    """Render the role defaults once for each environment; each caller gets its own copy."""
     for key, value in {
         "OPENBAO_TERRAKUBE_NETWORK_WORKSPACE": "fixture-network",
         "OPENBAO_TERRAKUBE_AWS_WORKSPACE": "fixture-aws",
@@ -62,13 +64,19 @@ def render_defaults(monkeypatch, tofu_data):
         "PROXMOX_SUBDOMAIN": "example.com",
     }.items():
         monkeypatch.setenv(key, value)
+    # A hash, so that a traceback shows no value of the environment.
+    environment = hash(frozenset(item for item in os.environ.items() if item[0] != "PYTEST_CURRENT_TEST"))
+    return copy.deepcopy(_render_defaults(json.dumps(tofu_data), environment))
 
+
+@functools.cache
+def _render_defaults(tofu_data, _environment):
     values = {}
     for path in sorted(DEFAULTS.glob("*.yml")):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
     values.update(agent_tier_values())
     values.update(
-        tofu_data=tofu_data,
+        tofu_data=json.loads(tofu_data),
         ansible_managed="Ansible managed",
         llm_router_key_catalog_facts={"openbao_router_key_catalog": {}},
         openbao_management_cidrs="192.0.2.0/24",
