@@ -42,7 +42,7 @@ def test_identity_is_bound_short_lived_and_rotated(gateway_defaults):  # noqa: F
     ("github-agents/token/public-write", set()),
     ("github-agents/token", set()),
     ("github-agents/permissionset/public-read", set()),
-    ("github-openhands/token/openhands-pilot", set()),
+    ("github-openhands/token/openhands-pilot-example-org-fixture-repo", set()),
     ("secret/data/apps/agentgateway", set()),
 ])
 def test_policy_grants_one_path_only(gateway_defaults, path, allowed):  # noqa: F811

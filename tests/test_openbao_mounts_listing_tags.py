@@ -31,6 +31,7 @@ KNOWN_READERS = {
     "init/06b-splunk-engine.yml",
     "init/07-ssh-ca-engine.yml",
     "init/07b-etcd-pki-engine.yml",
+    "init/08-rbac-policies.yml",
 }
 
 

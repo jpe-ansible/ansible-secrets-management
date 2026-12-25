@@ -70,10 +70,12 @@
     - openbao_github_mounts
     - openbao_ssh_ca
     - etcd_pki
+    - openbao_rbac
   when: >-
     openbao_select | default({}) | length == 0
     or 'kv_mounts' in (openbao_select | default({}))
     or 'github_app_mounts' in (openbao_select | default({}))
+    or 'policies' in (openbao_select | default({}))
 
 # Plugin registration is deliberately OUTSIDE the openbao-reconcile grant: its
 # policy carries no sys/plugins/catalog path at all, because registering a
