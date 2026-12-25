@@ -277,7 +277,7 @@ openbao_github_configured_app_ids: >-
   {{ [openbao_github_app_id, openbao_github_everyday_app_id, openbao_github_claude_app_id,
       openbao_github_openhands_app_id, openbao_github_personal_app_id,
       openbao_github_pepper_app_id, openbao_github_runner_app_id,
-      lookup('env', 'OPENBAO_GITHUB_AGENTS_APP_ID') | default('', true),
+      openbao_github_agents_app_id,
       lookup('env', 'OPENBAO_GITHUB_HERMES_APP_ID') | default('', true),
       lookup('env', 'OPENBAO_GITHUB_ENTERPRISE_APP_ID') | default('', true),
       lookup('env', 'OPENBAO_GITHUB_ENTERPRISE_READ_APP_ID') | default('', true),
@@ -419,13 +419,14 @@ openbao_github_runner_app_mounts: >-
         'private_key': openbao_github_runner_app_private_key,
         'permission_sets': []}]) }}
 
+openbao_github_agents_app_id: "{{ lookup('env', 'OPENBAO_GITHUB_AGENTS_APP_ID') | default('', true) }}"
 openbao_github_app_mounts_base:
   - mount: "{{ openbao_github_everyday_mount }}"
     app_id: "{{ openbao_github_everyday_app_id }}"
     private_key: "{{ lookup('env', 'OPENBAO_GITHUB_EVERYDAY_APP_PRIVATE_KEY') | default('', true) }}"
     permission_sets: "{{ openbao_github_read_permission_sets }}"
   - mount: "{{ openbao_github_agents_mount }}"
-    app_id: "{{ lookup('env', 'OPENBAO_GITHUB_AGENTS_APP_ID') | default('', true) }}"
+    app_id: "{{ openbao_github_agents_app_id }}"
     private_key: "{{ lookup('env', 'OPENBAO_GITHUB_AGENTS_APP_PRIVATE_KEY') | default('', true) }}"
     permission_sets: "{{ openbao_github_agents_permission_sets }}"
 # The derived read map for the derive_read mount being reconciled: the
