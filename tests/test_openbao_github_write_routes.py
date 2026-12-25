@@ -670,7 +670,6 @@ def test_openhands_mount_alone_contains_every_openhands_write_route_set(
         monkeypatch,
         OPENBAO_GITHUB_OPENHANDS_APP_ID="12345",
         OPENBAO_GITHUB_EVERYDAY_APP_ID="54321",
-        OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS="pilot-repo",
         OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS="FirstOrg",
         OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS=(
             "example-org/example-repo/.github/workflows/write.yml"
@@ -685,7 +684,7 @@ def test_openhands_mount_alone_contains_every_openhands_write_route_set(
         ),
     )
     defaults, _approles, _policies = write_route_defaults
-    overrides = {"openbao_github_openhands_installation_id": "67890"}
+    overrides = {"openbao_github_openhands_pilot_repos": ["example-org/pilot-repo"]}
     output = _write_route_values(write_route_defaults, **overrides)
 
     openhands_mount = next(

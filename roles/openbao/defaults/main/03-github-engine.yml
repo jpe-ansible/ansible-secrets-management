@@ -248,29 +248,37 @@ openbao_unscheduled_empty_policy_names: >-
             | default('', true) | length > 0
             and openbao_github_openhands_permission_sets
             | default([], true) | length == 0) else []) }}
-# OpenHands' runtime keeps one pilot set scoped to exactly one repository. With
-# no repository, or more than one, the set is omitted; an omitted repositories
-# key would mean the whole installation. The dedicated write tier below uses separate
-# org-name-scoped sets and an exact permission map.
-openbao_github_openhands_set_name: openhands-pilot
+# OpenHands' runtime keeps one pilot set per approved repository, so a token
+# minted for one repository cannot reach another. Every set names its owner
+# with `org_name` and exactly one repository, the same shape as a write-route
+# set; an omitted `repositories` key would mean the whole installation, so an
+# empty list or a missing App ID declares no set at all. The reviewed list is
+# the only input: adding a repository is a reviewed change to this file.
+openbao_github_openhands_set_prefix: openhands-pilot
 openbao_github_openhands_permissions:
   actions: read
   checks: read
   contents: write
   metadata: read
   pull_requests: write
-openbao_github_openhands_pilot_repos: >-
-  {{ (lookup('env', 'OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS') | default('', true)).split(',')
-     | map('trim') | reject('equalto', '') | list }}
+openbao_github_openhands_pilot_repos:
+  - jpe-ansible/ansible-collection-llm-serving
+  - jpe-ansible/ansible-collection-llm-router
+  - jpe-ansible/ansible-collection-observability
+  - jpe-ansible/ansible-collection-platform
 openbao_github_openhands_permission_sets: >-
-  {{ [({'name': openbao_github_openhands_set_name,
-        'tier': 'openhands',
-        'installation_id': openbao_github_openhands_installation_id,
-        'repositories': openbao_github_openhands_pilot_repos,
-        'permissions': openbao_github_openhands_permissions})]
-     if (openbao_github_openhands_installation_id | length > 0
-         and openbao_github_openhands_app_id | length > 0
-         and openbao_github_openhands_pilot_repos | length == 1) else [] }}
+  {%- set _sets = [] -%}
+  {%- if openbao_github_openhands_app_id | length > 0
+      and openbao_github_openhands_pilot_repos | length > 0 -%}
+  {%- for _repo in openbao_github_openhands_pilot_repos -%}
+  {%- set _ = _sets.append({'name': openbao_github_openhands_set_prefix ~ '-'
+      ~ (_repo | lower | replace('/', '-')),
+      'tier': 'openhands', 'org_name': _repo.split('/') | first,
+      'repositories': [_repo.split('/') | last],
+      'permissions': openbao_github_openhands_permissions}) -%}
+  {%- endfor -%}
+  {%- endif -%}
+  {{ _sets }}
 openbao_github_openhands_write_set_prefix: openhands-write
 openbao_github_claude_write_set_prefix: claude-write
 openbao_github_gate_checks_set_prefix: gate-checks

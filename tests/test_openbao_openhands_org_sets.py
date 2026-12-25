@@ -286,7 +286,7 @@ def test_org_and_installation_reconcile_payloads_and_drift_comparisons():
         "permissions": permissions,
     }
     installation_set = {
-        "name": "openhands-pilot",
+        "name": "fixture-installation-set",
         "installation_id": "303",
         "permissions": permissions,
     }

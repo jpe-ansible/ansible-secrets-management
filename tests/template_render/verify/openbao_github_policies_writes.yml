@@ -59,7 +59,6 @@
   ansible.builtin.set_fact:
     openbao_github_openhands_app_id: ''
     openbao_github_openhands_app_private_key: ''
-    openbao_github_openhands_installation_id: ''
 
 - name: Render the OpenHands policy with no repository configured
   ansible.builtin.template:
@@ -80,7 +79,7 @@
       - openbao_github_openhands_permission_sets == []
       - >-
         openbao_github_admin_permission_sets
-        | selectattr('name', 'equalto', openbao_github_openhands_set_name) | list == []
+        | selectattr('tier', 'equalto', 'openhands') | list == []
       - >-
         openbao_unscheduled_empty_policy_names
         == [openbao_github_ci_resolver_policy_name]
@@ -101,8 +100,7 @@
   ansible.builtin.set_fact:
     openbao_github_openhands_app_id: fixture-app-id
     openbao_github_openhands_app_private_key: fixture-private-key
-    openbao_github_openhands_installation_id: '303'
-    openbao_github_openhands_pilot_repos: [fixture-repo]
+    openbao_github_openhands_pilot_repos: [fixture-owner/fixture-repo]
 
 - name: Pin the personal App installation to the configured case
   ansible.builtin.set_fact:
@@ -224,7 +222,9 @@
           _pepper_path,
           'secrets-external/data/slack/pepper/rw',
           'secrets-external/metadata/slack/pepper/rw',
-          openbao_kv_mount ~ '/data/apps/pepper'
+          openbao_kv_mount ~ '/data/apps/pepper',
+          'oauthapp/creds/slack-pepper-bot',
+          'oauthapp/creds/slack-pepper-app'
         ]
       - openbao_kv_mount ~ '/data/youtrack/pepper/rw' not in _pepper_policy_paths
       - openbao_kv_mount ~ '/data/ai/pepper' not in _pepper_policy_paths
@@ -389,13 +389,14 @@
          | selectattr('mount', 'equalto', openbao_github_openhands_mount) | list }}
     _openhands_policy_sets: >-
       {{ openbao_github_permission_sets
-         | selectattr('name', 'equalto', openbao_github_openhands_set_name) | list }}
+         | selectattr('tier', 'equalto', 'openhands') | list }}
   ansible.builtin.assert:
     that:
       - openbao_github_openhands_permission_sets | length == 1
-      - _openhands_set.name == openbao_github_openhands_set_name
+      - _openhands_set.name == openbao_github_openhands_set_prefix ~ '-fixture-owner-fixture-repo'
       - _openhands_set.tier == 'openhands'
-      - _openhands_set.installation_id == openbao_github_openhands_installation_id
+      - _openhands_set.org_name == 'fixture-owner'
+      - _openhands_set.installation_id is not defined
       - _openhands_set.repositories == ['fixture-repo']
       - >-
         _openhands_set.permissions
@@ -412,7 +413,7 @@
       - _openhands_policy_sets[0].mount == openbao_github_openhands_mount
       - >-
         openbao_github_admin_permission_sets
-        | selectattr('name', 'equalto', openbao_github_openhands_set_name)
+        | selectattr('tier', 'equalto', 'openhands')
         | list == []
       - _openhands_paths == [_openhands_path] + _openhands_kv_paths
       - >-

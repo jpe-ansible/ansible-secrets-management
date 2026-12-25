@@ -273,16 +273,22 @@ def test_other_identity_policies_do_not_grant_the_pepper_token_path(
     assert all(item["name"] != "pepper-vault-read" for item in agent_sets)
 
 
-def _configure_openhands_mount(monkeypatch, values, *, installation_id="303"):
+def _configure_openhands_mount(monkeypatch, values):
     monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_APP_ID", "fixture-app-id")
     monkeypatch.setenv(
         "OPENBAO_GITHUB_OPENHANDS_APP_PRIVATE_KEY", "fixture-private-key"
     )
-    values["openbao_platform_env"][
-        "OPENBAO_GITHUB_OPENHANDS_DRYVIST_INSTALLATION_ID"
-    ] = installation_id
     monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS", "example-org")
-    monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS", "fixture-repo")
+    values["openbao_github_openhands_pilot_repos"] = ["example-org/fixture-repo"]
+
+
+PILOT_PERMISSIONS = {
+    "actions": "read",
+    "checks": "read",
+    "contents": "write",
+    "metadata": "read",
+    "pull_requests": "write",
+}
 
 
 def _openhands_sets_and_mounts(values):
@@ -307,25 +313,18 @@ def test_openhands_mount_and_pilot_are_declared_without_a_private_key(
     monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_APP_PRIVATE_KEY", "")
     monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS", "example-org")
     monkeypatch.setenv("OPENBAO_GITHUB_EVERYDAY_APP_ID", "fixture-everyday-app-id")
-    monkeypatch.setenv("OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS", "fixture-repo")
-    pepper_defaults["openbao_platform_env"][
-        "OPENBAO_GITHUB_OPENHANDS_DRYVIST_INSTALLATION_ID"
-    ] = "303"
+    pepper_defaults["openbao_github_openhands_pilot_repos"] = [
+        "example-org/fixture-repo"
+    ]
 
     sets, mounts = _openhands_sets_and_mounts(pepper_defaults)
     assert sets == [
         {
-            "name": "openhands-pilot",
+            "name": "openhands-pilot-example-org-fixture-repo",
             "tier": "openhands",
-            "installation_id": "303",
+            "org_name": "example-org",
             "repositories": ["fixture-repo"],
-            "permissions": {
-                "actions": "read",
-                "checks": "read",
-                "contents": "write",
-                "metadata": "read",
-                "pull_requests": "write",
-            },
+            "permissions": PILOT_PERMISSIONS,
         }
     ]
     write_sets = _render_value(
@@ -347,17 +346,11 @@ def test_openhands_mount_has_one_repository_scoped_set_with_exact_permissions(
 
     assert sets == [
         {
-            "name": "openhands-pilot",
+            "name": "openhands-pilot-example-org-fixture-repo",
             "tier": "openhands",
-            "installation_id": "303",
+            "org_name": "example-org",
             "repositories": ["fixture-repo"],
-            "permissions": {
-                "actions": "read",
-                "checks": "read",
-                "contents": "write",
-                "metadata": "read",
-                "pull_requests": "write",
-            },
+            "permissions": PILOT_PERMISSIONS,
         }
     ]
     assert len(mounts) == 1
@@ -374,7 +367,7 @@ def test_openhands_mount_has_one_repository_scoped_set_with_exact_permissions(
     openhands_registered = [
         permission_set
         for permission_set in registered_sets
-        if permission_set["name"] == "openhands-pilot"
+        if permission_set["name"] == "openhands-pilot-example-org-fixture-repo"
     ]
     assert openhands_registered == [dict(sets[0], mount="github-openhands")]
 
@@ -388,7 +381,7 @@ def test_openhands_policy_mints_only_its_dedicated_set(pepper_defaults, monkeypa
     stanzas = dict(
         _stanzas(_render(TEMPLATES / openhands[0]["template"], pepper_defaults))
     )
-    token_path = "github-openhands/token/openhands-pilot"
+    token_path = "github-openhands/token/openhands-pilot-example-org-fixture-repo"
     github_paths = [
         path
         for path in stanzas
