@@ -138,6 +138,15 @@ path "ext-slack/metadata/eval-tester/main/rw" {
   capabilities = ["read", "list"]
 }
 
+# The tracker user of the agent tests. It reaches one board.
+path "agent-tier/data/vikunja-acceptance" {
+  capabilities = ["read"]
+}
+
+path "agent-tier/metadata/vikunja-acceptance" {
+  capabilities = ["read", "list"]
+}
+
 # Cribl pack discovery and the pull-request census select an org through the
 # App installation. Pin each raw request to one of its exact read maps and
 # forbid repository or installation selectors.

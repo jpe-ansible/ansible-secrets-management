@@ -17,6 +17,7 @@ AGENT_EVAL_LEAVES = (
     ("int", "agentgateway/agent-evals/rw"),
     ("int", "splunk/hec-agent-evals/rw"),
     ("ext-slack", "eval-tester/main/rw"),
+    ("agent-tier", "vikunja-acceptance"),
 )
 
 
