@@ -486,15 +486,13 @@ openbao_github_role_eval_status_permission_sets:
     permissions: "{{ openbao_github_role_eval_status_permissions }}"
 # The Hatchet work loop reads public pull requests and checks with a signed-in
 # request limit, through the OpenHands App. Its set names one public repository,
-# so the token shows no private repository, not even its name.
+# so the token shows no private repository, not even its name. Like the pilot
+# sets, it exists only with the App that its mount needs.
 openbao_github_work_loop_read_set_name: work-loop-read
-openbao_github_work_loop_read_permission_sets:
-  - name: "{{ openbao_github_work_loop_read_set_name }}"
-    tier: agents
-    org_name: jpe-ansible
-    repositories: [ansible-collection-platform]
-    permissions:
-      metadata: read
+openbao_github_work_loop_read_permission_sets: >-
+  {{ [{'name': openbao_github_work_loop_read_set_name, 'tier': 'agents', 'org_name': 'jpe-ansible',
+       'repositories': ['ansible-collection-platform'], 'permissions': {'metadata': 'read'}}]
+     if openbao_github_openhands_app_id | length > 0 else [] }}
 # PR-automation workflow files: contents, pull requests and workflows write,
 # nothing else, one set per Enterprise installation in
 # openbao_github_org_secrets_installations (named <org>-workflows-write). Tier

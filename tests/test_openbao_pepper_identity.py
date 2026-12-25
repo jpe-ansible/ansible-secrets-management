@@ -306,7 +306,7 @@ def _openhands_sets_and_mounts(values):
 
 def test_openhands_mount_and_set_are_absent_without_inputs(pepper_defaults):
     sets, mounts = _openhands_sets_and_mounts(pepper_defaults)
-    assert sets == []
+    assert sets == _work_loop_sets(pepper_defaults) == []
     assert mounts == []
 
 

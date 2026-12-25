@@ -114,8 +114,8 @@
   no_log: true
   when:
     - gm.mount == openbao_github_merge_mount
-    - not openbao_github_app_mount_absent_check_mode | bool
-    - not (openbao_github_app_mount_configured | bool)
+    # A dry run before the mount exists reports the missing key too.
+    - openbao_github_app_mount_absent_check_mode | bool or not (openbao_github_app_mount_configured | bool)
 
 - name: "Write the App credentials (first configuration or declared key rotation) on mount {{ gm.mount }}"
   ansible.builtin.include_tasks: github_app_config_write.yml

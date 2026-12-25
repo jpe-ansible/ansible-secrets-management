@@ -304,6 +304,19 @@ def test_a_pilot_set_must_match_its_entry_and_the_exact_permission_map(
     assert _assertion_holds(task, values, item=item) is holds
 
 
+def test_the_approved_repositories_pass_both_checks(gateway_defaults, monkeypatch):
+    _configure_openhands_pilot(gateway_defaults, monkeypatch)
+    sets = _render_value(gateway_defaults, "{{ openbao_github_openhands_permission_sets }}")
+    each = _assert_task(APP_SET_CHECKS, "Assert each OpenHands pilot set is scoped to one repository")
+
+    assert _assertion_holds(
+        _assert_task(APP_SET_CHECKS, "Assert the OpenHands pilot repository list"),
+        gateway_defaults, gm={"mount": "github-openhands", "permission_sets": sets},
+    )
+    assert len(sets) == 4
+    assert all(_assertion_holds(each, gateway_defaults, item=item) for item in sets)
+
+
 def test_agentgateway_openhands_mint_address_assertion_rejects_a_wider_range():
     task = next(
         task

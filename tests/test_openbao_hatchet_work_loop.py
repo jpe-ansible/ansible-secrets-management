@@ -14,7 +14,10 @@ BIND_TASK = "Assert the hatchet-work-loop bind, when supplied, lists single addr
 def test_policy_mints_only_the_read_set_of_one_public_repository():
     github = _defaults("03-github-engine.yml")
     set_name = github["openbao_github_work_loop_read_set_name"]
-    (read_set,) = github["openbao_github_work_loop_read_permission_sets"]
+    (read_set,) = _render(
+        github["openbao_github_work_loop_read_permission_sets"],
+        {"openbao_github_work_loop_read_set_name": set_name, "openbao_github_openhands_app_id": "fixture"},
+    )
     policy = _render(
         TEMPLATE.read_text(encoding="utf-8"),
         {

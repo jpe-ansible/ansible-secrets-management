@@ -425,8 +425,16 @@ def test_a_reconcile_policy_needs_the_merge_mount_and_its_first_key():
     )
     (condition,) = key["ansible.builtin.assert"]["that"]
     assert holds(condition, gm={"private_key": "fixture"}) and not holds(condition, gm={"private_key": ""})
-    for mount, configured, applies in (("github-merge", False, True), ("github-merge", True, False), ("github", False, False)):
+    for mount, absent, configured, applies in (
+        ("github-merge", False, False, True), ("github-merge", True, False, True),
+        ("github-merge", False, True, False), ("github", False, False, False),
+    ):
         assert all(holds(
             item, gm={"mount": mount}, openbao_github_merge_mount="github-merge",
-            openbao_github_app_mount_absent_check_mode=False, openbao_github_app_mount_configured=configured,
+            openbao_github_app_mount_absent_check_mode=absent, openbao_github_app_mount_configured=configured,
         ) for item in key["when"]) is applies
+
+
+def test_the_policies_of_the_removed_gate_checks_route_are_retired():
+    owners = ("dryvist", "jacobpevans", "jacobpevans-ai", "jpe-ansible", "jpe-nix")
+    assert {f"gate-checks-{owner}" for owner in owners} <= set(_retired(_render_defaults({})))
