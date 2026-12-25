@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.235.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.234.0...v0.235.0) (2026-12-25)
+
+
+### Features
+
+* **openbao:** add the git-gate login for the check of pushed commits ([#1382](https://github.com/jpe-ansible/ansible-secrets-management/issues/1382)) ([8f65a42](https://github.com/jpe-ansible/ansible-secrets-management/commit/8f65a42b35c0ac8c8c24446207c38d44a6a2ca70))
+
 ## [0.234.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.233.0...v0.234.0) (2026-12-25)
 
 
