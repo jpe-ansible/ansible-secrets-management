@@ -4,6 +4,9 @@
 path "secret/data/apps/jarvis" {
   capabilities = ["read"]
 }
+path "secret/data/apps/jarvis-gw" {
+  capabilities = ["read"]
+}
 path "ext-slack/data/jarvis/main/rw" {
   capabilities = ["read"]
 }
