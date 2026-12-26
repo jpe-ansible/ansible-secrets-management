@@ -51,6 +51,7 @@ openbao_hermes_agent_roster:
     secret_id_cidr_env_key: OPENBAO_PEPPER_SECRET_ID_CIDR
     kv_read_paths:
       - apps/pepper
+      - apps/pepper-gw
   donna:
     policy_name: ai-donna
     approle_name: ai-donna
@@ -61,6 +62,7 @@ openbao_hermes_agent_roster:
     secret_id_num_uses: 0
     kv_read_paths:
       - ai/donna
+      - apps/donna-gw
   jarvis:
     policy_name: jarvis
     approle_name: jarvis
@@ -70,6 +72,7 @@ openbao_hermes_agent_roster:
     secret_id_cidr_env_key: OPENBAO_JARVIS_SECRET_ID_CIDR
     kv_read_paths:
       - apps/jarvis
+      - apps/jarvis-gw
     zone_read_paths:
       - {mount: int, service: nautobot, access: ro}
       - {mount: int, service: homebox, access: ro}

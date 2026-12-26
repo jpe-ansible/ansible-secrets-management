@@ -17,6 +17,9 @@ path "secrets-external/data/slack/donna/rw" {
 path "secrets-external/metadata/slack/donna/rw" {
   capabilities = ["read"]
 }
+path "secret/data/apps/donna-gw" {
+  capabilities = ["read"]
+}
 
 # donna Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
 path "oauthapp/creds/slack-donna-bot" {
