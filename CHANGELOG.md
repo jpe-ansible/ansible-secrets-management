@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.236.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.0...v0.236.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** every member saves its own raft snapshot ([#1399](https://github.com/jpe-ansible/ansible-secrets-management/issues/1399)) ([4b018d6](https://github.com/jpe-ansible/ansible-secrets-management/commit/4b018d607cb101a37d33629268edf1de2d4eb0e4))
+
 ## [0.236.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.3...v0.236.0) (2026-12-26)
 
 
