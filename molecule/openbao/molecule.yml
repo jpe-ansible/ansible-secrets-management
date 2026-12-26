@@ -44,7 +44,8 @@ provisioner:
 scenario:
   name: openbao
   test_sequence:
-    - dependency
+    # The shared Molecule workflow installs requirements.yml before this
+    # sequence.
     - cleanup
     - destroy
     - syntax
