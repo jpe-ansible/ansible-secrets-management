@@ -12,6 +12,9 @@ Documentation=https://github.com/jpe-ansible/ansible-secrets-management
 # the boot takes longer than OnBootSec.
 OnBootSec=300s
 OnUnitActiveSec={{ openbao_snapshot_interval }}
+# A fixed per-host offset, so members do not snapshot in the same minute.
+RandomizedDelaySec=15m
+FixedRandomDelay=true
 AccuracySec=1m
 
 [Install]

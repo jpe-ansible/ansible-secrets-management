@@ -1,7 +1,7 @@
 ---
 # --- Raft snapshots (automated, on-box timer) -------------------------------
-# An on-box systemd timer takes a raft snapshot on the ACTIVE node (leader-gated
-# at runtime via /v1/sys/leader is_self; standby nodes no-op), authenticating
+# An on-box systemd timer takes a raft snapshot on every node, leader or
+# standby, authenticating
 # with the least-privilege `snapshot` AppRole through the node-local loopback
 # listener (see openbao.hcl.j2), never the Traefik ingress VIP. Each snapshot is
 # integrity-checked (gzip -t, since raft snapshots are gzipped tar) and written
