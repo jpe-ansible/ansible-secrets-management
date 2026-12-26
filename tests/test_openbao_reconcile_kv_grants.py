@@ -217,6 +217,7 @@ def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults
         "auth/approle/role/app-agent-youtrack-eval-write",
         "auth/approle/role/app-agent-youtrack-eval-write/policies",
         "auth/approle/role/app-agent-youtrack-eval-write/role-id",
+        "int/data/llm-router/youtrack/ro",
         "int/data/llm-router/youtrack-clerk/rw",
         "int/data/llm-router/youtrack-clerk-eval-medium/rw",
         "int/data/youtrack/youtrack-clerk/rw",
