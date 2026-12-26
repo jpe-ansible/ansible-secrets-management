@@ -1,6 +1,6 @@
 {{ ansible_managed | comment }}
 # OpenBao automated raft snapshot — one-shot, timer-driven. Rendered by the
-# openbao role. Leader-gating happens inside the script, so this unit is
+# openbao role. Every node snapshots itself, so this unit is
 # identical on every node.
 
 [Unit]
