@@ -40,6 +40,7 @@
       # No leader gate: a standby saves its own copy too.
       - "'is_self' not in (bao_snap_script.content | b64decode)"
       - "'/v1/sys/health' in (bao_snap_script.content | b64decode)"
+      - "(bao_snap_script.content | b64decode) is search('^set -uo pipefail$', multiline=true)"
       # Talks to this node's loopback listener, never an on-box VLAN address.
       - "'BAO_ADDR=\"http://127.0.0.1:' in (bao_snap_script.content | b64decode)"
       - "'ONBOX_IP' not in (bao_snap_script.content | b64decode)"

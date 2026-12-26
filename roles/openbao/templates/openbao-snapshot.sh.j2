@@ -26,7 +26,8 @@
 #
 # journald marker (logger -t openbao-snapshot), for Splunk alert rules:
 #   success: "snapshot OK: <path> (<bytes> bytes)"
-#   failure: "OpenBao snapshot FAILED on <host>: <reason>"set -uo pipefail
+#   failure: "OpenBao snapshot FAILED on <host>: <reason>"
+set -uo pipefail
 
 BIN="{{ openbao_install_dir }}/bao"
 SNAP_DIR="{{ openbao_snapshot_dir }}"
@@ -62,7 +63,7 @@ fail() {
 # not installed.
 # Keep the marker line in sync with the loop — Molecule reads it to check the
 # role actually installs what the script calls.
-# requires: bao-approle curl jq
+# requires: bao-approle curl
 require_binaries() {
   local missing=""
   [ -x "${BIN}" ] || missing="${BIN}"
