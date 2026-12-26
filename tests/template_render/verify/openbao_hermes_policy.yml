@@ -44,7 +44,7 @@
           {{ _policy_text | regex_findall('(?m)^path "([^"]+)"') | sort }}
         _data_leaves: >-
           {{ ['ai/hermes', 'ai/mcp/splunk', 'ai/mcp/zammad',
-              'ai/public/homeassistant', 'ai/hermes/dify']
+              'ai/public/homeassistant', 'ai/hermes/dify', 'apps/hermes-gw']
              + openbao_hermes_router_key_apps | map('regex_replace', '^', 'apps/') | list }}
         _metadata_leaves: >-
           {{ ['ai/hermes', 'ai/mcp/splunk', 'ai/mcp/zammad']
