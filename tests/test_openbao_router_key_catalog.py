@@ -203,7 +203,15 @@ def test_pepper_router_key_is_in_the_reconcile_seed_set():
     )
     generated = _render(_generation_loop(), _seed_loop_variables(seeded))
     assert [entry for entry in generated if entry["key"] == "pepper"] == [
-        {"key": "pepper", "value": ["pepper_llm_router_key", "pepper_api_server_key"]}
+        {
+            "key": "pepper",
+            "value": [
+                "pepper_llm_router_key",
+                "pepper_api_server_key",
+                "hermes_inventory_llm_router_key",
+                "hermes_muse_desk_llm_router_key",
+            ],
+        }
     ]
     assert "pepper" in _read_apps({})
     assert 'path "secret/data/apps/pepper"' in _render_apps_policy({})

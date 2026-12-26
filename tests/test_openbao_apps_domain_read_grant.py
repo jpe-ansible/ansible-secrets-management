@@ -618,6 +618,17 @@ def test_vikunja_task_webhook_secret_is_its_own_generated_apps_leaf():
         assert f'path "secret/{kind}/apps/vikunja-task-webhook"' in policy
 
 
+def test_zammad_task_webhook_secret_is_read_by_hermes_but_not_by_the_apps_reader():
+    leaf, names = "zammad-task-webhook", _yaml(NAMES_FILE)
+    assert _yaml(GENERATED_FILE)["openbao_generated_app_secrets"][leaf] == ["zammad_task_webhook_secret"]
+    assert f"apps/{leaf}" not in _apps_domain_paths()
+    assert leaf not in _render_apps_policy(_read_apps(names))
+    assert {grant for grant in _policy_grants(_render_hermes_policy(())) if leaf in grant[0]} == {
+        (f"secret/data/apps/{leaf}", ("read",)),
+        (f"secret/metadata/apps/{leaf}", ("read",)),
+    }
+
+
 def test_openhands_fields_are_prefetched_by_the_apps_domain():
     generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"]["openhands"]
     assert generated == [

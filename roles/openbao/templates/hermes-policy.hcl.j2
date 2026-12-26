@@ -49,6 +49,14 @@ path "{{ openbao_kv_mount }}/data/ai/hermes/dify" {
   capabilities = ["read"]
 }
 
+# Signing secret of the Zammad task webhook, checked by the route that receives it.
+path "{{ openbao_kv_mount }}/data/apps/zammad-task-webhook" {
+  capabilities = ["read"]
+}
+path "{{ openbao_kv_mount }}/metadata/apps/zammad-task-webhook" {
+  capabilities = ["read"]
+}
+
 # Router virtual keys for the Hermes operating profiles
 # (openbao_hermes_router_key_apps) — one secret/apps/<name> leaf each,
 # shared across profiles by this one AppRole for now.
