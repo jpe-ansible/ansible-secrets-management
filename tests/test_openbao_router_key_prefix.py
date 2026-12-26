@@ -40,9 +40,11 @@ class RouterKeyPrefixRegeneration(unittest.TestCase):
         self.assertEqual(field["valid_pattern"], "^sk-")
 
     def test_grammar_router_field_requires_prefix(self):
-        field = _field_declaration("LLM_ROUTER_HOMEASSISTANT_RO_API_KEY")
-        self.assertEqual(field["prefix"], "sk-")
-        self.assertEqual(field["valid_pattern"], "^sk-")
+        for app in ("HOMEASSISTANT", "YOUTRACK", "TWENTY", "CRIBL", "SPLUNK"):
+            name = f"LLM_ROUTER_{app}_RO_API_KEY"
+            with self.subTest(field=name):
+                field = _field_declaration(name)
+                self.assertEqual((field["prefix"], field["valid_pattern"]), ("sk-", "^sk-"))
 
     def test_namespaced_router_field_requires_prefix(self):
         for name in (
