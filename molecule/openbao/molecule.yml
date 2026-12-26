@@ -27,6 +27,8 @@ provisioner:
   # Placeholder values for the environment-specific Terrakube workspace names
   # the role reads from the runtime environment.
   env:
+    # One container call per task instead of several.
+    ANSIBLE_PIPELINING: "true"
     OPENBAO_TERRAKUBE_NETWORK_WORKSPACE: example-network
     OPENBAO_TERRAKUBE_AWS_WORKSPACE: example-aws
   inventory:
