@@ -35,7 +35,10 @@ collections:
     type: git
     version: v5
 
-  # Dependencies of the collections above.
+  # Dependencies of the collections above and of Molecule.
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
   - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
     type: git
     version: 5f70dd8678885157cb186e8b64382a30cab3e12f # 1.1.5
