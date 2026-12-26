@@ -4,7 +4,7 @@
 # AppRole creds are present. The creds are emitted by init.yml at bootstrap and
 # injected at converge from tier-0; until they exist the include is skipped
 # (see the guard in main.yml), so a first-bootstrap converge stays green.
-# The script leader-gates at runtime, so this deploys identically on all nodes.
+# Every node snapshots itself, so this deploys identically on all nodes.
 
 - name: Require the loopback listener for the snapshot client
   ansible.builtin.assert:

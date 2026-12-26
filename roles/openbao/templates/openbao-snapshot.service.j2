@@ -1,10 +1,10 @@
 {{ ansible_managed | comment }}
 # OpenBao automated raft snapshot — one-shot, timer-driven. Rendered by the
-# openbao role. Leader-gating happens inside the script, so this unit is
+# openbao role. Every node snapshots itself, so this unit is
 # identical on every node.
 
 [Unit]
-Description=OpenBao automated raft snapshot (leader-gated, one-shot)
+Description=OpenBao automated raft snapshot (one-shot)
 Documentation=https://github.com/jpe-ansible/ansible-secrets-management
 After=openbao.service
 Wants=openbao.service

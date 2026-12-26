@@ -34,13 +34,13 @@
     src: /usr/local/bin/openbao-snapshot.sh
   register: bao_snap_script
 
-- name: Assert the snapshot script leader-gates, verifies, and alerts
+- name: Assert the snapshot script runs on every member, verifies, and alerts
   ansible.builtin.assert:
     that:
-      # Leader-gated: only the active node snapshots.
-      - "'/v1/sys/leader' in (bao_snap_script.content | b64decode)"
-      - "'is_self' in (bao_snap_script.content | b64decode)"
-      - "'sys/leader unreachable' in (bao_snap_script.content | b64decode)"
+      # No leader gate: a standby saves its own copy too.
+      - "'is_self' not in (bao_snap_script.content | b64decode)"
+      - "'/v1/sys/health' in (bao_snap_script.content | b64decode)"
+      - "(bao_snap_script.content | b64decode) is search('^set -uo pipefail$', multiline=true)"
       # Talks to this node's loopback listener, never an on-box VLAN address.
       - "'BAO_ADDR=\"http://127.0.0.1:' in (bao_snap_script.content | b64decode)"
       - "'ONBOX_IP' not in (bao_snap_script.content | b64decode)"
@@ -49,12 +49,11 @@
       - "'gzip -t' in (bao_snap_script.content | b64decode)"
       # Least-privilege snapshot AppRole login via the shared CLI, not a root token.
       - "'bao-approle login' in (bao_snap_script.content | b64decode)"
-      # Names the real cause. A missing binary used to surface as the
-      # leader-gate message above, which points at the cluster instead.
+      # Names the real cause of a missing binary.
       - "'required binary not installed' in (bao_snap_script.content | b64decode)"
     fail_msg: >-
-      openbao-snapshot.sh missing leader-gate, snapshot-save, integrity,
-      approle-login, or dependency-check logic
+      openbao-snapshot.sh has a leader gate, or misses the health, snapshot-save,
+      integrity, approle-login or dependency-check logic
 
 # The timer never starts under Docker, so nothing else here would notice the
 # script being unrunnable. These two checks are what the live failure needed:
