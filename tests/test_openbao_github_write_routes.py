@@ -50,6 +50,7 @@ ROUTE_ENV = (
     "OPENBAO_GITHUB_GATE_REVIEW_APP_PRIVATE_KEY",
     "OPENBAO_GITHUB_GATE_REVIEW_ORGS",
     "OPENBAO_GITHUB_GATE_REVIEW_WORKFLOWS",
+    "OPENBAO_GITHUB_MERGE_APP_ID",
     "OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY",
     "OPENBAO_GITHUB_AGENTS_APP_ID",
     "OPENBAO_GITHUB_HERMES_APP_ID",
@@ -435,7 +436,7 @@ def test_gate_review_cannot_reuse_any_configured_app(
     write_route_defaults, monkeypatch, existing_app_env,
 ):
     _set_inputs(monkeypatch, **GATE_REVIEW_INPUTS, **{existing_app_env: "098765"})
-    output = _write_route_values(write_route_defaults, openbao_platform_env={existing_app_env: "098765"})
+    output = _write_route_values(write_route_defaults)
     assert not any(item["tier"] == "gate-review" for item in output["sets"])
     assert not any(item["mount"] == "github-gate-review" for item in output["mounts"])
     assert not any(item["name"].startswith("gate-review-") for item in output["roles"])
@@ -462,18 +463,19 @@ def test_gate_review_rejects_untrusted_workflow_paths(
 @pytest.mark.parametrize("key", ["fixture-only", ""])
 def test_merge_app_declares_its_mount_without_sets(write_route_defaults, monkeypatch, key):
     # The key is needed only once, so a later run without it keeps the mount.
-    _set_inputs(monkeypatch, OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY=key)
-    platform = {"openbao_platform_env": {"OPENBAO_GITHUB_MERGE_APP_ID": "87654"}}
+    _set_inputs(
+        monkeypatch, OPENBAO_GITHUB_MERGE_APP_ID="87654", OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY=key,
+    )
     defaults, _approles, _policies = write_route_defaults
     mounts = [
-        item for item in _write_route_values(write_route_defaults, **platform)["mounts"]
+        item for item in _write_route_values(write_route_defaults)["mounts"]
         if item["mount"] == "github-merge"
     ]
     assert mounts == [{
         "mount": "github-merge", "app_id": "87654",
         "private_key": key, "permission_sets": [],
     }]
-    assert "github-merge" in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}", **platform)
+    assert "github-merge" in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}")
 
 
 @pytest.mark.parametrize(("app_id", "other_app_env"), [
@@ -492,12 +494,14 @@ def test_merge_app_declares_its_mount_without_sets(write_route_defaults, monkeyp
 def test_merge_app_needs_an_id_of_its_own(
     write_route_defaults, monkeypatch, app_id, other_app_env,
 ):
-    _set_inputs(monkeypatch, **({other_app_env: "087654"} if other_app_env else {}))
-    platform = {"openbao_platform_env": {"OPENBAO_GITHUB_MERGE_APP_ID": app_id}}
+    _set_inputs(
+        monkeypatch, OPENBAO_GITHUB_MERGE_APP_ID=app_id,
+        **({other_app_env: "087654"} if other_app_env else {}),
+    )
     defaults, _approles, _policies = write_route_defaults
-    output = _write_route_values(write_route_defaults, **platform)
+    output = _write_route_values(write_route_defaults)
     assert not any(item["mount"] == "github-merge" for item in output["mounts"])
-    assert "github-merge" not in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}", **platform)
+    assert "github-merge" not in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}")
 
 
 def test_gate_review_declares_only_named_check_review_grants_and_trusted_oidc(

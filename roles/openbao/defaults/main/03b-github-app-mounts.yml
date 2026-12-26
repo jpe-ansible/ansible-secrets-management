@@ -303,7 +303,7 @@ openbao_github_gate_review_enabled: >-
 # private key is needed only for the first configuration.
 openbao_github_merge_mount: github-merge
 openbao_github_merge_app_id: >-
-  {{ openbao_platform_env['OPENBAO_GITHUB_MERGE_APP_ID'] | default('', true) | string | trim }}
+  {{ lookup('env', 'OPENBAO_GITHUB_MERGE_APP_ID') | default('', true) | trim }}
 openbao_github_merge_app_private_key: >-
   {{ lookup('env', 'OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY') | default('', true) | trim }}
 openbao_github_merge_enabled: >-
