@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.235.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.1...v0.235.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** give the parameter rules the type of their field ([#1388](https://github.com/jpe-ansible/ansible-secrets-management/issues/1388)) ([bf2a569](https://github.com/jpe-ansible/ansible-secrets-management/commit/bf2a569b695a4d41dd5600fc52216b75ec2dbaed))
+
 ## [0.235.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.0...v0.235.1) (2026-12-25)
 
 
