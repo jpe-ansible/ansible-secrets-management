@@ -3,10 +3,10 @@
 import re
 from pathlib import Path
 
-import jinja2
 import yaml
 
 from _agent_app_logins import agent_tier_values
+from openbao_reconcile_bounds_helpers import TEMPLATES, _render
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,11 +34,10 @@ def _read_defaults(filename: str) -> dict:
 
 
 def _render_local_llm_policy() -> str:
-    environment = jinja2.Environment()
-    environment.filters["comment"] = lambda value: "# " + str(value)
-    return environment.from_string(
-        _read("roles/openbao/templates/local-llm-policy.hcl.j2")
-    ).render(ansible_managed="test fixture", openbao_kv_mount="secret")
+    return _render(
+        TEMPLATES / "local-llm-policy.hcl.j2",
+        {"ansible_managed": "test fixture", "openbao_kv_mount": "secret"},
+    )
 
 
 def _policy_grants(policy: str) -> list[tuple[str, list[str]]]:
@@ -134,6 +133,7 @@ def test_local_llm_reads_only_the_declared_external_data_leaves():
         "secrets-external/data/ai/saas/zai",
         "ext-ai/data/zai/main/rw",
         "config/data/zai/main",
+        "ext-ai/data/proton-vpn/web-search/rw",
         "ext-saas/data/protonvpn/freellmapi/rw",
         "ext-ai/data/groq/freellmapi/rw",
         "ext-ai/data/ollama/freellmapi/rw",
