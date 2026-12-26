@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.236.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.3...v0.236.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** let the coding work loop read the tokens of its own Slack app ([#1394](https://github.com/jpe-ansible/ansible-secrets-management/issues/1394)) ([e8126c8](https://github.com/jpe-ansible/ansible-secrets-management/commit/e8126c82409f483630aa16063c664ef0b9548923))
+
+
+### Bug Fixes
+
+* **openbao:** keep routine reconcile off the arrangement policies its token can carry ([#1395](https://github.com/jpe-ansible/ansible-secrets-management/issues/1395)) ([e93bbf2](https://github.com/jpe-ansible/ansible-secrets-management/commit/e93bbf2ea67d658ef6cb9011335b9392a25f9237))
+
 ## [0.235.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.2...v0.235.3) (2026-12-26)
 
 
