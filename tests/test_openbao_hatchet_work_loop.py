@@ -1,4 +1,4 @@
-"""The Hatchet work loop can mint one read-only GitHub set, from its worker hosts only."""
+"""The Hatchet work loop mints one read-only GitHub set and reads its Slack app, from its worker hosts only."""
 
 import re
 
@@ -11,8 +11,9 @@ TEMPLATE = ROOT / "roles/openbao/templates/hatchet-work-loop-policy.hcl.j2"
 BIND_TASK = "Assert the hatchet-work-loop bind, when supplied, lists single addresses as /32"
 
 
-def test_policy_mints_only_the_read_set_of_one_public_repository():
+def test_policy_mints_one_read_set_and_reads_the_tokens_of_its_own_slack_app():
     github = _defaults("03-github-engine.yml")
+    slack = _defaults("04-oauth-engine.yml")
     set_name = github["openbao_github_work_loop_read_set_name"]
     (read_set,) = _render(
         github["openbao_github_work_loop_read_permission_sets"],
@@ -26,13 +27,19 @@ def test_policy_mints_only_the_read_set_of_one_public_repository():
             "openbao_github_permission_sets": [
                 {"name": name, "mount": "github-openhands"} for name in (set_name, "other-set")
             ],
+            "openbao_oauthapp_mount": slack["openbao_oauthapp_mount"],
+            "openbao_oauthapp_slack_apps": slack["openbao_oauthapp_slack_apps"],
         },
     )
 
     assert read_set["permissions"] == {"metadata": "read"}
     assert (read_set["org_name"], read_set["repositories"]) == ("jpe-ansible", ["ansible-collection-platform"])
     assert "installation_id" not in read_set
-    assert re.findall(r'(?m)^path "([^"]+)"', policy) == [f"github-openhands/token/{set_name}"]
+    assert re.findall(r'(?m)^path "([^"]+)"', policy) == [
+        f"github-openhands/token/{set_name}",
+        "oauthapp/creds/slack-work-loop-bot",
+        "oauthapp/creds/slack-work-loop-app",
+    ]
     assert "openbao_github_work_loop_read_permission_sets" not in github["openbao_github_admin_permission_sets"]
 
 
