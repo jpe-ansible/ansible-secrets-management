@@ -6,6 +6,10 @@ openbao_agent_board_clerk_callers: >-
      | map(attribute='agent') | list }}
 # Each one's Vikunja clerk is a locked Hermes profile with two keys of its own.
 openbao_agent_board_clerk_keys: >-
+  {%- set _fields = openbao_agent_board_clerk_callers | map('replace', '-', '_') | list -%}
+  {%- if _fields | unique | length != _fields | length -%}
+  {{ undef('two Vikunja login rows give one clerk name: ' ~ openbao_agent_board_clerk_callers | join(', ')) }}
+  {%- endif -%}
   {%- set _keys = {} -%}
   {%- for _agent in openbao_agent_board_clerk_callers -%}
   {%- set _profile = 'hermes-vikunja-clerk-' ~ _agent -%}
@@ -16,8 +20,15 @@ openbao_agent_board_clerk_keys: >-
 # The agent calls its clerk with its gateway key, so its AppRole also reads that one leaf.
 openbao_agent_board_clerk_approle_policies: >-
   {%- set _policies = {} -%}
+  {%- set _approles = [] -%}
+  {%- set _callers = [] -%}
   {%- for _agent in [{'approle_name': openbao_hermes_approle_name}] + (openbao_hermes_agent_roster.values() | list) -%}
   {%- set _caller = _agent.env_prefix | default(_agent.approle_name) -%}
+  {%- if _caller in _callers or _agent.approle_name in _approles -%}
+  {{ undef('two roster entries resolve to one caller or AppRole: ' ~ _caller) }}
+  {%- endif -%}
+  {%- set _ = _callers.append(_caller) -%}
+  {%- set _ = _approles.append(_agent.approle_name) -%}
   {%- if _caller in openbao_agent_board_clerk_callers and _caller in openbao_agent_caller_ids -%}
   {%- set _ = _policies.update({_agent.approle_name: openbao_caller_gateway_key_policy_prefix ~ _caller}) -%}
   {%- endif -%}
