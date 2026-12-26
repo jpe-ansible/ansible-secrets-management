@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.237.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.2...v0.237.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** generate the keys of each Hermes agent's Vikunja clerk ([#1406](https://github.com/jpe-ansible/ansible-secrets-management/issues/1406)) ([fd065eb](https://github.com/jpe-ansible/ansible-secrets-management/commit/fd065eb8324d3a593580982782dacc25150e8c65))
+
 ## [0.236.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.1...v0.236.2) (2026-12-26)
 
 
