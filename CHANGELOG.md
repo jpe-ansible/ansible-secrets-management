@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.238.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.237.0...v0.238.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** generate a router key for four more applications ([#1409](https://github.com/jpe-ansible/ansible-secrets-management/issues/1409)) ([7f90439](https://github.com/jpe-ansible/ansible-secrets-management/commit/7f90439e1a6a0f0a0bb96a8ff523e78aef6d052b))
+
 ## [0.237.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.2...v0.237.0) (2026-12-26)
 
 
