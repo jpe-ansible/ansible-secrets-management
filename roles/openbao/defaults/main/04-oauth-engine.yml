@@ -101,6 +101,8 @@ openbao_oauthapp_slack_apps:
     tokens: [bot, app]
   - name: herdr-hail
     tokens: [bot, app]
+  - name: work-loop
+    tokens: [bot, app]
 
 # slack-approvals: read-only on the single secrets-external KV-v2 entry holding
 # the OpenBao Approvals bot token (chat:write only). Its secret_id is rotated
