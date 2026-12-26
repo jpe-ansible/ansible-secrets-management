@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.236.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.1...v0.236.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** let each Hermes agent read its own gateway key ([#1403](https://github.com/jpe-ansible/ansible-secrets-management/issues/1403)) ([946fafc](https://github.com/jpe-ansible/ansible-secrets-management/commit/946fafc6ec88784dd21f165c87567704fd4ab0ff))
+
 ## [0.236.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.0...v0.236.1) (2026-12-26)
 
 
