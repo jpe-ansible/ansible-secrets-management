@@ -162,6 +162,14 @@ path "int/data/llm-router/homeassistant/ro" {
 path "int/metadata/llm-router/homeassistant/ro" {
   capabilities = ["read"]
 }
+{% for app in ['youtrack', 'twenty', 'cribl', 'splunk'] %}
+path "int/data/llm-router/{{ app }}/ro" {
+  capabilities = ["read"]
+}
+path "int/metadata/llm-router/{{ app }}/ro" {
+  capabilities = ["read"]
+}
+{% endfor %}
 
 # Exact-path read for Cribl Stream's generated Splunk HEC eval token.
 path "int/data/splunk/hec-agent-evals/rw" {

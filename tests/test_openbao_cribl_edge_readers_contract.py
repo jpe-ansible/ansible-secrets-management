@@ -132,6 +132,9 @@ def _matches_apps_reader_contract(policy: str, apps: set[str]) -> bool:
         ("int/metadata/hindsight/hatchet-work-loop/ro", ("read",)),
         ("int/data/llm-router/homeassistant/ro", ("read",)),
         ("int/metadata/llm-router/homeassistant/ro", ("read",)),
+        *((f"int/{zone}/llm-router/{app}/ro", ("read",))
+          for app in ("youtrack", "twenty", "cribl", "splunk")
+          for zone in ("data", "metadata")),
         ("int/data/llm-router/youtrack-clerk/rw", ("read",)),
         ("int/metadata/llm-router/youtrack-clerk/rw", ("read",)),
         ("int/data/llm-router/youtrack-clerk-eval-medium/rw", ("read",)),
