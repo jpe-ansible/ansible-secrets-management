@@ -13,9 +13,10 @@ from openbao_reconcile_bounds_helpers import (
 
 
 AGENT_EVAL_LEAVES = (
-    "youtrack/youtrack-eval/rw",
-    "agentgateway/agent-evals/rw",
-    "splunk/hec-agent-evals/rw",
+    ("int", "youtrack/youtrack-eval/rw"),
+    ("int", "agentgateway/agent-evals/rw"),
+    ("int", "splunk/hec-agent-evals/rw"),
+    ("ext-slack", "eval-tester/main/rw"),
 )
 
 
@@ -79,7 +80,7 @@ def test_agent_eval_reads_are_exact_int_leaf_grants(rendered_defaults):
     values, _approles, _policies = rendered_defaults
     policy = _render(TEMPLATES / "semaphore-policy.hcl.j2", values)
     grants = {path: _capabilities(body) for path, body in _stanzas(policy)}
-    for leaf in AGENT_EVAL_LEAVES:
-        assert grants[f"int/data/{leaf}"] == ["read"]
-        assert grants[f"int/metadata/{leaf}"] == ["read", "list"]
+    for mount, leaf in AGENT_EVAL_LEAVES:
+        assert grants[f"{mount}/data/{leaf}"] == ["read"]
+        assert grants[f"{mount}/metadata/{leaf}"] == ["read", "list"]
     assert not [path for path in grants if path.startswith("int/") and ("*" in path or "+" in path)]

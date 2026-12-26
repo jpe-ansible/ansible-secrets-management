@@ -21,5 +21,5 @@ def test_rendered_kv_config_grants_pin_each_mount_to_its_declared_retention(
     for mount in mounts:
         body = stanzas[f"{mount['path']}/config"]
         assert _allowed_parameters(body) == {
-            "max_versions": [str(mount["max_versions"])]
+            "max_versions": [mount["max_versions"]]
         }

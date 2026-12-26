@@ -1,12 +1,13 @@
 {{ ansible_managed | comment }}
-# pr-reconcile: the raw everyday-App token endpoint for push-to-base PR Reconcile
+# pr-reconcile: the raw token endpoints of the merge App and the everyday App for push-to-base PR Reconcile
 # callers, limited to the listed owners and a fixed permission map narrower than
 # the sweep's (no actions, checks or workflow-file write). A mint must name its
 # repositories, so a token never covers a whole installation; installation and
 # repository-id selectors are denied.
 
 {% if openbao_github_pr_reconcile_caller_owners | length > 0 %}
-path "{{ openbao_github_everyday_mount }}/token" {
+{% for mount in [openbao_github_merge_mount, openbao_github_everyday_mount] %}
+path "{{ mount }}/token" {
   capabilities = ["create", "update"]
   required_parameters = ["org_name", "permissions", "repositories"]
   allowed_parameters = {
@@ -19,4 +20,5 @@ path "{{ openbao_github_everyday_mount }}/token" {
     "repository_ids" = []
   }
 }
+{% endfor %}
 {% endif %}

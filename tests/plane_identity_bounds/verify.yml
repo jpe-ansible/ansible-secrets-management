@@ -108,7 +108,8 @@
              | selectattr('name', 'equalto', openbao_semaphore_approle_name) | list }}
         # Same expression the converge writes (init/10-approles.yml).
         reachable: >-
-          {{ (planes[0].token_policies | default([planes[0].policy | default('')]))
+          {{ ((planes[0].token_policies | default([planes[0].policy | default('')]))
+              + [openbao_arrangement_policy_prefix ~ openbao_semaphore_approle_name])
              | reject('in', openbao_reconcile_policy_excluded_names) | list }}
       ansible.builtin.assert:
         that:

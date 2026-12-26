@@ -17,6 +17,9 @@
 # If this identity is revoked, provisioning skips cleanly rather than failing;
 # the cluster keeps serving, it just stops reconciling until someone restores it.
 
+{# OpenBao compares a rule with the typed field: lists, seconds, numbers and booleans, never their text. #}
+{% macro csv(value) %}{{ value.split(',') | map('trim') | list | tojson }}{% endmacro %}
+{% macro seconds(value) %}{{ value[:-1] | int * {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}[value[-1]] if value[-1] in 'smhd' else value | int }}{% endmacro %}
 {% set breakglass = openbao_reconcile_excluded_policies | default([]) %}
 {% set excluded_policies = openbao_reconcile_policy_excluded_names | default(breakglass) %}
 {% set managed_policies = openbao_policies
@@ -103,18 +106,18 @@ path "auth/approle/role/{{ agent }}/policies" {
 path "auth/approle/role/{{ approle_name }}" {
   capabilities = ["create", "read", "update"]
   allowed_parameters = {
-    "token_policies"          = [{{ approle_cli_parameters.token_policies | tojson }}]
-    "bind_secret_id"          = [{{ approle_cli_parameters.bind_secret_id | tojson }}]
+    "token_policies"          = [{{ csv(approle_cli_parameters.token_policies) }}]
+    "bind_secret_id"          = [{{ approle_cli_parameters.bind_secret_id }}]
 {% if approle_cidrs | length > 0 %}
-    "secret_id_bound_cidrs"   = [{{ approle_cli_parameters.secret_id_bound_cidrs | tojson }}]
-    "token_bound_cidrs"       = [{{ approle_cli_parameters.token_bound_cidrs | tojson }}]
+    "secret_id_bound_cidrs"   = [{{ csv(approle_cli_parameters.secret_id_bound_cidrs) }}]
+    "token_bound_cidrs"       = [{{ csv(approle_cli_parameters.token_bound_cidrs) }}]
 {% endif %}
-    "token_ttl"               = [{{ approle_cli_parameters.token_ttl | tojson }}]
-    "token_max_ttl"           = [{{ approle_cli_parameters.token_max_ttl | tojson }}]
-    "token_explicit_max_ttl"  = [{{ approle_cli_parameters.token_explicit_max_ttl | tojson }}]
+    "token_ttl"               = [{{ seconds(approle_cli_parameters.token_ttl) }}]
+    "token_max_ttl"           = [{{ seconds(approle_cli_parameters.token_max_ttl) }}]
+    "token_explicit_max_ttl"  = [{{ seconds(approle_cli_parameters.token_explicit_max_ttl) }}]
     "token_type"              = [{{ approle_cli_parameters.token_type | tojson }}]
-    "secret_id_ttl"            = [{{ approle_cli_parameters.secret_id_ttl | tojson }}]
-    "secret_id_num_uses"      = [{{ approle_cli_parameters.secret_id_num_uses | tojson }}]
+    "secret_id_ttl"            = [{{ seconds(approle_cli_parameters.secret_id_ttl) }}]
+    "secret_id_num_uses"      = [{{ approle_cli_parameters.secret_id_num_uses }}]
   }
   required_parameters = {{ required | tojson }}
 }
@@ -124,7 +127,7 @@ path "auth/approle/role/{{ approle_name }}/role-id" {
 path "auth/approle/role/{{ approle_name }}/policies" {
   capabilities = ["create", "update"]
   allowed_parameters = {
-    "token_policies" = [{{ approle_cli_parameters.token_policies | tojson }}]
+    "token_policies" = [{{ csv(approle_cli_parameters.token_policies) }}]
   }
   required_parameters = ["token_policies"]
 }
@@ -139,7 +142,7 @@ path "auth/approle/role/{{ openbao_ai_admin_session_approle_name }}" {
 path "auth/approle/role/{{ openbao_ai_admin_session_approle_name }}/policies" {
   capabilities = ["update"]
   allowed_parameters = {
-    "token_policies" = [{{ admin_session_policies | join(',') | tojson }}]
+    "token_policies" = [{{ admin_session_policies | tojson }}]
   }
   required_parameters = ["token_policies"]
 }
@@ -151,7 +154,7 @@ path "auth/approle/role/{{ openbao_policy_sync_approle_name }}" {
 path "auth/approle/role/{{ openbao_policy_sync_approle_name }}/policies" {
   capabilities = ["update"]
   allowed_parameters = {
-    "token_policies" = [{{ policy_sync_policies | join(',') | tojson }}]
+    "token_policies" = [{{ policy_sync_policies | tojson }}]
   }
   required_parameters = ["token_policies"]
 }
@@ -199,7 +202,7 @@ path "auth/{{ openbao_terrakube_jwt_auth_path }}/role/terrakube-{{ ws.name }}" {
     "user_claim" = ["sub"]
     "policies" = [{{ workspace_policy_names | tojson }}]
     "token_policies" = [{{ workspace_policy_names | tojson }}]
-    "token_ttl" = [{{ openbao_terrakube_jwt_token_ttl | tojson }}]
+    "token_ttl" = [{{ seconds(openbao_terrakube_jwt_token_ttl) }}]
   }
   denied_parameters = {
     "groups_claim" = []
@@ -230,13 +233,13 @@ path "auth/{{ openbao_github_oidc_auth_path }}/role/{{ flow.name }}" {
     "bound_audiences" = [{{ flow.bound_claims.repository_owner | map('regex_replace', '^', 'https://github.com/') | list | tojson }}]
     "bound_claims_type" = ["glob"]
     "token_type" = ["batch"]
-    "token_ttl" = [{{ route.token_ttl | tojson }}]
-    "token_max_ttl" = [{{ route.token_max_ttl | tojson }}]
+    "token_ttl" = [{{ seconds(route.token_ttl) }}]
+    "token_max_ttl" = [{{ seconds(route.token_max_ttl) }}]
 {% else %}
     "*" = []
 {% endif %}
-    "token_policies" = [{{ flow.policy | default(flow.name) | tojson }}]
-    "policies" = [{{ flow.policy | default(flow.name) | tojson }}]
+    "token_policies" = [{{ [flow.policy | default(flow.name)] | tojson }}]
+    "policies" = [{{ [flow.policy | default(flow.name)] | tojson }}]
     "token_no_default_policy" = [true]
 {% if flow.bound_claims is defined %}
     "bound_claims" = [{
@@ -343,7 +346,7 @@ path "{{ path }}" {
 path "{{ mount.path | default(mount) }}/config" {
   capabilities       = ["read", "update"]
   allowed_parameters = {
-    "max_versions" = [{{ mount.max_versions | string | tojson }}]
+    "max_versions" = [{{ mount.max_versions | int }}]
   }
 }
 {% endfor %}

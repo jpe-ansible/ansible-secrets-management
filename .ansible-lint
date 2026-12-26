@@ -5,6 +5,8 @@ exclude_paths:
   - .git
   - .worktrees/
   - .direnv/
+  - .ansible
+  - playbooks/collections/  # a link to this repository: every file below it is linted at its own path
   - .venv
   - venv
   - "**/*.enc.yaml"

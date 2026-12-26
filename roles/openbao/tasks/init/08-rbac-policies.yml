@@ -245,6 +245,38 @@
     - openbao_bootstrap_token is defined
     - openbao_github_ci_resolver_repos | default([]) | length == 0
 
+# Both policies grant the merge App's token endpoint. The policies are written
+# before the App mounts, so the mount comes from an earlier run that selects it.
+- name: Assert the merge App's mount exists before a PR Reconcile policy points at it
+  ansible.builtin.assert:
+    that:
+      - openbao_github_merge_enabled | bool
+      - >-
+        (openbao_github_merge_mount ~ '/')
+        in (openbao_mounts_raw.stdout | default('{}', true) | from_json)
+    fail_msg: >-
+      A PR Reconcile policy is declared, but the mount {{ openbao_github_merge_mount }} is not there.
+      Set OPENBAO_GITHUB_MERGE_APP_ID to the ID of an App that no other mount uses, then run with
+      openbao_select.github_app_mounts={{ [openbao_github_merge_mount] | to_json }} first.
+    quiet: true
+  when:
+    - openbao_bootstrap_token is defined
+    - >-
+      openbao_rbac_policy_targets | map(attribute='name')
+      | intersect(openbao_pr_reconcile_policies | map(attribute='name')) | length > 0
+
+- name: Assert the OpenHands App ID before the openhands policy is written without its token paths
+  ansible.builtin.assert:
+    that:
+      - openbao_github_openhands_app_id | length > 0
+    fail_msg: >-
+      The {{ openbao_openhands_policy_name }} policy would lose its token paths.
+      Set OPENBAO_GITHUB_OPENHANDS_APP_ID for this run.
+    quiet: true
+  when:
+    - openbao_bootstrap_token is defined
+    - openbao_openhands_policy_name in (openbao_rbac_policy_targets | map(attribute='name'))
+
 - name: Warn when PR reconcile configuration is incomplete
   ansible.builtin.debug:
     msg: >-

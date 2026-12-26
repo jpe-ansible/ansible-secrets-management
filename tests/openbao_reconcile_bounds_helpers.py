@@ -1,5 +1,7 @@
 """Shared fixtures and parsers for OpenBao reconcile bound tests."""
 
+import copy
+import functools
 import json
 import os
 import re
@@ -33,6 +35,18 @@ TTL_TASKS = ROOT / "roles/openbao/tasks/init/10c-approle-ttl-bounds.yml"
 
 ELEVATION_TASKS = ROOT / "roles/openbao/tasks/init/09e-authelia-elevation.yml"
 
+def _typed(key, value):
+    """The form in which OpenBao compares a request field: a list, seconds, a number or a boolean."""
+    if key in ("token_policies", "policies", "secret_id_bound_cidrs", "token_bound_cidrs"):
+        return [item.strip() for item in value.split(",")] if isinstance(value, str) else value
+    if key.endswith("_ttl"):
+        number, unit = re.fullmatch(r"(\d+)([smhd]?)", str(value)).groups()
+        return int(number) * {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}[unit]
+    if key == "secret_id_num_uses":
+        return int(value)
+    return {"true": True, "false": False}[value] if key == "bind_secret_id" else value
+
+
 def _trust(value):
     if isinstance(value, str):
         return trust_as_template(value)
@@ -53,7 +67,7 @@ def rendered_defaults(monkeypatch, request):
 
 
 def render_defaults(monkeypatch, tofu_data):
-    """Render the role defaults once; fixtures choose how often to call it."""
+    """Render the role defaults once for each environment; each caller gets its own copy."""
     for key, value in {
         "OPENBAO_TERRAKUBE_NETWORK_WORKSPACE": "fixture-network",
         "OPENBAO_TERRAKUBE_AWS_WORKSPACE": "fixture-aws",
@@ -62,13 +76,19 @@ def render_defaults(monkeypatch, tofu_data):
         "PROXMOX_SUBDOMAIN": "example.com",
     }.items():
         monkeypatch.setenv(key, value)
+    # A hash, so that a traceback shows no value of the environment.
+    environment = hash(frozenset(item for item in os.environ.items() if item[0] != "PYTEST_CURRENT_TEST"))
+    return copy.deepcopy(_render_defaults(json.dumps(tofu_data), environment))
 
+
+@functools.cache
+def _render_defaults(tofu_data, _environment):
     values = {}
     for path in sorted(DEFAULTS.glob("*.yml")):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
     values.update(agent_tier_values())
     values.update(
-        tofu_data=tofu_data,
+        tofu_data=json.loads(tofu_data),
         ansible_managed="Ansible managed",
         llm_router_key_catalog_facts={"openbao_router_key_catalog": {}},
         openbao_management_cidrs="192.0.2.0/24",

@@ -185,12 +185,12 @@ def test_approle_token_policies_attach_arrangement_policy_only_when_it_exists(re
 
     assert parameters["example-no-grants"]["token_policies"] == "example-no-grants"
     assert parameters["example-guard-only"]["token_policies"].split(",") == [
-        "example-guard-only",
         "arrangement-example-guard-only",
+        "example-guard-only",
     ]
     assert parameters["example-granted"]["token_policies"].split(",") == [
-        "example-granted",
         "arrangement-example-granted",
+        "example-granted",
     ]
 
 

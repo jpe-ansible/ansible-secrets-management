@@ -21,22 +21,31 @@ from _agent_app_logins import agent_tier_values
 APPROLE_NAME = "agentgateway-openhands-mint"
 POLICY_NAME = "agentgateway-openhands-mint"
 ADDRESS_KEY = "OPENBAO_AGENTGATEWAY_OPENHANDS_MINT_SECRET_ID_CIDR"
-REPOSITORIES_KEY = "OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS"
 REPOSITORIES_VARIABLE = "openbao_github_openhands_pilot_repos"
-INSTALLATION_KEY = "OPENBAO_GITHUB_OPENHANDS_DRYVIST_INSTALLATION_ID"
+SHARED_REPOSITORY_KEY = "OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS"
+SHARED_INSTALLATION_KEY = "OPENBAO_GITHUB_OPENHANDS_DRYVIST_INSTALLATION_ID"
 APP_ID_KEY = "OPENBAO_GITHUB_OPENHANDS_APP_ID"
 APP_PRIVATE_KEY_KEY = "OPENBAO_GITHUB_OPENHANDS_APP_PRIVATE_KEY"
 APPROLE_TASKS = ROOT / "roles/openbao/tasks/init/10-approles.yml"
 APP_SET_CHECKS = ROOT / "roles/openbao/tasks/init/05b-github-app-set-checks.yml"
 
 
+PILOT_PERMISSIONS = {
+    "actions": "read",
+    "checks": "read",
+    "contents": "write",
+    "metadata": "read",
+    "pull_requests": "write",
+}
+
+
 @pytest.fixture
 def gateway_defaults(monkeypatch):
     for name in (
         ADDRESS_KEY,
-        REPOSITORIES_KEY,
         APP_ID_KEY,
         APP_PRIVATE_KEY_KEY,
+        SHARED_REPOSITORY_KEY,
         "OPENBAO_GITHUB_OPENHANDS_WRITE_ORGS",
         "OPENBAO_GITHUB_OPENHANDS_WRITE_WORKFLOWS",
         "OPENBAO_GITHUB_OPENHANDS_WORKFLOWS_ORGS",
@@ -62,11 +71,8 @@ def gateway_defaults(monkeypatch):
 def _configure_openhands_pilot(values, monkeypatch, *, repos=None):
     monkeypatch.setenv(APP_ID_KEY, "fixture-app-id")
     monkeypatch.setenv(APP_PRIVATE_KEY_KEY, "fixture-private-key")
-    values["openbao_platform_env"][INSTALLATION_KEY] = "303"
-    if repos is None:
-        monkeypatch.delenv(REPOSITORIES_KEY, raising=False)
-    else:
-        monkeypatch.setenv(REPOSITORIES_KEY, repos)
+    if repos is not None:
+        values[REPOSITORIES_VARIABLE] = list(repos)
 
 
 def _gateway_identity(values, address):
@@ -145,7 +151,9 @@ def test_agentgateway_openhands_mint_identity_is_bound_and_rotated_with_address(
 def test_agentgateway_openhands_mint_policy_has_only_the_pilot_token_grant(
     gateway_defaults, monkeypatch
 ):
-    _configure_openhands_pilot(gateway_defaults, monkeypatch, repos="fixture-repo")
+    _configure_openhands_pilot(
+        gateway_defaults, monkeypatch, repos=["example-org/fixture-repo"]
+    )
     roles, policies = _gateway_identity(gateway_defaults, "192.0.2.30/32")
     gateway_defaults["openbao_approles"] = roles
     gateway_defaults["openbao_policies"] = policies
@@ -157,7 +165,7 @@ def test_agentgateway_openhands_mint_policy_has_only_the_pilot_token_grant(
     rendered = _render(TEMPLATES / policy["template"], gateway_defaults)
     stanzas = list(_stanzas(rendered))
     assert [path for path, _body in stanzas] == [
-        "github-openhands/token/openhands-pilot"
+        "github-openhands/token/openhands-pilot-example-org-fixture-repo"
     ]
     assert _capabilities(stanzas[0][1]) == ["create", "read", "update"]
     assert "data/" not in rendered
@@ -183,73 +191,164 @@ def test_agentgateway_openhands_mint_policy_without_pilot_is_empty_and_unschedul
     assert POLICY_NAME in unscheduled
 
 
-def test_openhands_pilot_set_needs_a_repository_and_is_scoped_to_it(
+def test_openhands_pilot_sets_need_an_app_id_and_are_one_per_approved_entry(
     gateway_defaults, monkeypatch
 ):
-    _configure_openhands_pilot(gateway_defaults, monkeypatch)
-    sets = _render_value(
+    # Without an App ID there is no mount to hold a set, so none is declared.
+    assert _render_value(
         gateway_defaults, "{{ openbao_github_openhands_permission_sets }}"
-    )
-    assert sets == []
+    ) == []
 
-    monkeypatch.setenv(REPOSITORIES_KEY, " fixture-repo , ,")
-    repos = _render_value(gateway_defaults, "{{ %s }}" % REPOSITORIES_VARIABLE)
-    sets = _render_value(
-        gateway_defaults, "{{ openbao_github_openhands_permission_sets }}"
-    )
-    assert repos == ["fixture-repo"]
-    assert len(sets) == 1
-    assert sets[0]["repositories"] == ["fixture-repo"]
-
-
-def test_two_openhands_pilot_repositories_fail_the_set_assertion(
-    gateway_defaults, monkeypatch
-):
     _configure_openhands_pilot(
-        gateway_defaults, monkeypatch, repos="fixture-one,fixture-two"
+        gateway_defaults,
+        monkeypatch,
+        repos=["example-org/fixture-one", "example-org/fixture-two"],
     )
-    task = _assert_task(APP_SET_CHECKS, "Assert the dedicated OpenHands pilot set")
-    predicate = "openbao_github_openhands_pilot_repos | length <= 1"
-    assert predicate in task["ansible.builtin.assert"]["that"]
-    assert not _render_value(gateway_defaults, "{{ " + predicate + " }}")
-    assert (
-        _render_value(gateway_defaults, "{{ openbao_github_openhands_permission_sets }}")
-        == []
+    sets = _render_value(
+        gateway_defaults, "{{ openbao_github_openhands_permission_sets }}"
     )
 
+    assert [item["name"] for item in sets] == [
+        "openhands-pilot-example-org-fixture-one",
+        "openhands-pilot-example-org-fixture-two",
+    ]
+    for item, repository in zip(
+        sets, ["example-org/fixture-one", "example-org/fixture-two"]
+    ):
+        owner, name = repository.split("/", 1)
+        assert item["tier"] == "openhands"
+        assert item["org_name"] == owner
+        assert item["repositories"] == [name]
+        assert "installation_id" not in item
+        assert item["permissions"] == PILOT_PERMISSIONS
 
-def test_malformed_openhands_pilot_repository_fails_the_runtime_name_predicate(
+
+def test_two_openhands_pilot_repositories_grant_two_exact_policy_paths(
     gateway_defaults, monkeypatch
 ):
     _configure_openhands_pilot(
         gateway_defaults,
         monkeypatch,
-        repos="fixture-invalid/name",
+        repos=["example-org/fixture-one", "example-org/fixture-two"],
     )
-    repos = _render_value(gateway_defaults, "{{ %s }}" % REPOSITORIES_VARIABLE)
-    sets = _render_value(
-        gateway_defaults, "{{ openbao_github_openhands_permission_sets }}"
-    )
-    assert repos == ["fixture-invalid/name"]
-    assert sets[0]["repositories"] == repos
-
-    task = _assert_task(APP_SET_CHECKS, "Assert the dedicated OpenHands pilot set")
-    predicates = [
-        predicate
-        for predicate in task["ansible.builtin.assert"]["that"]
-        if "repositories" in predicate
-        and "match" in predicate
-        and "A-Za-z0-9_.-" in predicate
-    ]
-    assert len(predicates) == 1
-
-    context = dict(
+    values = dict(
         gateway_defaults,
-        gm={"mount": "github-openhands", "permission_sets": sets},
-        _openhands_pilot_sets=sets,
-        _openhands_set=sets[0],
+        openbao_github_permission_sets=_render_value(
+            gateway_defaults, "{{ openbao_github_permission_sets }}"
+        ),
     )
-    assert not _render_value(context, "{{ " + predicates[0] + " }}")
+    expected = [
+        "github-openhands/token/openhands-pilot-example-org-fixture-one",
+        "github-openhands/token/openhands-pilot-example-org-fixture-two",
+    ]
+
+    for template in (
+        TEMPLATES / "openhands-policy.hcl.j2",
+        TEMPLATES / "agentgateway-openhands-mint-policy.hcl.j2",
+    ):
+        rendered = _render(template, values)
+        assert [path for path, _body in _stanzas(rendered) if "/token/" in path] == expected
+        assert "*" not in rendered
+
+
+def _assertion_holds(task, values, **overrides):
+    context = dict(values, **task.get("vars", {}), **overrides)
+    return all(
+        _render_value(context, "{{ " + predicate + " }}")
+        for predicate in task["ansible.builtin.assert"]["that"]
+    )
+
+
+@pytest.mark.parametrize(("repos", "holds"), [
+    (["example-org/fixture-one", "example-org/fixture-two"], True),
+    (["fixture-one"], False),
+    (["bad_owner/fixture-one"], False),
+    (["example-org/.."], False),
+    (["Example-Org/Fixture-One", "example-org/fixture-one"], False),
+])
+def test_the_pilot_list_takes_only_distinct_owner_and_repository_entries(
+    gateway_defaults, monkeypatch, repos, holds
+):
+    _configure_openhands_pilot(gateway_defaults, monkeypatch, repos=repos)
+    task = _assert_task(APP_SET_CHECKS, "Assert the OpenHands pilot repository list")
+    sets = _render_value(gateway_defaults, "{{ openbao_github_openhands_permission_sets }}")
+    mount = {"mount": "github-openhands", "permission_sets": sets}
+
+    assert _assertion_holds(task, gateway_defaults, gm=mount) is holds
+    # A set that no approved entry asks for is refused as well.
+    extra = dict(mount, permission_sets=[*sets, dict(sets[0], name="openhands-pilot-extra")])
+    assert not _assertion_holds(task, gateway_defaults, gm=extra)
+
+
+@pytest.mark.parametrize(("change", "holds"), [
+    ({}, True),
+    ({"repositories": []}, False),
+    ({"repositories": ["fixture-repo", "fixture-two"]}, False),
+    ({"installation_id": "303"}, False),
+    ({"name": "openhands-pilot-example-org-other"}, False),
+    ({"name": "openhands-pilot-other-org-fixture-repo", "org_name": "other-org"}, False),
+    ({"permissions": {**PILOT_PERMISSIONS, "workflows": "write"}}, False),
+    ({"permissions": {**PILOT_PERMISSIONS, "actions": "write"}}, False),
+])
+def test_a_pilot_set_must_match_its_entry_and_the_exact_permission_map(
+    gateway_defaults, monkeypatch, change, holds
+):
+    _configure_openhands_pilot(
+        gateway_defaults, monkeypatch, repos=["example-org/fixture-repo"]
+    )
+    task = _assert_task(
+        APP_SET_CHECKS, "Assert each OpenHands pilot set is scoped to one repository"
+    )
+    sets = _render_value(gateway_defaults, "{{ openbao_github_openhands_permission_sets }}")
+    item = {**sets[0], **change}
+    # The check holds its own copy of the map, so a wider default does not pass.
+    values = dict(gateway_defaults, openbao_github_openhands_permissions=item["permissions"])
+
+    assert _assertion_holds(task, values, item=item) is holds
+
+
+@pytest.mark.parametrize(("installation", "repository", "declared"), [
+    ("303", ".fixture-shared", True),
+    ("", ".fixture-shared", False),
+    ("303", "", False),
+    ("303", "fixture-one,fixture-two", False),
+])
+def test_the_shared_set_stays_one_repository_of_its_installation(
+    gateway_defaults, monkeypatch, installation, repository, declared
+):
+    _configure_openhands_pilot(gateway_defaults, monkeypatch, repos=["example-org/fixture-one"])
+    monkeypatch.setenv(SHARED_REPOSITORY_KEY, repository)
+    gateway_defaults["openbao_platform_env"][SHARED_INSTALLATION_KEY] = installation
+    sets = _render_value(gateway_defaults, "{{ openbao_github_openhands_permission_sets }}")
+    shared = _named(sets, "openhands-pilot")
+
+    assert shared == ([{
+        "name": "openhands-pilot", "tier": "openhands", "installation_id": installation,
+        "repositories": [repository], "permissions": PILOT_PERMISSIONS,
+    }] if declared else [])
+    assert len(sets) == 1 + len(shared)
+    assert _assertion_holds(
+        _assert_task(APP_SET_CHECKS, "Assert the OpenHands pilot repository list"),
+        gateway_defaults, gm={"mount": "github-openhands", "permission_sets": sets},
+    )
+    each = _assert_task(APP_SET_CHECKS, "Assert each OpenHands pilot set is scoped to one repository")
+    assert all(_assertion_holds(each, gateway_defaults, item=item) for item in sets)
+    for change in ({"installation_id": "404"}, {"repositories": []}, {"repositories": ["one", "two"]},
+                   {"permissions": {**PILOT_PERMISSIONS, "workflows": "write"}}, {"org_name": "example-org"}):
+        assert not any(_assertion_holds(each, gateway_defaults, item={**item, **change}) for item in shared)
+
+
+def test_the_approved_repositories_pass_both_checks(gateway_defaults, monkeypatch):
+    _configure_openhands_pilot(gateway_defaults, monkeypatch)
+    sets = _render_value(gateway_defaults, "{{ openbao_github_openhands_permission_sets }}")
+    each = _assert_task(APP_SET_CHECKS, "Assert each OpenHands pilot set is scoped to one repository")
+
+    assert _assertion_holds(
+        _assert_task(APP_SET_CHECKS, "Assert the OpenHands pilot repository list"),
+        gateway_defaults, gm={"mount": "github-openhands", "permission_sets": sets},
+    )
+    assert len(sets) == 4
+    assert all(_assertion_holds(each, gateway_defaults, item=item) for item in sets)
 
 
 def test_agentgateway_openhands_mint_address_assertion_rejects_a_wider_range():

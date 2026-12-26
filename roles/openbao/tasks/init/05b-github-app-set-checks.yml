@@ -131,38 +131,74 @@
     _pepper_set: "{{ gm.permission_sets | first | default({}) }}"
   when: gm.mount == openbao_github_pepper_mount
 
-- name: "Assert the dedicated OpenHands pilot set on mount {{ gm.mount }}"
+# One set per approved entry, and nothing else: a set whose repository list
+# holds more than one repository, or none, would widen the token's reach.
+- name: "Assert the OpenHands pilot repository list on mount {{ gm.mount }}"
   ansible.builtin.assert:
     that:
-      - _openhands_pilot_sets | length <= 1
-      - openbao_github_openhands_pilot_repos | length <= 1
       - >-
         openbao_github_openhands_pilot_repos
-        | reject('match', '^[A-Za-z0-9_.-]+$') | list | length == 0
+        | reject('match', '^[A-Za-z0-9][A-Za-z0-9-]*/(?!\.{1,2}$)[A-Za-z0-9_.-]+$')
+        | list | length == 0
       - >-
-        _openhands_pilot_sets | length == 0
-        or (_openhands_set.name == openbao_github_openhands_set_name
-            and _openhands_set.tier == 'openhands'
-            and _openhands_set.installation_id | string
-                == openbao_github_openhands_installation_id | string
-            and _openhands_set.repositories | default([]) | length == 1
-            and _openhands_set.repositories | default([])
-                == openbao_github_openhands_pilot_repos
-            and (_openhands_set.repositories | default([])
-                 | select('match', '^[A-Za-z0-9_.-]+$') | list | length)
-                == (_openhands_set.repositories | default([]) | length)
-            and _openhands_set.permissions
-                == {'actions': 'read', 'checks': 'read', 'contents': 'write',
-                    'metadata': 'read', 'pull_requests': 'write'})
+        _openhands_pilot_expected_names | unique | list
+        == _openhands_pilot_expected_names
+      - >-
+        _openhands_pilot_sets | map(attribute='name') | list
+        == _openhands_pilot_expected_names
+      - >-
+        _openhands_pilot_sets | length
+        == (openbao_github_openhands_pilot_repos | length
+            if openbao_github_openhands_app_id | length > 0 else 0)
     fail_msg: >-
-      {{ gm.mount }} must declare its exact pilot set, when configured, scoped
-      to exactly one repository, and no more than one pilot set.
+      {{ gm.mount }} must declare exactly one set per approved pilot
+      repository, each named from its owner and repository, and no other
+      pilot set.
     quiet: true
   vars:
     _openhands_pilot_sets: >-
-      {{ gm.permission_sets
-         | selectattr('name', 'equalto', openbao_github_openhands_set_name) | list }}
-    _openhands_set: "{{ _openhands_pilot_sets | first | default({}) }}"
+      {{ gm.permission_sets | selectattr('tier', 'equalto', 'openhands')
+         | rejectattr('name', 'equalto', openbao_github_openhands_set_prefix) | list }}
+    _openhands_pilot_expected_names: >-
+      {{ openbao_github_openhands_pilot_repos | map('lower')
+         | map('replace', '/', '-')
+         | map('regex_replace', '^', openbao_github_openhands_set_prefix ~ '-') | list }}
+  when: gm.mount == openbao_github_openhands_mount
+
+- name: "Assert each OpenHands pilot set is scoped to one repository on mount {{ gm.mount }}"
+  ansible.builtin.assert:
+    that:
+      - item.tier == 'openhands'
+      - _shared or (item.org_name is defined and item.org_name is string)
+      - _shared or item.org_name is match('^[A-Za-z0-9][A-Za-z0-9-]*$')
+      - _shared or item.installation_id is not defined
+      - item.repositories | default([]) | length == 1
+      - item.repositories | default([]) | first is match('^[A-Za-z0-9_.-]+$')
+      - >-
+        _shared or item.name == openbao_github_openhands_set_prefix ~ '-' ~ item.org_name | lower
+        ~ '-' ~ item.repositories | default(['']) | first | lower
+      - >-
+        _shared or item.org_name ~ '/' ~ item.repositories | default(['']) | first
+        in openbao_github_openhands_pilot_repos
+      - >-
+        item.permissions
+        == {'actions': 'read', 'checks': 'read', 'contents': 'write',
+            'metadata': 'read', 'pull_requests': 'write'}
+    fail_msg: >-
+      {{ gm.mount }}/permissionset/{{ item.name }} must name exactly one
+      approved repository of its owner, carry the exact pilot permission map,
+      and hold no installation ID. Only {{ openbao_github_openhands_set_prefix }}
+      names one repository of its configured installation instead.
+    quiet: true
+  vars:
+    _shared: >-
+      {{ item.name == openbao_github_openhands_set_prefix and item.org_name is not defined
+         and item.installation_id | default('') | string is match('^[1-9][0-9]*$')
+         and item.installation_id | string == openbao_github_openhands_installation_id | string }}
+  loop: >-
+    {{ gm.permission_sets | selectattr('tier', 'equalto', 'openhands') | list }}
+  loop_control:
+    label: "{{ item.name }}"
   when: gm.mount == openbao_github_openhands_mount
 
 - name: "Assert the enterprise PR merge sets on mount {{ gm.mount }}"
@@ -213,7 +249,7 @@
          | list }}
     # Each mount keeps its declared base sets beside all of its write routes.
     _write_route_base_sets: >-
-      {{ openbao_github_openhands_permission_sets
+      {{ openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets
          if gm.mount == openbao_github_openhands_mount
          else openbao_github_read_permission_sets
          if gm.mount == openbao_github_everyday_mount

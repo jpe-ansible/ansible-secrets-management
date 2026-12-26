@@ -136,6 +136,23 @@ def test_dev_server_enforces_config_and_metadata_parameter_bounds(
             {"token_policies": "docs-updater"},
         )[0] == 204
 
+        managed = {
+            name: {
+                key: value for key, value in sent.items()
+                if value and not key.startswith("declared_")
+            }
+            for name, sent in values["openbao_approle_cli_parameters"].items()
+            if f'path "auth/approle/role/{name}" {{\n  capabilities = ["create"' in policy
+        }
+        assert any("," in sent["token_policies"] for sent in managed.values())
+        for name, sent in managed.items():
+            for path, data in (
+                (name, sent),
+                (f"{name}/policies", {"token_policies": sent["token_policies"]}),
+            ):
+                status, body = _request(base, token, "POST", f"auth/approle/role/{path}", data)
+                assert status == 204, (path, body)
+
         path = f"{mount}/config"
         assert _request(base, token, "POST", path, {"max_versions": "1"})[0] == 403
         assert (

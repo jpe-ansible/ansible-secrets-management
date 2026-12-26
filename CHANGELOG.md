@@ -1,5 +1,67 @@
 # Changelog
 
+## [0.236.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.0...v0.236.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** every member saves its own raft snapshot ([#1399](https://github.com/jpe-ansible/ansible-secrets-management/issues/1399)) ([4b018d6](https://github.com/jpe-ansible/ansible-secrets-management/commit/4b018d607cb101a37d33629268edf1de2d4eb0e4))
+
+## [0.236.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.3...v0.236.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** let the coding work loop read the tokens of its own Slack app ([#1394](https://github.com/jpe-ansible/ansible-secrets-management/issues/1394)) ([e8126c8](https://github.com/jpe-ansible/ansible-secrets-management/commit/e8126c82409f483630aa16063c664ef0b9548923))
+
+
+### Bug Fixes
+
+* **openbao:** keep routine reconcile off the arrangement policies its token can carry ([#1395](https://github.com/jpe-ansible/ansible-secrets-management/issues/1395)) ([e93bbf2](https://github.com/jpe-ansible/ansible-secrets-management/commit/e93bbf2ea67d658ef6cb9011335b9392a25f9237))
+
+## [0.235.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.2...v0.235.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** sort the policy names of each AppRole ([#1391](https://github.com/jpe-ansible/ansible-secrets-management/issues/1391)) ([a92c9ca](https://github.com/jpe-ansible/ansible-secrets-management/commit/a92c9ca0b3a86bf33b23a9e26fda97b0e0a2be4f))
+
+## [0.235.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.1...v0.235.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** give the parameter rules the type of their field ([#1388](https://github.com/jpe-ansible/ansible-secrets-management/issues/1388)) ([bf2a569](https://github.com/jpe-ansible/ansible-secrets-management/commit/bf2a569b695a4d41dd5600fc52216b75ec2dbaed))
+
+## [0.235.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.0...v0.235.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **openbao:** read the git-gate rules from their declared leaf ([#1385](https://github.com/jpe-ansible/ansible-secrets-management/issues/1385)) ([45addc7](https://github.com/jpe-ansible/ansible-secrets-management/commit/45addc7ecabf3266680cc8d2b13c86734c969360))
+
+## [0.235.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.234.0...v0.235.0) (2026-12-25)
+
+
+### Features
+
+* **openbao:** add the git-gate login for the check of pushed commits ([#1382](https://github.com/jpe-ansible/ansible-secrets-management/issues/1382)) ([8f65a42](https://github.com/jpe-ansible/ansible-secrets-management/commit/8f65a42b35c0ac8c8c24446207c38d44a6a2ca70))
+
+## [0.234.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.233.0...v0.234.0) (2026-12-25)
+
+
+### Features
+
+* **openbao:** let the agent tests read the Slack tester's token ([00217e8](https://github.com/jpe-ansible/ansible-secrets-management/commit/00217e8e913cabb70385d4c9ce7f760226e78b77))
+* **openbao:** let the evaluation runner read the entry it needs ([#1378](https://github.com/jpe-ansible/ansible-secrets-management/issues/1378)) ([00217e8](https://github.com/jpe-ansible/ansible-secrets-management/commit/00217e8e913cabb70385d4c9ce7f760226e78b77))
+
+## [0.233.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.232.1...v0.233.0) (2026-12-25)
+
+
+### Features
+
+* **openbao:** one token per coding repository and a mount for the App that merges ([#1370](https://github.com/jpe-ansible/ansible-secrets-management/issues/1370)) ([65c5798](https://github.com/jpe-ansible/ansible-secrets-management/commit/65c5798dcae1f19011371df068f03de8bdc58e35))
+
 ## [0.232.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.232.0...v0.232.1) (2026-12-25)
 
 

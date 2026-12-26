@@ -86,7 +86,7 @@ def test_reconcile_kv_grants_match_named_consumers_and_keep_flow_lock_separate(
 
     retention = reconcile_stanzas["config/config"]
     assert _capabilities(retention) == ["read", "update"]
-    assert _allowed_parameters(retention) == {"max_versions": ["30"]}
+    assert _allowed_parameters(retention) == {"max_versions": [30]}
     assert {
         path for path in reconcile_stanzas
         if path.endswith("/config") and path.startswith(("secret/", "secrets-external/", "config/"))

@@ -10,6 +10,7 @@ from openbao_reconcile_bounds_helpers import (
     _task,
     _templar,
     _trust,
+    _typed,
     rendered_defaults,
 )
 import json
@@ -88,32 +89,28 @@ def test_managed_approle_writes_pin_declared_policy_binding_and_cidrs(rendered_d
         role = roles_by_name[name]
         parameters = values["openbao_approle_cli_parameters"][name]
         allowed = _allowed_parameters(body)
-        assert allowed["token_policies"] == [parameters["token_policies"]], name
-        assert allowed["bind_secret_id"] == [parameters["bind_secret_id"]], name
         pinned = {"token_policies", "bind_secret_id"}
         if parameters["secret_id_bound_cidrs"]:
             pinned.update({"secret_id_bound_cidrs", "token_bound_cidrs"})
-            assert allowed["secret_id_bound_cidrs"] == [parameters["secret_id_bound_cidrs"]], name
-            assert allowed["token_bound_cidrs"] == [parameters["token_bound_cidrs"]], name
         pinned.update(pinned_parameters)
         assert set(allowed) == pinned, name
         assert all(
-            isinstance(value, str) and "*" not in value
+            len(allowed[key]) == 1 and "*" not in str(allowed[key][0])
             for key in pinned
-            for value in allowed[key]
         ), name
         assert not re.search(
             r'"(?:token_ttl|token_max_ttl|token_explicit_max_ttl|token_type|'
             r'secret_id_ttl|secret_id_num_uses)"\s*=\s*\[\]',
             body,
         ), name
-        for key in pinned_parameters:
-            assert allowed[key] == [parameters[key]], (name, key)
+        for key in pinned:
+            expected = _typed(key, parameters[key])
+            assert json.dumps(allowed[key]) == json.dumps([expected]), (name, key)
 
         for task in (create_task, ttl_task):
             sent = _command_arguments(_render_task_command(task, values, role))
             for key in pinned:
-                assert sent[key].encode() == allowed[key][0].encode(), (name, task["name"], key)
+                assert _typed(key, sent[key]) == allowed[key][0], (name, task["name"], key)
             if not parameters["secret_id_bound_cidrs"]:
                 assert not {"secret_id_bound_cidrs", "token_bound_cidrs"} & sent.keys(), name
 
@@ -121,10 +118,10 @@ def test_managed_approle_writes_pin_declared_policy_binding_and_cidrs(rendered_d
         role = roles_by_name[name]
         parameters = values["openbao_approle_cli_parameters"][name]
         allowed = _allowed_parameters(body)
-        assert allowed == {"token_policies": [parameters["token_policies"]]}, name
-        assert "*" not in allowed["token_policies"][0], name
+        assert allowed == {"token_policies": [_typed("token_policies", parameters["token_policies"])]}, name
+        assert "*" not in str(allowed["token_policies"][0]), name
         sent = _command_arguments(_render_task_command(policy_task, values, role))
-        assert sent["token_policies"].encode() == allowed["token_policies"][0].encode(), name
+        assert _typed("token_policies", sent["token_policies"]) == allowed["token_policies"][0], name
         assert json.loads(
             re.search(r"required_parameters\s*=\s*(\[[^\n]*\])", body).group(1)
         ) == ["token_policies"], name

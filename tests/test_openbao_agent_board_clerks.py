@@ -38,7 +38,7 @@ def test_every_agent_clerk_gets_two_keys_beside_the_catalog():
 
 @pytest.mark.parametrize(("approle", "policies"), [
     ("ai-donna", "ai-donna,caller-gateway-key-donna"),
-    ("hermes", "hermes,caller-gateway-key-hermes"),
+    ("hermes", "caller-gateway-key-hermes,hermes"),
     ("media", "media"),
 ])
 def test_only_an_agent_with_a_board_login_reads_its_gateway_key(approle, policies):

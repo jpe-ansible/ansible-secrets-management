@@ -104,6 +104,19 @@
     - openbao_github_app_mount_configured | bool
     - gm.mount in openbao_github_app_key_rotate_mounts
 
+- name: "Require the private key for the first configuration of mount {{ gm.mount }}"
+  ansible.builtin.assert:
+    that:
+      - gm.private_key | length > 0
+    fail_msg: >-
+      {{ gm.mount }} has no App configuration yet, and the PR Reconcile policies
+      need it. Supply OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY for this run.
+  no_log: true
+  when:
+    - gm.mount == openbao_github_merge_mount
+    # A dry run before the mount exists reports the missing key too.
+    - openbao_github_app_mount_absent_check_mode | bool or not (openbao_github_app_mount_configured | bool)
+
 - name: "Write the App credentials (first configuration or declared key rotation) on mount {{ gm.mount }}"
   ansible.builtin.include_tasks: github_app_config_write.yml
   vars:
@@ -206,9 +219,6 @@
         contents: read
         metadata: read
         pull_requests: write
-      gate-checks:
-        checks: write
-        metadata: read
       gate-review:
         checks: write
         metadata: read

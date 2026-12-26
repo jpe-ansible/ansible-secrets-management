@@ -248,32 +248,50 @@ openbao_unscheduled_empty_policy_names: >-
             | default('', true) | length > 0
             and openbao_github_openhands_permission_sets
             | default([], true) | length == 0) else []) }}
-# OpenHands' runtime keeps one pilot set scoped to exactly one repository. With
-# no repository, or more than one, the set is omitted; an omitted repositories
-# key would mean the whole installation. The dedicated write tier below uses separate
-# org-name-scoped sets and an exact permission map.
-openbao_github_openhands_set_name: openhands-pilot
+# OpenHands' runtime keeps one pilot set per approved repository, so a token
+# minted for one repository cannot reach another. Every set names its owner
+# with `org_name` and exactly one repository, the same shape as a write-route
+# set; an omitted `repositories` key would mean the whole installation, so an
+# empty list or a missing App ID declares no set at all. The reviewed list is
+# the only input: adding a repository is a reviewed change to this file.
+openbao_github_openhands_set_prefix: openhands-pilot
 openbao_github_openhands_permissions:
   actions: read
   checks: read
   contents: write
   metadata: read
   pull_requests: write
-openbao_github_openhands_pilot_repos: >-
-  {{ (lookup('env', 'OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS') | default('', true)).split(',')
-     | map('trim') | reject('equalto', '') | list }}
+openbao_github_openhands_pilot_repos:
+  - jpe-ansible/ansible-collection-llm-serving
+  - jpe-ansible/ansible-collection-llm-router
+  - jpe-ansible/ansible-collection-observability
+  - jpe-ansible/ansible-collection-platform
 openbao_github_openhands_permission_sets: >-
-  {{ [({'name': openbao_github_openhands_set_name,
-        'tier': 'openhands',
-        'installation_id': openbao_github_openhands_installation_id,
-        'repositories': openbao_github_openhands_pilot_repos,
-        'permissions': openbao_github_openhands_permissions})]
-     if (openbao_github_openhands_installation_id | length > 0
-         and openbao_github_openhands_app_id | length > 0
-         and openbao_github_openhands_pilot_repos | length == 1) else [] }}
+  {%- set _sets = [] -%}
+  {%- if openbao_github_openhands_app_id | length > 0
+      and openbao_github_openhands_pilot_repos | length > 0 -%}
+  {%- for _repo in openbao_github_openhands_pilot_repos -%}
+  {%- set _ = _sets.append({'name': openbao_github_openhands_set_prefix ~ '-'
+      ~ (_repo | lower | replace('/', '-')),
+      'tier': 'openhands', 'org_name': _repo.split('/') | first,
+      'repositories': [_repo.split('/') | last],
+      'permissions': openbao_github_openhands_permissions}) -%}
+  {%- endfor -%}
+  {%- endif -%}
+  {{ _sets + openbao_github_openhands_shared_permission_sets }}
+# The set of a runtime that does not read the sets above: one repository of one
+# installation, both from the environment.
+openbao_github_openhands_shared_permission_sets: >-
+  {%- set _repositories = [lookup('env', 'OPENBAO_GITHUB_OPENHANDS_PILOT_REPOS')]
+         | select('match', '^[A-Za-z0-9_.-]+$') | list -%}
+  {{ [{'name': openbao_github_openhands_set_prefix, 'tier': 'openhands',
+       'installation_id': openbao_github_openhands_installation_id,
+       'repositories': _repositories,
+       'permissions': openbao_github_openhands_permissions}]
+     if openbao_github_openhands_app_id | length > 0 and openbao_github_openhands_installation_id | length > 0
+        and _repositories | length > 0 else [] }}
 openbao_github_openhands_write_set_prefix: openhands-write
 openbao_github_claude_write_set_prefix: claude-write
-openbao_github_gate_checks_set_prefix: gate-checks
 openbao_github_gate_review_set_prefix: gate-review
 openbao_github_openhands_workflows_set_prefix: openhands-workflows
 # These route permission profiles are the single literal source for the exact
@@ -291,9 +309,6 @@ openbao_github_write_permission_profiles:
     contents: read
     metadata: read
     pull_requests: write
-  gate-checks:
-    checks: write
-    metadata: read
   gate-review:
     checks: write
     metadata: read
@@ -307,8 +322,6 @@ openbao_github_openhands_write_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_openhands_write_set_prefix] }}
 openbao_github_claude_write_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_claude_write_set_prefix] }}
-openbao_github_gate_checks_permissions: >-
-  {{ openbao_github_write_permission_profiles[openbao_github_gate_checks_set_prefix] }}
 openbao_github_openhands_workflows_permissions: >-
   {{ openbao_github_write_permission_profiles[openbao_github_openhands_workflows_set_prefix] }}
 # A write route is one GitHub App's token boundary. Keep this list as the single
@@ -344,16 +357,6 @@ openbao_github_write_routes:
     permissions: "{{ openbao_github_claude_write_permissions }}"
     token_ttl: "{{ openbao_github_claude_write_token_ttl }}"
     token_max_ttl: "{{ openbao_github_claude_write_token_max_ttl }}"
-  # The AI Merge Gate's check-run token, minted from the everyday App.
-  - prefix: "{{ openbao_github_gate_checks_set_prefix }}"
-    mount: "{{ openbao_github_everyday_mount }}"
-    app_id: "{{ openbao_github_everyday_app_id }}"
-    orgs: "{{ openbao_github_gate_checks_orgs }}"
-    workflows: "{{ openbao_github_gate_checks_workflows }}"
-    workflow_ref_suffixes: "{{ openbao_github_gate_checks_workflow_ref_suffixes }}"
-    permissions: "{{ openbao_github_gate_checks_permissions }}"
-    token_ttl: "{{ openbao_github_gate_checks_token_ttl }}"
-    token_max_ttl: "{{ openbao_github_gate_checks_token_max_ttl }}"
   # A separate App publishes checks and reviews; incomplete inputs declare no grants.
   - prefix: "{{ openbao_github_gate_review_set_prefix }}"
     mount: "{{ openbao_github_gate_review_mount }}"
@@ -383,9 +386,6 @@ openbao_github_openhands_write_permission_sets: >-
 openbao_github_claude_write_permission_sets: >-
   {{ openbao_github_write_permission_sets
      | selectattr('tier', 'equalto', openbao_github_claude_write_set_prefix) | list }}
-openbao_github_gate_checks_permission_sets: >-
-  {{ openbao_github_write_permission_sets
-     | selectattr('tier', 'equalto', openbao_github_gate_checks_set_prefix) | list }}
 openbao_github_gate_review_permission_sets: >-
   {{ openbao_github_write_permission_sets
      | selectattr('tier', 'equalto', openbao_github_gate_review_set_prefix) | list }}
@@ -496,16 +496,14 @@ openbao_github_role_eval_status_permission_sets:
     repositories: [ansible-homelab-ai]
     permissions: "{{ openbao_github_role_eval_status_permissions }}"
 # The Hatchet work loop reads public pull requests and checks with a signed-in
-# request limit. Its set names one public repository, so the token shows no
-# private repository, not even its name.
+# request limit, through the OpenHands App. Its set names one public repository,
+# so the token shows no private repository, not even its name. Like the pilot
+# sets, it exists only with the App that its mount needs.
 openbao_github_work_loop_read_set_name: work-loop-read
-openbao_github_work_loop_read_permission_sets:
-  - name: "{{ openbao_github_work_loop_read_set_name }}"
-    tier: agents
-    installation_id: "{{ openbao_github_dryvist_installation_id }}"
-    repositories: [ansible-proxmox-apps]
-    permissions:
-      metadata: read
+openbao_github_work_loop_read_permission_sets: >-
+  {{ [{'name': openbao_github_work_loop_read_set_name, 'tier': 'agents', 'org_name': 'jpe-ansible',
+       'repositories': ['ansible-collection-platform'], 'permissions': {'metadata': 'read'}}]
+     if openbao_github_openhands_app_id | length > 0 else [] }}
 # PR-automation workflow files: contents, pull requests and workflows write,
 # nothing else, one set per Enterprise installation in
 # openbao_github_org_secrets_installations (named <org>-workflows-write). Tier
@@ -715,7 +713,6 @@ openbao_github_admin_permission_sets: >-
      + openbao_github_router_snapshot_permission_sets
      + openbao_github_git_mirror_permission_sets
      + openbao_github_role_eval_status_permission_sets
-     + openbao_github_work_loop_read_permission_sets
      + openbao_github_workflows_write_permission_sets
      + openbao_github_dispatch_permission_sets
      + openbao_github_runner_register_permission_sets }}
@@ -728,7 +725,7 @@ openbao_github_permission_sets: >-
         | map('combine', {'mount': openbao_github_everyday_mount}) | list)
      + (openbao_github_personal_permission_sets
         | map('combine', {'mount': openbao_github_personal_mount}) | list)
-     + (openbao_github_openhands_permission_sets
+     + ((openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets)
         | map('combine', {'mount': openbao_github_openhands_mount}) | list)
      + openbao_github_write_permission_sets_with_mounts
      + (openbao_github_pepper_permission_sets
