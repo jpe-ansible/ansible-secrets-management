@@ -298,6 +298,7 @@ openbao_loopback_client_approles: >-
         openbao_approle_secret_id_rotate_scheduled_approle_name] }}
 # Exact strings passed by `bao write ... key=value`; keep these shared by the
 # reconcile writer and its ACL so neither side can change independently.
+# OpenBao sorts policy names before it compares them with an ACL rule.
 openbao_approle_cli_parameters: >-
   {%- set _parameters = {} -%}
   {%- for _approle in openbao_approles -%}
@@ -332,7 +333,7 @@ openbao_approle_cli_parameters: >-
   {%- endif -%}
   {%- set _ = _parameters.update({_approle.name: {
       'token_policies': (((_approle.token_policies | default([_approle.policy]))
-          + _arrangement_policy) | unique | join(',')),
+          + _arrangement_policy) | unique | sort | join(',')),
       'bind_secret_id': ((_approle.bind_secret_id | default(openbao_approle_bind_secret_id)) | bool | string | lower),
       'token_ttl': (_approle.token_ttl | default(openbao_approle_token_ttl) | string),
       'token_max_ttl': (_approle.token_max_ttl | default(openbao_approle_token_max_ttl) | string),
