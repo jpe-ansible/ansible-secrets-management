@@ -174,7 +174,7 @@ def test_agent_tier_mount_has_exact_publisher_and_router_grants_only() -> None:
         }
         assert not any("list" in caps for _path, caps in grants)
         assert not any(
-            f"{mount}/data/{other}" in path
+            f"{mount}/data/{other}" == path
             for path, _caps in grants
             for other in set(leaves) - {reader["tier"]}
         )

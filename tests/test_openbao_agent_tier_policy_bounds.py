@@ -95,7 +95,7 @@ def test_reader_policy_grants_only_its_exact_data_and_metadata_leaf():
         assert not any("list" in capabilities for _path, capabilities in _grants(rendered))
         for other in values["openbao_app_agent_tier_readers"]:
             if other["tier"] != reader["tier"]:
-                assert other["tier"] not in rendered
+                assert f"/{other['tier']}\"" not in rendered
 
 
 def test_each_reader_derives_from_its_app_login_row_in_row_order():

@@ -124,7 +124,7 @@ def _render_open_llm_policy(installation_id):
 
 def test_public_router_key_entries_remain_literal_and_allowlisted():
     assert DEFAULTS_DATA["openbao_router_key_catalog"] == (
-        "{{ llm_router_key_catalog_facts.openbao_router_key_catalog }}"
+        "{{ llm_router_key_catalog_facts.openbao_router_key_catalog | combine(openbao_agent_board_clerk_keys) }}"
     )
     assert {"role": "dryvist.homelab.llm_router_key_catalog", "tags": ["always"]} in (
         OPENBAO_META_DATA["dependencies"]
