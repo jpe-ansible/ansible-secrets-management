@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.239.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.238.0...v0.239.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** add one reader grant for a new deployment ([#1413](https://github.com/jpe-ansible/ansible-secrets-management/issues/1413)) ([7d0fb28](https://github.com/jpe-ansible/ansible-secrets-management/commit/7d0fb28843f72b0030a25cfda5ac588e2ae4430e))
+* **openbao:** let the local-llm reader read the VPN exit login ([7d0fb28](https://github.com/jpe-ansible/ansible-secrets-management/commit/7d0fb28843f72b0030a25cfda5ac588e2ae4430e))
+
 ## [0.238.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.237.0...v0.238.0) (2026-12-26)
 
 
