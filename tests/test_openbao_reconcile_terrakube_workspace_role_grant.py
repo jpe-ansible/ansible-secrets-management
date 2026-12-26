@@ -12,6 +12,7 @@ from openbao_reconcile_bounds_helpers import (
     _capabilities,
     _render,
     _stanzas,
+    _typed,
     rendered_defaults,
 )
 from test_openbao_select import condition
@@ -70,7 +71,7 @@ def test_only_allowlisted_workspaces_have_an_exact_pinned_role_grant(rendered_de
         assert "*" not in allowed
         assert set(rendered_role) <= set(allowed)
         for key, value in rendered_role.items():
-            assert allowed[key] == [value], (name, key)
+            assert allowed[key] == [_typed(key, value)], (name, key)
         assert set(allowed) == {
             "role_type",
             "bound_audiences",
@@ -95,7 +96,7 @@ def test_only_allowlisted_workspaces_have_an_exact_pinned_role_grant(rendered_de
         assert allowed["user_claim"] == ["sub"]
         assert allowed["policies"] == [expected_policies]
         assert allowed["token_policies"] == [expected_policies]
-        assert allowed["token_ttl"] == [values["openbao_terrakube_jwt_token_ttl"]]
+        assert allowed["token_ttl"] == [_typed("token_ttl", values["openbao_terrakube_jwt_token_ttl"])]
         assert _denied_keys(body) == {"groups_claim", "claim_mappings"}
 
 

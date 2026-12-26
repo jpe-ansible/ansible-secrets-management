@@ -100,7 +100,7 @@ def test_reconcile_pins_the_two_human_gated_policy_bodies_and_attachments(render
         policy_caps = re.search(r"capabilities\s*=\s*(\[[^\]]*\])", policies_body)
         assert policy_caps and json.loads(policy_caps.group(1)) == ["update"]
         assert _allowed_parameters(policies_body) == {
-            "token_policies": [",".join(expected_policies)]
+            "token_policies": [expected_policies]
         }
         required = re.search(
             r"(?m)^\s*required_parameters\s*=\s*(\[[^\n]*\])\s*$",
