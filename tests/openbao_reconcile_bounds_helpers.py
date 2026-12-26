@@ -35,6 +35,18 @@ TTL_TASKS = ROOT / "roles/openbao/tasks/init/10c-approle-ttl-bounds.yml"
 
 ELEVATION_TASKS = ROOT / "roles/openbao/tasks/init/09e-authelia-elevation.yml"
 
+def _typed(key, value):
+    """The form in which OpenBao compares a request field: a list, seconds, a number or a boolean."""
+    if key in ("token_policies", "policies", "secret_id_bound_cidrs", "token_bound_cidrs"):
+        return [item.strip() for item in value.split(",")] if isinstance(value, str) else value
+    if key.endswith("_ttl"):
+        number, unit = re.fullmatch(r"(\d+)([smhd]?)", str(value)).groups()
+        return int(number) * {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}[unit]
+    if key == "secret_id_num_uses":
+        return int(value)
+    return {"true": True, "false": False}[value] if key == "bind_secret_id" else value
+
+
 def _trust(value):
     if isinstance(value, str):
         return trust_as_template(value)

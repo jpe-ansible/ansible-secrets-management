@@ -696,7 +696,8 @@ def test_window_oidc_role_grant_limits_attachable_policies(rendered_defaults):
     allowed = _allowed_parameters(body)
     templar = _templar(_trust(values))
     expected = templar.template(_trust(values["openbao_ai_admin_window_oidc_role_policies"]))
-    assert allowed == {"*": [], "token_policies": expected, "policies": expected}
+    single = [[name] for name in expected]
+    assert allowed == {"*": [], "token_policies": single, "policies": single}
     assert re.search(r'denied_parameters\s*=\s*\{\s*"groups_claim"\s*=\s*\[\]\s*'
                      r'"claim_mappings"\s*=\s*\[\]\s*\}', body)
     protected = (templar.template(_trust(values["openbao_ai_admin_window_protected_policy_names"]))
@@ -733,11 +734,12 @@ def test_native_window_writes_oidc_roles_only_with_declared_policies(window_serv
     assert _call(base, parent, "POST", f"auth/{mount}/role/{values['openbao_ci_evals_policy_name']}",
                  role(values["openbao_ci_evals_policy_name"]))[0] == 204
     admin = values["openbao_ai_admin_policy_name"]
-    # A list is compared as a whole value, so no list matches the string limits.
+    # A list is compared as a whole value, so only the one declared policy alone matches.
+    assert _call(base, parent, "POST", path, role([set_policy]))[0] == 204
     for extra in ({"groups_claim": "groups"}, {"groups_claim": ""},
                   {"claim_mappings": {"repository": "group"}}):
         assert _call(base, parent, "POST", path, {**role(set_policy), **extra})[0] == 403, extra
-    for body in (role(admin), role([admin]), role([set_policy]), role([set_policy, admin]),
+    for body in (role(admin), role([admin]), role([set_policy, admin]),
                  role(admin, field="policies"), role(f"{set_policy},{admin}"),
                  role(f"{set_policy}, {admin}"), role(undeclared), role(f"{undeclared},{admin}")):
         assert _call(base, parent, "POST", path, body)[0] == 403, body
