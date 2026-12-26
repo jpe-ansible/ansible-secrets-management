@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.235.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.2...v0.235.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** sort the policy names of each AppRole ([#1391](https://github.com/jpe-ansible/ansible-secrets-management/issues/1391)) ([a92c9ca](https://github.com/jpe-ansible/ansible-secrets-management/commit/a92c9ca0b3a86bf33b23a9e26fda97b0e0a2be4f))
+
 ## [0.235.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.235.1...v0.235.2) (2026-12-26)
 
 
