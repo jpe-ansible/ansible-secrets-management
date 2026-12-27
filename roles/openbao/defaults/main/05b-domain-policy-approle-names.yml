@@ -190,6 +190,7 @@ openbao_reconcile_terrakube_role_names:
   - tf-agents
   - tf-cloudflare
   - tf-homelab-apps-biz-docker
+  - tf-homelab-apps-biz-nexus
   - tf-smarthome
 openbao_github_agent_flow_base_roles:
   - name: github-agent-ci-fix
