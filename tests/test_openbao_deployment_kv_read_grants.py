@@ -58,6 +58,7 @@ OBJECT_STORAGE_GRANTS = {
         "terrakube-tf-proxmox-ai",
         "terrakube-tf-proxmox-infrastructure",
         "terrakube-tf-homelab-apps-biz-docker",
+        "terrakube-tf-homelab-apps-biz-nexus",
         "terrakube-tf-smarthome",
         "terrakube-iac-platform-semaphore",
     )
