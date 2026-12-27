@@ -100,6 +100,11 @@ path "auth/approle/role/{{ approle_name }}/*" {
 }
 {% endfor %}
 
+# ai-admin may write every policy. This deny on the same path takes that away
+# from the window, which writes only the policies that ai-admin-window-rbac names.
+path "sys/policies/acl/*" {
+  capabilities = ["deny"]
+}
 {% for policy_name in guarded_policies %}
 {% for suffix in ['', '/*'] %}
 path "sys/policies/acl/{{ policy_name }}{{ suffix }}" {

@@ -12,8 +12,9 @@ path "sys/policies/acl" {
   capabilities = ["list"]
 }
 # Policy text for the before/after diff of a selected run. The operator's
-# unlock policies and the guard stay unreadable.
-path "sys/policies/acl/*" {
+# unlock policies and the guard stay unreadable. `+` outranks the guard's deny
+# on `*`, so a policy without its own path below can be read and not written.
+path "sys/policies/acl/+" {
   capabilities = ["read"]
 }
 path "sys/policies/acl/{{ openbao_human_unlock_policy_name }}*" {
