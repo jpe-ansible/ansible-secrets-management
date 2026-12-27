@@ -364,7 +364,7 @@ def test_apps_policy_renders_only_its_exact_config_leaves():
 @pytest.mark.parametrize("app,fields", [
     ("langflow", ["langflow_llm_router_key"]),
     ("grafana-llm", ["grafana_llm_router_key"]),
-    ("crawl4ai", ["crawl4ai_api_token"]),
+    ("crawl4ai", ["crawl4ai_api_token", "vpn_exit_proxy_password"]),
     ("searxng", ["searxng_secret_key"]),
     ("next-ai-drawio", ["next_ai_drawio_llm_router_key"]),
     ("agent-quota", ["agent_quota_reader_token", "agent_quota_write_token"]),
