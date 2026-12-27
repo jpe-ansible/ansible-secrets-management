@@ -246,6 +246,8 @@ openbao_base_policies_static:
     template: uicheck-policy.hcl.j2
   - name: "{{ openbao_github_exporter_policy_name }}"
     template: github-exporter-policy.hcl.j2
+  - name: cribl-github-events
+    template: cribl-github-events-policy.hcl.j2
   - name: "{{ openbao_github_docs_publisher_policy_name }}"
     template: github-docs-publisher-policy.hcl.j2
   - name: "{{ openbao_github_ci_resolver_policy_name }}"

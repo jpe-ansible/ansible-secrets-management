@@ -198,6 +198,9 @@ openbao_base_approles_core:
   - name: "{{ openbao_github_exporter_approle_name }}"
     policy: "{{ openbao_github_exporter_policy_name }}"
     token_ttl: 15m
+  - name: cribl-github-events
+    policy: cribl-github-events
+    token_ttl: 15m
   # Hatchet eval status reporting mints its one repository-scoped set per run.
   - name: "{{ openbao_hatchet_eval_status_approle_name }}"
     policy: "{{ openbao_hatchet_eval_status_policy_name }}"
