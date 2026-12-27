@@ -351,6 +351,7 @@ openbao_host_secret_zero_approle_names:
   - "{{ openbao_approle_audit_approle_name }}"
   - "{{ openbao_approle_issuer_approle_name }}"
   - "{{ openbao_github_exporter_approle_name }}"
+  - cribl-github-events
   - "{{ openbao_hatchet_eval_status_approle_name }}"
   - iac-platform-deploy
 # Every scheduled-rotation AppRole, by name; approle-secret-id-rotate-policy.hcl.j2
