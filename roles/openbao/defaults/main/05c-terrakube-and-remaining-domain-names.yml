@@ -314,6 +314,8 @@ openbao_apps_read_published_apps:
   - hatchet/worker-token
   # The Hatchet eval worker's Langfuse and router keys (converge-published).
   - hatchet/eval
+  # Admin login of Cribl Edge on the agent guests, which cannot read it themselves.
+  - agent-guest-edge
 openbao_apps_read_apps: >-
   {{ ((openbao_generated_app_secrets.keys()
        | reject('in', openbao_generated_app_secret_paths | default({})) | list)
