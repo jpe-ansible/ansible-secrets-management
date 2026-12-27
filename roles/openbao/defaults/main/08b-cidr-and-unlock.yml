@@ -159,6 +159,7 @@ openbao_approle_cidr_class_overrides:
   # CI-metrics exporter runs on a regular infra guest (the prometheus host),
   # not the isolated CI segment or a human workstation.
   github-exporter: machine
+  cribl-github-events: machine
   # The Hatchet eval status reporter uses the existing machine address class.
   hatchet-eval-status: machine
   # Operator-run, not machine-resident: the platform deploy is driven from the
