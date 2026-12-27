@@ -6,6 +6,7 @@ import re
 
 import jinja2
 import yaml
+from ansible_collections.dryvist.homelab.plugins.filter.secret_path import secret_path
 from test_openbao_global_read_all_policy import _environment as policy_environment
 from _agent_app_logins import agent_tier_values
 
@@ -128,6 +129,7 @@ def test_agent_tier_mount_has_exact_publisher_and_router_grants_only() -> None:
     assert leaves and mount != "secret"
     environment = jinja2.Environment(loader=policy_environment().loader)
     environment.filters["comment"] = lambda value: ""
+    environment.filters["dryvist.homelab.secret_path"] = secret_path
     context = {
         "ansible_managed": "",
         "openbao_kv_mount": "secret",
@@ -174,7 +176,7 @@ def test_agent_tier_mount_has_exact_publisher_and_router_grants_only() -> None:
         }
         assert not any("list" in caps for _path, caps in grants)
         assert not any(
-            f"{mount}/data/{other}" in path
+            f"{mount}/data/{other}" == path
             for path, _caps in grants
             for other in set(leaves) - {reader["tier"]}
         )

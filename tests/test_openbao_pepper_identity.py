@@ -55,6 +55,7 @@ def test_pepper_policy_mints_its_set_and_reads_only_its_secret_paths(pepper_defa
         "secrets-external/data/slack/pepper/rw",
         "secrets-external/metadata/slack/pepper/rw",
         "secret/data/apps/pepper",
+        "secret/data/apps/pepper-gw",
         "oauthapp/creds/slack-pepper-bot",
         "oauthapp/creds/slack-pepper-app",
     ]
@@ -80,6 +81,7 @@ def test_ai_donna_policy_keeps_its_grants_and_reads_its_slack_leaf(pepper_defaul
         "secret/metadata/ai/donna",
         "secrets-external/data/slack/donna/rw",
         "secrets-external/metadata/slack/donna/rw",
+        "secret/data/apps/donna-gw",
         "oauthapp/creds/slack-donna-bot",
         "oauthapp/creds/slack-donna-app",
     ]
@@ -454,6 +456,7 @@ def test_jarvis_policy_reads_only_its_bucket_and_slack_credentials(pepper_defaul
 
     assert list(stanzas) == [
         "secret/data/apps/jarvis",
+        "secret/data/apps/jarvis-gw",
         "ext-slack/data/jarvis/main/rw",
         "ext-slack/metadata/jarvis/main/rw",
         "int/data/nautobot/main/ro",

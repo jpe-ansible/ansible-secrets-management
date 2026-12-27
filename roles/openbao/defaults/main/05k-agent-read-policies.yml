@@ -10,6 +10,8 @@ openbao_agent_read_policies:
         capabilities: [read]
       - path: "{{ openbao_kv_mount }}/data/apps/pepper"
         capabilities: [read]
+      - path: "{{ openbao_kv_mount }}/data/apps/pepper-gw"
+        capabilities: [read]
     extra_stanzas:
       - path: "{{ openbao_github_pepper_mount }}/token/{{ openbao_github_pepper_read_set_name }}"
         capabilities: [create, update]
@@ -29,11 +31,15 @@ openbao_agent_read_policies:
         capabilities: [read]
       - path: "secrets-external/metadata/slack/donna/rw"
         capabilities: [read]
+      - path: "{{ openbao_kv_mount }}/data/apps/donna-gw"
+        capabilities: [read]
   jarvis:
     agent_name: jarvis
     read_paths:
       # Homebox has no read-only role; only Homebox read tools are exposed to Jarvis.
       - path: "{{ openbao_kv_mount }}/data/apps/jarvis"
+        capabilities: [read]
+      - path: "{{ openbao_kv_mount }}/data/apps/jarvis-gw"
         capabilities: [read]
       - path: "ext-slack/data/jarvis/main/rw"
         capabilities: [read]

@@ -8,6 +8,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: read
     caller: false
+    consumer_class: ''
     tier: vikunja-read
     credential: password
     login_path: vikunja-read-login
@@ -16,6 +17,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: write
     caller: false
+    consumer_class: ''
     tier: vikunja-write
     credential: password
     login_path: vikunja-write-login
@@ -24,6 +26,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: clerk
     caller: false
+    consumer_class: ''
     tier: vikunja-clerk
     credential: password
     login_path: vikunja-clerk-login
@@ -32,6 +35,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: workstation
     caller: false
+    consumer_class: ''
     tier: vikunja-workstation
     credential: password
     login_path: vikunja-workstation-login
@@ -40,6 +44,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: hermes
     caller: false
+    consumer_class: hermes
     tier: vikunja-hermes
     credential: password
     login_path: vikunja-hermes-login
@@ -48,6 +53,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: pepper
     caller: false
+    consumer_class: interactive
     tier: vikunja-pepper
     credential: password
     login_path: vikunja-pepper-login
@@ -56,6 +62,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: untrusted
     caller: false
+    consumer_class: ''
     tier: vikunja-untrusted
     credential: password
     login_path: vikunja-untrusted-login
@@ -64,6 +71,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: machines
     caller: false
+    consumer_class: ''
     tier: vikunja-machines
     credential: password
     login_path: vikunja-machines-login
@@ -72,6 +80,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: jobs
     caller: false
+    consumer_class: ''
     tier: vikunja-jobs
     credential: password
     login_path: vikunja-jobs-login
@@ -80,6 +89,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: inbox
     caller: false
+    consumer_class: ''
     tier: vikunja-inbox
     credential: password
     login_path: vikunja-inbox-login
@@ -88,6 +98,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: acceptance
     caller: false
+    consumer_class: ''
     tier: vikunja-acceptance
     credential: password
     login_path: vikunja-acceptance-login
@@ -96,6 +107,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: triage
     caller: false
+    consumer_class: ''
     tier: vikunja-triage
     credential: password
     login_path: vikunja-triage-login
@@ -104,6 +116,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: nightly
     caller: false
+    consumer_class: ''
     tier: vikunja-nightly
     credential: password
     login_path: vikunja-nightly-login
@@ -112,6 +125,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: windows
     caller: false
+    consumer_class: ''
     tier: vikunja-windows
     credential: password
     login_path: vikunja-windows-login
@@ -120,6 +134,7 @@ agent_callers_app_logins:
   - app: vikunja
     agent: openhands
     caller: false
+    consumer_class: untrusted
     tier: vikunja-openhands
     credential: password
     login_path: vikunja-openhands-login
@@ -128,14 +143,43 @@ agent_callers_app_logins:
   - app: vikunja
     agent: duet
     caller: true
+    consumer_class: interactive
     tier: vikunja-duet
     credential: password
     login_path: vikunja-duet-login
     secret_field: vikunja_agent_duet_password
     token_field: VIKUNJA_AGENT_DUET_TOKEN
+  - app: vikunja
+    agent: hermes-private
+    caller: true
+    consumer_class: hermes
+    tier: vikunja-hermes-private
+    credential: password
+    login_path: vikunja-hermes-private-login
+    secret_field: vikunja_agent_hermes_private_password
+    token_field: VIKUNJA_AGENT_HERMES_PRIVATE_TOKEN
+  - app: vikunja
+    agent: donna
+    caller: true
+    consumer_class: hermes
+    tier: vikunja-donna
+    credential: password
+    login_path: vikunja-donna-login
+    secret_field: vikunja_agent_donna_password
+    token_field: VIKUNJA_AGENT_DONNA_TOKEN
+  - app: vikunja
+    agent: jarvis
+    caller: true
+    consumer_class: hermes
+    tier: vikunja-jarvis
+    credential: password
+    login_path: vikunja-jarvis-login
+    secret_field: vikunja_agent_jarvis_password
+    token_field: VIKUNJA_AGENT_JARVIS_TOKEN
   - app: zammad
     agent: write
     caller: false
+    consumer_class: ''
     tier: zammad-write
     credential: generated
     login_path: ''
@@ -144,6 +188,7 @@ agent_callers_app_logins:
   - app: zammad
     agent: clerk
     caller: false
+    consumer_class: ''
     tier: zammad-clerk
     credential: minted
     login_path: ''
@@ -152,6 +197,7 @@ agent_callers_app_logins:
   - app: zammad
     agent: duet
     caller: true
+    consumer_class: interactive
     tier: zammad-duet
     credential: generated
     login_path: ''
@@ -160,6 +206,7 @@ agent_callers_app_logins:
   - app: youtrack
     agent: write
     caller: false
+    consumer_class: ''
     tier: youtrack-write
     credential: minted
     login_path: ''
@@ -168,6 +215,7 @@ agent_callers_app_logins:
   - app: semaphore
     agent: write
     caller: false
+    consumer_class: ''
     tier: semaphore-write
     credential: minted
     login_path: ''

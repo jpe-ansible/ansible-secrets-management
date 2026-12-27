@@ -116,6 +116,7 @@ class HatchetKillTestReaderContract(unittest.TestCase):
                 "openbao_approle_secret_id_ttl": "24h",
                 "openbao_approle_secret_id_num_uses_overrides": {},
                 "openbao_approle_secret_id_num_uses": 30,
+                "openbao_agent_board_clerk_approle_policies": {},
             },
         )["hatchet-killtest"]
         self.assertEqual(rendered_parameters["token_policies"].split(","), ["hatchet-killtest"])

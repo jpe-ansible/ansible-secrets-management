@@ -14,6 +14,9 @@ path "secrets-external/metadata/slack/pepper/rw" {
 path "secret/data/apps/pepper" {
   capabilities = ["read"]
 }
+path "secret/data/apps/pepper-gw" {
+  capabilities = ["read"]
+}
 
 # pepper Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
 path "oauthapp/creds/slack-pepper-bot" {

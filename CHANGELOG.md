@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.240.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.240.0...v0.240.1) (2026-12-27)
+
+
+### Performance
+
+* **openbao:** remove duplicate Molecule dependency step ([#1398](https://github.com/jpe-ansible/ansible-secrets-management/issues/1398)) ([75c0bc5](https://github.com/jpe-ansible/ansible-secrets-management/commit/75c0bc5cc03cbda1e7855d39ec68101a4da0bc45))
+
+## [0.240.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.239.0...v0.240.0) (2026-12-27)
+
+
+### Features
+
+* **openbao:** seed an application proxy password ([#1416](https://github.com/jpe-ansible/ansible-secrets-management/issues/1416)) ([9ebbd4e](https://github.com/jpe-ansible/ansible-secrets-management/commit/9ebbd4e4f8a2603a91e9ff613581678237b29760))
+
+## [0.239.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.238.0...v0.239.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** add one reader grant for a new deployment ([#1413](https://github.com/jpe-ansible/ansible-secrets-management/issues/1413)) ([7d0fb28](https://github.com/jpe-ansible/ansible-secrets-management/commit/7d0fb28843f72b0030a25cfda5ac588e2ae4430e))
+* **openbao:** let the local-llm reader read the VPN exit login ([7d0fb28](https://github.com/jpe-ansible/ansible-secrets-management/commit/7d0fb28843f72b0030a25cfda5ac588e2ae4430e))
+
+## [0.238.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.237.0...v0.238.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** generate a router key for four more applications ([#1409](https://github.com/jpe-ansible/ansible-secrets-management/issues/1409)) ([7f90439](https://github.com/jpe-ansible/ansible-secrets-management/commit/7f90439e1a6a0f0a0bb96a8ff523e78aef6d052b))
+
+## [0.237.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.2...v0.237.0) (2026-12-26)
+
+
+### Features
+
+* **openbao:** generate the keys of each Hermes agent's Vikunja clerk ([#1406](https://github.com/jpe-ansible/ansible-secrets-management/issues/1406)) ([fd065eb](https://github.com/jpe-ansible/ansible-secrets-management/commit/fd065eb8324d3a593580982782dacc25150e8c65))
+
+## [0.236.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.1...v0.236.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **openbao:** let each Hermes agent read its own gateway key ([#1403](https://github.com/jpe-ansible/ansible-secrets-management/issues/1403)) ([946fafc](https://github.com/jpe-ansible/ansible-secrets-management/commit/946fafc6ec88784dd21f165c87567704fd4ab0ff))
+
 ## [0.236.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.236.0...v0.236.1) (2026-12-26)
 
 
