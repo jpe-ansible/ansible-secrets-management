@@ -28,3 +28,4 @@ path "{{ openbao_kv_mount }}/metadata/apps/*" {
   capabilities       = ["read", "patch"]
   allowed_parameters = { "custom_metadata" = [] }
 }
+{% include "zammad-task-signing-deny.j2" %}

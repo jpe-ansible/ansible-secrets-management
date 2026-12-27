@@ -2,7 +2,7 @@
 # The `hermes` policy grants exactly the paths ansible-proxmox-ai's `hermes`
 # domain reads (ai/hermes, ai/mcp/splunk, ai/mcp/zammad, the one Home Assistant
 # config record, and the exact Dify leaf ai/hermes/dify, data read only) plus
-# the four operating-profile router keys, data + metadata where listed, and
+# the profile router keys, config leaves and webhook, data + metadata where listed, and
 # nothing else. The hermes AppRole is in the
 # scheduled rotation set with a TTL that outlasts a missed run.
 - name: Verify the hermes policy path set and its rotation
@@ -44,14 +44,17 @@
           {{ _policy_text | regex_findall('(?m)^path "([^"]+)"') | sort }}
         _data_leaves: >-
           {{ ['ai/hermes', 'ai/mcp/splunk', 'ai/mcp/zammad',
-              'ai/public/homeassistant', 'ai/hermes/dify', 'apps/hermes-gw']
+              'ai/public/homeassistant', 'ai/hermes/dify', 'apps/hermes-gw',
+              'apps/' ~ openbao_zammad_task_webhook_app]
              + openbao_hermes_router_key_apps | map('regex_replace', '^', 'apps/') | list }}
         _metadata_leaves: >-
-          {{ ['ai/hermes', 'ai/mcp/splunk', 'ai/mcp/zammad']
+          {{ ['ai/hermes', 'ai/mcp/splunk', 'ai/mcp/zammad', 'apps/' ~ openbao_zammad_task_webhook_app]
              + openbao_hermes_router_key_apps | map('regex_replace', '^', 'apps/') | list }}
         _expected: >-
           {{ (_data_leaves | map('regex_replace', '^', openbao_kv_mount ~ '/data/') | list
               + _metadata_leaves | map('regex_replace', '^', openbao_kv_mount ~ '/metadata/') | list
+              + openbao_hermes_config_leaves | map('regex_replace', '^', openbao_config_mount ~ '/data/') | list
+              + openbao_hermes_config_leaves | map('regex_replace', '^', openbao_config_mount ~ '/metadata/') | list
               + openbao_hermes_ext_slack_leaves | map('regex_replace', '^', 'ext-slack/data/') | list
               + openbao_hermes_ext_slack_leaves | map('regex_replace', '^', 'ext-slack/metadata/') | list
               + openbao_hermes_int_leaves | map('regex_replace', '^', 'int/data/') | list

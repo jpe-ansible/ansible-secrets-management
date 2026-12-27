@@ -31,6 +31,7 @@ openbao_actuating_credential_leaves:
   - "{{ openbao_rustfs_admin_kv_path }}"
   - "{{ openbao_fan_control_write_kv_path }}"
   - "{{ openbao_authelia_service_secrets_kv_path }}"
+  - "apps/{{ openbao_zammad_task_webhook_app }}"
 # Only the kill-test leaf has a parent dedicated to actuating credentials.
 openbao_actuating_credential_dedicated_parents:
   - "{{ openbao_hatchet_killtest_kv_path | dirname }}"
@@ -39,6 +40,7 @@ openbao_apps_read_excluded_generated_apps:
   - "{{ openbao_cribl_edge_mac_b_app }}"
   # Read only by the ci-resolver AppRole (github-ci-resolver-policy.hcl.j2).
   - ci-resolver
+  - "{{ openbao_zammad_task_webhook_app }}"
 openbao_cribl_edge_mac_approle_names:
   - "{{ openbao_cribl_edge_mac_a_approle_name }}"
   - "{{ openbao_cribl_edge_mac_b_approle_name }}"

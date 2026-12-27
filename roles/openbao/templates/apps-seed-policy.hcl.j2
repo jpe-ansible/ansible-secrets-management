@@ -21,3 +21,4 @@ path "{{ openbao_kv_mount }}/data/apps/*" {
 path "{{ openbao_kv_mount }}/metadata/apps/*" {
   capabilities = ["read", "list"]
 }
+{% include "zammad-task-signing-deny.j2" %}

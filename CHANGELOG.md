@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.241.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.240.1...v0.241.0) (2026-12-27)
+
+
+### Features
+
+* **openbao:** add the signing secret of the Zammad task webhook route ([#1375](https://github.com/jpe-ansible/ansible-secrets-management/issues/1375)) ([82e04ef](https://github.com/jpe-ansible/ansible-secrets-management/commit/82e04ef53a80617ae9d72c0cca2cfb09c812d85e))
+
 ## [0.240.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.240.0...v0.240.1) (2026-12-27)
 
 
