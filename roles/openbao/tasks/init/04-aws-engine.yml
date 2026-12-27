@@ -327,7 +327,7 @@
     - openbao_aws_hermes_webhook_consumer_role_arn | length > 0
     - (openbao_aws_hermes_webhook_consumer_role_check.rc | default(1)) != 0
 
-- name: Check whether the cold archive AWS roles already exist
+- name: Check whether the same-account AWS roles already exist
   ansible.builtin.command:
     cmd: "bao read -format=json {{ openbao_aws_mount }}/roles/{{ item.name }}"
   environment:
@@ -337,10 +337,10 @@
   become: "{{ openbao_cli_become }}"
   vars:
     ansible_become: "{{ openbao_cli_become }}"
-  loop: "{{ openbao_aws_cold_archive_roles }}"
+  loop: "{{ openbao_aws_same_account_roles }}"
   loop_control:
     label: "{{ item.name }}"
-  register: openbao_aws_cold_archive_role_checks
+  register: openbao_aws_same_account_role_checks
   no_log: true
   changed_when: false
   check_mode: false
@@ -350,7 +350,7 @@
     - openbao_aws_engine_enabled | bool
     - openbao_aws_iac_admin_role_arn | length > 0
 
-- name: Create the cold archive AWS roles (assumed_role, add-if-missing)
+- name: Create the same-account AWS roles (assumed_role, add-if-missing)
   ansible.builtin.command:
     cmd: >-
       bao write {{ openbao_aws_mount }}/roles/{{ item.item.name }}
@@ -365,7 +365,7 @@
   become: "{{ openbao_cli_become }}"
   vars:
     ansible_become: "{{ openbao_cli_become }}"
-  loop: "{{ openbao_aws_cold_archive_role_checks.results | default([]) }}"
+  loop: "{{ openbao_aws_same_account_role_checks.results | default([]) }}"
   loop_control:
     label: "{{ item.item.name }}"
   no_log: true
