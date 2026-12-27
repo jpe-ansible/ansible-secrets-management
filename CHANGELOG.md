@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.245.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.244.0...v0.245.0) (2026-12-27)
+
+
+### Features
+
+* **openbao:** declare the logins of the GitHub event path ([#1443](https://github.com/jpe-ansible/ansible-secrets-management/issues/1443)) ([9aff97f](https://github.com/jpe-ansible/ansible-secrets-management/commit/9aff97fee3f3f8be135c5080324e7617ea3e2f6f))
+
 ## [0.244.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.243.1...v0.244.0) (2026-12-27)
 
 
