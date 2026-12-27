@@ -257,26 +257,6 @@
     - openbao_bootstrap_token is defined
     - openbao_select | default({}) | length == 0
 
-# A run without its deployment data renders a shorter list of rotated logins.
-- name: Refuse a scheduled rotator policy that loses a login
-  ansible.builtin.assert:
-    that:
-      - _lost | length == 0
-    fail_msg: >-
-      The rendered {{ _name }} policy loses {{ _lost | join(', ') }}. Supply the
-      missing deployment data, or declare the login in openbao_retired_approles.
-    quiet: true
-  vars:
-    _name: "{{ openbao_approle_secret_id_rotate_scheduled_policy_name }}"
-    _login: 'auth/approle/role/([^/"]+)/role-id'
-    _lost: >-
-      {{ (openbao_existing_policy_map | default({})).get(_name, '') | regex_findall(_login)
-         | difference(openbao_rendered_policy_map[_name] | regex_findall(_login))
-         | difference(openbao_retired_approles) }}
-  when:
-    - openbao_bootstrap_token is defined
-    - openbao_approle_secret_id_rotate_scheduled_policy_name in openbao_rendered_policy_map
-
 - name: Write the RBAC policies that are missing or changed
   ansible.builtin.command:
     cmd: "bao policy write {{ item.name }} -"

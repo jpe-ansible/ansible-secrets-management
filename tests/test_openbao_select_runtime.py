@@ -52,7 +52,6 @@ def _run_policy_render(tmp_path, selection, candidates, expected_names):
         "openbao_bootstrap_token": "s.test",
         "openbao_policies": candidates,
         "openbao_reachable_policies": candidates,
-        "openbao_approle_secret_id_rotate_scheduled_policy_name": "rotator",
         "expected_names": expected_names,
     }
     return subprocess.run(

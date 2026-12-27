@@ -51,12 +51,10 @@ With a nonempty selection:
 
 - Omitted kinds are skipped, and so are retired-object deletes and credential
   issuance.
-- Only selected policy templates render, plus the scheduled rotator's policy
-  where this identity may write it. The run stops before any policy write when
-  that policy would lose a login that is not in `openbao_retired_approles`.
-  Collision, undeclared-role and CIDR checks still use the full declared set.
+- Only selected policy templates render. Collision, undeclared-role and CIDR
+  checks still use the full declared set.
 - AppRole selection changes only configuration, policy attachments and bounds.
-- In check mode, a `policies` or `reconcile_policy` selection shows its diff, and a
+- In check mode, a `reconcile_policy` selection shows its diff, and a
   `github_permission_sets` selection lists only selected sets that are missing
   or differ from live.
 - Reconcile mode requires a manageable declaration and a live capability grant

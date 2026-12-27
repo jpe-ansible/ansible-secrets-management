@@ -145,16 +145,9 @@
     openbao_select_candidates: >-
       {{ openbao_reachable_policies | default(openbao_manageable_policies | default(openbao_policies)) }}
 
-# The scheduled rotator's policy names every rotated login, so each policy run
-# this identity may write it in renders it too.
 - name: Keep the selected RBAC policy objects
   ansible.builtin.set_fact:
-    openbao_rbac_policy_targets: >-
-      {{ (openbao_object_targets + _rotator) | unique(attribute='name') if openbao_object_targets else [] }}
-  vars:
-    _rotator: >-
-      {{ openbao_reachable_policies | default(openbao_manageable_policies | default(openbao_policies))
-         | selectattr('name', 'equalto', openbao_approle_secret_id_rotate_scheduled_policy_name) | list }}
+    openbao_rbac_policy_targets: "{{ openbao_object_targets }}"
 
 # Rendered on the CONTROLLER, not the target. The previous shape wrote each
 # policy to the guest with `template`, read it back with `slurp`, and deleted it
