@@ -1,17 +1,16 @@
 """The shared read-policy template renders the checked-in policy goldens."""
 
 import pytest
-import yaml
 from ansible.errors import AnsibleError
 
 from openbao_reconcile_bounds_helpers import (
-    DEFAULTS,
+    load_defaults,
     ROOT,
     TEMPLATES,
     _render,
     _stanzas,
 )
-from _agent_app_logins import agent_tier_values
+from _agent_app_logins import with_agent_tier_values
 from test_openbao_hermes_agent_roster import PEPPER_MOUNT_INPUTS
 
 GOLDEN = ROOT / "tests" / "fixtures" / "agent-read-policies"
@@ -25,10 +24,7 @@ def agent_policy_defaults(monkeypatch):
     monkeypatch.setenv("OPENBAO_TERRAKUBE_NETWORK_WORKSPACE", "fixture-network")
     monkeypatch.setenv("OPENBAO_TERRAKUBE_AWS_WORKSPACE", "fixture-aws")
 
-    values = {}
-    for path in sorted(DEFAULTS.glob("*.yml")):
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    values.update(agent_tier_values())
+    values = with_agent_tier_values(load_defaults())
     values.update(
         ansible_managed="test fixture",
         openbao_platform_env={

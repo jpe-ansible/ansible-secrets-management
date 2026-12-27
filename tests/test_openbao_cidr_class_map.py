@@ -10,52 +10,23 @@ These render the REAL expressions out of the defaults file, never a
 reimplementation of them.
 """
 
-from pathlib import Path
 import unittest
 
-import yaml
 from ansible.parsing.dataloader import DataLoader
-from ansible.template import Templar, trust_as_template
-from _agent_app_logins import agent_tier_values
-
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULTS_DIR = ROOT / "roles" / "openbao" / "defaults" / "main"
-
-
-def _defaults():
-    # openbao_approle_cidr_class_map (08b) references
-    # openbao_github_write_scope_cidr_classes, declared in
-    # 05b-domain-policy-approle-names.yml -- defaults/main/*.yml are merged
-    # into one flat namespace at role-load time, so the real variable
-    # universe is every file in the directory, not 08b alone.
-    merged = {}
-    for f in sorted(DEFAULTS_DIR.glob("*.yml")):
-        merged.update(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
-    merged.update(agent_tier_values())
-    return merged
-
-
-def _mark_templates(value):
-    """Recursively mark every string in a loaded YAML structure as a trusted
-    template, matching how Ansible treats values sourced from defaults/."""
-    if isinstance(value, str):
-        return trust_as_template(value)
-    if isinstance(value, dict):
-        return {k: _mark_templates(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_mark_templates(v) for v in value]
-    return value
+from ansible.template import Templar
+from _agent_app_logins import _trust, with_agent_tier_values
+from openbao_reconcile_bounds_helpers import load_defaults
 
 
 def _render(key, variables):
     templar = Templar(loader=DataLoader())
-    templar.available_variables = _mark_templates(variables)
+    templar.available_variables = _trust(variables)
     return templar.template(templar.available_variables[key])
 
 
 class TestCidrClassMap(unittest.TestCase):
     def setUp(self):
-        self.variables = _defaults()
+        self.variables = with_agent_tier_values(load_defaults())
         # Minimal role set: one plain role plus flow-lock, standing in for
         # openbao_approles (built elsewhere from openbao_base_approles +
         # generated actor roles -- irrelevant to class resolution).

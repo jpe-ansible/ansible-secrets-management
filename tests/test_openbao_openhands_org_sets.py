@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from openbao_reconcile_bounds_helpers import (
+    load_defaults,
     ROOT,
     TEMPLATES,
     _render,
@@ -36,9 +37,7 @@ def openhands_defaults(monkeypatch):
     ):
         monkeypatch.delenv(name, raising=False)
 
-    values = {}
-    for path in sorted(DEFAULTS.glob("*.yml")):
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values = load_defaults()
     values.update(
         ansible_managed="test fixture",
         openbao_platform_env={},
