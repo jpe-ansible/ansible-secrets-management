@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.240.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.240.0...v0.240.1) (2026-12-27)
+
+
+### Performance
+
+* **openbao:** remove duplicate Molecule dependency step ([#1398](https://github.com/jpe-ansible/ansible-secrets-management/issues/1398)) ([75c0bc5](https://github.com/jpe-ansible/ansible-secrets-management/commit/75c0bc5cc03cbda1e7855d39ec68101a4da0bc45))
+
 ## [0.240.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.239.0...v0.240.0) (2026-12-27)
 
 
