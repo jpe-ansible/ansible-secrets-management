@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.243.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.242.0...v0.243.0) (2026-12-27)
+
+
+### Features
+
+* **openbao:** copy the Splunk admin password from its own leaf ([#1433](https://github.com/jpe-ansible/ansible-secrets-management/issues/1433)) ([3e3efa6](https://github.com/jpe-ansible/ansible-secrets-management/commit/3e3efa69989cee4b61592560b5cc4e8e561c9874))
+
 ## [0.242.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.241.2...v0.242.0) (2026-12-27)
 
 
