@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.245.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.0...v0.245.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **openbao:** let the reconcile login write the GitHub events workspace role ([#1447](https://github.com/jpe-ansible/ansible-secrets-management/issues/1447)) ([5ae64ae](https://github.com/jpe-ansible/ansible-secrets-management/commit/5ae64aeb6f5df2290e5a5aa001678cb696cd6bb5))
+
 ## [0.245.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.244.0...v0.245.0) (2026-12-27)
 
 
