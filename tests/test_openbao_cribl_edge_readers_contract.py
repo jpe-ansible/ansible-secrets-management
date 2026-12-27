@@ -86,6 +86,7 @@ def _read_apps() -> set[str]:
         ],
         "openbao_cribl_edge_mac_a_app": edge["openbao_cribl_edge_mac_a_app"],
         "openbao_cribl_edge_mac_b_app": edge["openbao_cribl_edge_mac_b_app"],
+        "openbao_zammad_task_webhook_app": generated_defaults["openbao_zammad_task_webhook_app"],
     }
     resolver = Templar(loader=DataLoader())
     resolver.available_variables = values

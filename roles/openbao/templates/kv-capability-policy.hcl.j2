@@ -41,3 +41,6 @@ path "{{ openbao_kv_mount }}/metadata/{{ item.subtree }}/*" {
   capabilities = ["read", "list"]
 }
 {% endif %}
+{% if item.subtree == 'apps' %}
+{% include "zammad-task-signing-deny.j2" %}
+{% endif %}

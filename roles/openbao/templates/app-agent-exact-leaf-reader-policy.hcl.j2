@@ -1,0 +1,10 @@
+{{ ansible_managed | comment }}
+# A reader can inspect exactly one credential leaf of its mount, including its
+# KV-v2 metadata. It cannot list the mount or reach any other leaf.
+path "{{ item.mount }}/data/{{ item.path }}" {
+  capabilities = ["read"]
+}
+
+path "{{ item.mount }}/metadata/{{ item.path }}" {
+  capabilities = ["read"]
+}

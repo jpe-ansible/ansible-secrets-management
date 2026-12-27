@@ -35,6 +35,9 @@ RUSTFS_DATA, RUSTFS_METADATA = "secret/data/infra/rustfs", "secret/metadata/infr
 FAN_CONTROL_DATA = "secret/data/apps/fan-control-write"
 FAN_CONTROL_METADATA = "secret/metadata/apps/fan-control-write"
 APPS_PARENT_METADATA = "secret/metadata/apps/"
+WEBHOOK_APP = agent_tier_values()["openbao_zammad_task_webhook_app"]
+WEBHOOK_DATA = f"secret/data/apps/{WEBHOOK_APP}"
+WEBHOOK_METADATA = f"secret/metadata/apps/{WEBHOOK_APP}"
 # The dedicated reader, its publisher (converge), and the human-gated identities.
 # openbao-reconcile is absent: no reconcile task seeds this leaf, so it holds no grant.
 DATA_HOLDERS = {
@@ -248,6 +251,8 @@ class HatchetKillTestPolicyReach(unittest.TestCase):
                 FAN_CONTROL_DATA,
                 FAN_CONTROL_METADATA,
                 APPS_PARENT_METADATA,
+                WEBHOOK_DATA,
+                WEBHOOK_METADATA,
             ],
             approle_names=("ai-readonly", "ai-elevated"),
         )
@@ -266,6 +271,18 @@ class HatchetKillTestPolicyReach(unittest.TestCase):
 
     def test_the_data_leaf_holders_are_exact(self):
         self.assertEqual(self._holders(DATA), DATA_HOLDERS)
+
+    def test_webhook_has_only_two_consumer_policies(self):
+        readers = {"hermes": ["read"], f"app-agent-{WEBHOOK_APP}": ["read"]}
+        admin = {"ai-admin": DATA_HOLDERS["ai-admin"]}
+        self.assertEqual(self._holders(WEBHOOK_DATA), readers | admin | {
+            "operator-human": ["read"],
+            "openbao-reconcile": ["create", "read", "update"],
+        })
+        self.assertEqual(self._holders(WEBHOOK_METADATA), readers | admin | {
+            "operator-human": ["list", "read"],
+            "secret-age-audit": ["list", "read"],
+        })
 
     def test_the_metadata_leaf_holders_are_exact(self):
         self.assertEqual(self._holders(METADATA), METADATA_HOLDERS)
