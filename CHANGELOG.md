@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.242.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.241.2...v0.242.0) (2026-12-27)
+
+
+### Features
+
+* **openbao:** broker a read-only AWS billing role ([#1428](https://github.com/jpe-ansible/ansible-secrets-management/issues/1428)) ([2e6f62f](https://github.com/jpe-ansible/ansible-secrets-management/commit/2e6f62f229cfe72df4e7b8cdcd2e31bb45ecf8d2))
+
 ## [0.241.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.241.1...v0.241.2) (2026-12-27)
 
 
