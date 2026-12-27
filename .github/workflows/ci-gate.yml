@@ -69,21 +69,19 @@ jobs:
     name: Detect Changes
     uses: JacobPEvans/.github/.github/workflows/_ansible-changes.yml@v1
     with:
+      caller_tests: '{"test":"tests","shards":"pytest","molecule":"molecule"}'
       molecule: false
       molecule_scenario_filters: *molecule_scenario_filters
       molecule_contract_filters: *molecule_contract_filters
 
   molecule:
-    name: Molecule
+    name: &molecule_job Molecule
     needs: changes
-    # v1.11 reports molecule=true with an empty scenario list when no
-    # scenario's files changed; an empty matrix would fail the job.
-    if: >-
-      ${{ needs.changes.outputs.molecule == 'true' &&
-      needs.changes.outputs.molecule_scenarios != '[]' &&
-      needs.changes.outputs.tiny != 'true' }}
+    if: needs.changes.outputs.molecule == 'true' && needs.changes.outputs.tiny != 'true'
     uses: JacobPEvans/.github/.github/workflows/_molecule.yml@v1
     with:
+      caller_job: *molecule_job
+      passed_jobs: ${{ needs.changes.outputs.passed_jobs }}
       scenarios: ${{ needs.changes.outputs.molecule_scenarios }}
       scenario_discovery: directories
       scenario_require_molecule_yml: true
@@ -118,7 +116,7 @@ jobs:
   tests:
     name: Role tests
     needs: changes
-    if: ${{ needs.changes.outputs.tiny != 'true' }}
+    if: ${{ needs.changes.outputs.tiny != 'true' && needs.changes.outputs.skip_tests != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 5 || 10 }}
     permissions:
@@ -203,11 +201,11 @@ jobs:
   pytest:
     name: Role pytest suite (${{ matrix.shard }}/5)
     needs: changes
-    if: ${{ needs.changes.outputs.tiny != 'true' }}
+    if: ${{ needs.changes.outputs.tiny != 'true' && needs.changes.outputs.pending_shards != '[]' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(needs.changes.outputs.pending_shards || '[1,2,3,4,5]') }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 5 || 10 }}
     permissions:
@@ -278,11 +276,15 @@ jobs:
     # A push run and a pull request can share a commit. Its own name keeps the required check to the pull request's run.
     name: ${{ github.event_name == 'push' && 'Merge Gate (push)' || 'Merge Gate' }}
     needs: [conformance, ci, changes, molecule, tests, pytest]
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Check all results
         uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
         with:
-          allowed-skips: ${{ needs.ci.outputs.tiny == 'true' && 'molecule,tests,pytest' || 'molecule' }}
+          allowed-skips: >-
+            ${{ needs.changes.outputs.tiny == 'true' && 'molecule,tests,pytest' ||
+            format('{0},{1},{2}', needs.changes.outputs.molecule == 'false' && 'molecule' || '',
+            needs.changes.outputs.skip_tests == 'true' && 'tests' || '',
+            needs.changes.outputs.pending_shards == '[]' && 'pytest' || '') }}
           jobs: ${{ toJSON(needs) }}
