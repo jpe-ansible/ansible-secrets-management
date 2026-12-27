@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.240.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.239.0...v0.240.0) (2026-12-27)
+
+
+### Features
+
+* **openbao:** seed an application proxy password ([#1416](https://github.com/jpe-ansible/ansible-secrets-management/issues/1416)) ([9ebbd4e](https://github.com/jpe-ansible/ansible-secrets-management/commit/9ebbd4e4f8a2603a91e9ff613581678237b29760))
+
 ## [0.239.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.238.0...v0.239.0) (2026-12-26)
 
 
