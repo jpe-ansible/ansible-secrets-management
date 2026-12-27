@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.244.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.243.1...v0.244.0) (2026-12-27)
+
+
+### Features
+
+* **openbao:** add the login role of the package cache workspace ([#1440](https://github.com/jpe-ansible/ansible-secrets-management/issues/1440)) ([1bae5d8](https://github.com/jpe-ansible/ansible-secrets-management/commit/1bae5d89c9a30ce606dd7e70d7b3b8d00308341f))
+
+
+### Bug Fixes
+
+* **openbao:** keep the rotator policy complete in every policy run ([#1438](https://github.com/jpe-ansible/ansible-secrets-management/issues/1438)) ([1381579](https://github.com/jpe-ansible/ansible-secrets-management/commit/1381579f63587ebb04679fc5e835b3ec0f6dfe8b))
+* **openbao:** render the rotator policy with every policy run and guard its logins ([1381579](https://github.com/jpe-ansible/ansible-secrets-management/commit/1381579f63587ebb04679fc5e835b3ec0f6dfe8b))
+
 ## [0.243.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.243.0...v0.243.1) (2026-12-27)
 
 
