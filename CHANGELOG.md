@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.241.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.241.0...v0.241.1) (2026-12-27)
+
+
+### Performance
+
+* **ci:** reuse verified checks on identical content ([#1424](https://github.com/jpe-ansible/ansible-secrets-management/issues/1424)) ([f95887e](https://github.com/jpe-ansible/ansible-secrets-management/commit/f95887ef675b4a010d351ac9086e885c64ffda0d))
+
 ## [0.241.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.240.1...v0.241.0) (2026-12-27)
 
 
