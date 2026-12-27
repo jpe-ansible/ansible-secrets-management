@@ -26,6 +26,7 @@ DEFAULTS = ROOT / "roles" / "openbao" / "defaults" / "main"
 HIERARCHY_DEFAULTS = DEFAULTS / "01a-kv-hierarchy.yml"
 NAMES_FILE = DEFAULTS / "05c-terrakube-and-remaining-domain-names.yml"
 GENERATED_FILE = DEFAULTS / "01c-app-secrets-generated.yml"
+WEBHOOK_APP = yaml.safe_load(GENERATED_FILE.read_text(encoding="utf-8"))["openbao_zammad_task_webhook_app"]
 GENERATED_PATHS_FILE = DEFAULTS / "01d-app-secret-paths.yml"
 PROMOTED_FILE = DEFAULTS / "01b-app-secrets.yml"
 CRIBL_EDGE_FILE = DEFAULTS / "05h-cribl-edge-readers.yml"
@@ -55,6 +56,7 @@ def _read_apps(names: dict) -> set[str]:
         "openbao_apps_read_published_apps": names.get("openbao_apps_read_published_apps", []),
         "openbao_cribl_edge_mac_a_app": cribl_edge["openbao_cribl_edge_mac_a_app"],
         "openbao_cribl_edge_mac_b_app": cribl_edge["openbao_cribl_edge_mac_b_app"],
+        "openbao_zammad_task_webhook_app": WEBHOOK_APP,
     }
     templar.available_variables["openbao_apps_read_excluded_generated_apps"] = (
         [
@@ -149,6 +151,7 @@ def _render_hermes_policy(
         openbao_kv_mount="secret",
         openbao_config_mount=_yaml(HIERARCHY_DEFAULTS)["openbao_config_mount"],
         openbao_hermes_router_key_apps=names["openbao_hermes_router_key_apps"],
+        openbao_zammad_task_webhook_app=WEBHOOK_APP,
         openbao_hermes_ext_slack_leaves=list(ext_slack_leaves),
         openbao_hermes_int_leaves=list(int_leaves),
         openbao_hermes_config_leaves=list(config_leaves),
@@ -619,10 +622,12 @@ def test_vikunja_task_webhook_secret_is_its_own_generated_apps_leaf():
 
 
 def test_zammad_task_webhook_secret_is_read_by_hermes_but_not_by_the_apps_reader():
-    leaf, names = "zammad-task-webhook", _yaml(NAMES_FILE)
+    leaf = WEBHOOK_APP
     assert _yaml(GENERATED_FILE)["openbao_generated_app_secrets"][leaf] == ["zammad_task_webhook_secret"]
     assert f"apps/{leaf}" not in _apps_domain_paths()
-    assert leaf not in _render_apps_policy(_read_apps(names))
+    read_apps = _read_apps(_yaml(NAMES_FILE))
+    assert leaf not in read_apps
+    assert leaf not in _render_apps_policy(read_apps)
     assert {grant for grant in _policy_grants(_render_hermes_policy(())) if leaf in grant[0]} == {
         (f"secret/data/apps/{leaf}", ("read",)),
         (f"secret/metadata/apps/{leaf}", ("read",)),

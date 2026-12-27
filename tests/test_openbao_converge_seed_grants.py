@@ -204,6 +204,21 @@ def test_agent_tier_mount_has_exact_publisher_and_router_grants_only() -> None:
         source = template.read_text(encoding="utf-8")
         assert "openbao_agent_tier_mount" not in source, template.name
         assert f'"{mount}/' not in source, template.name
+        if template.name == "app-agent-exact-leaf-reader-policy.hcl.j2":
+            # Resolve both item fields before checking the paths against tier endpoints.
+            exact_readers = defaults["openbao_app_agent_exact_leaf_readers"]
+            assert exact_readers
+            rendered = []
+            for reader in exact_readers:
+                assert reader["mount"] != mount
+                assert not set("*+") & set(reader["mount"] + reader["path"])
+                policy = environment.from_string(source).render(**context, item=reader)
+                assert PATH_BLOCK.findall(policy) == [
+                    (f"{reader['mount']}/{kind}/{reader['path']}", '"read"')
+                    for kind in ("data", "metadata")
+                ]
+                rendered.append(policy)
+            source = "\n".join(rendered)
         for path, _ in PATH_BLOCK.findall(source):
             pattern = re.sub(r"{{\s*(\w+)\s*}}", literal, path.replace("{{ openbao_kv_mount }}", "secret"))
             pattern = re.sub(r"{{[^}]+}}", "*", pattern)

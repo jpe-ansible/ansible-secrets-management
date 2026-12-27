@@ -1,0 +1,6 @@
+# Only the dedicated consumers read this generated credential through app policies.
+{% for kind in ['data', 'metadata'] %}
+path "{{ openbao_kv_mount }}/{{ kind }}/apps/{{ openbao_zammad_task_webhook_app }}" {
+  capabilities = ["deny"]
+}
+{% endfor %}

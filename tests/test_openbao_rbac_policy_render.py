@@ -80,6 +80,9 @@ def render(policies):
     templar = Templar(loader=DataLoader())
     templar.available_variables = {
         "openbao_rbac_policy_targets": policies,
+        "openbao_zammad_task_webhook_app": yaml.safe_load(
+            (ROOT / "roles/openbao/defaults/main/01c-app-secrets-generated.yml").read_text(encoding="utf-8")
+        )["openbao_zammad_task_webhook_app"],
         "openbao_kv_mount": "secret",
         "openbao_config_mount": "config",
         "ansible_managed": "Ansible managed",

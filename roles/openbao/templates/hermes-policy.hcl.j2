@@ -50,10 +50,10 @@ path "{{ openbao_kv_mount }}/data/ai/hermes/dify" {
 }
 
 # Signing secret of the Zammad task webhook, checked by the route that receives it.
-path "{{ openbao_kv_mount }}/data/apps/zammad-task-webhook" {
+path "{{ openbao_kv_mount }}/data/apps/{{ openbao_zammad_task_webhook_app }}" {
   capabilities = ["read"]
 }
-path "{{ openbao_kv_mount }}/metadata/apps/zammad-task-webhook" {
+path "{{ openbao_kv_mount }}/metadata/apps/{{ openbao_zammad_task_webhook_app }}" {
   capabilities = ["read"]
 }
 
