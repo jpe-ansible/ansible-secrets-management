@@ -75,6 +75,27 @@ def test_missing_or_unmapped_inputs_disable_set_and_semaphore_path():
         assert "github-admin/token/workflow-dispatch" not in _policy(sets)
 
 
+def test_cribl_reads_only_the_consumer_lease_and_matching_sweep_dispatch():
+    template = Environment(loader=FileSystemLoader(DEFAULTS.parents[1] / "templates")).get_template(
+        "cribl-github-events-policy.hcl.j2"
+    )
+    sets = _sets("example-org", "sweep", [{"name": "example-org", "installation_id": "4242"}])
+    for repository, configured, dispatch in (
+        ("example-org/sweep", sets, True),
+        ("other/sweep", sets, False),
+        ("example-org/other", sets, False),
+        ("example-org/sweep", [], False),
+    ):
+        policy = template.render(
+            openbao_aws_mount="aws", openbao_github_mount="github-admin",
+            openbao_github_dispatch_permission_sets=configured,
+            openbao_github_dispatch_owner="example-org", openbao_github_dispatch_repository="sweep",
+            openbao_github_pr_reconcile_repository=repository,
+        )
+        paths = ["aws/sts/github-events-consumer"] + (["github-admin/token/workflow-dispatch"] if dispatch else [])
+        assert policy.split() == " ".join(f'path "{path}" {{ capabilities = ["read"] }}' for path in paths).split()
+
+
 def test_incomplete_dispatch_configuration_warns_with_input_keys():
     tasks_path = DEFAULTS.parents[1] / "tasks/init/05-github-engine.yml"
     tasks = yaml.safe_load(tasks_path.read_text(encoding="utf-8"))

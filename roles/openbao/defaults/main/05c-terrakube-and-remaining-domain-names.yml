@@ -54,8 +54,8 @@ openbao_terrakube_workspaces:
       {{ ['infrastructure/tofu-github/private-overrides']
          + (openbao_tofu_github_private_override_orgs
             | map('regex_replace', '^', 'infrastructure/tofu-github/private-overrides-') | list) }}
-    kv_read_external: ["{{ openbao_hermes_webhook_kv_path }}"]
-    kv_read_config: ["{{ openbao_hermes_webhook_kv_path }}"]
+    kv_read_external: ["{{ openbao_hermes_webhook_kv_path }}", "{{ openbao_github_events_kv_path }}"]
+    kv_read_config: ["{{ openbao_hermes_webhook_kv_path }}", "{{ openbao_github_events_kv_path }}"]
   - name: tofu-github-jpe-cribl-packs
     github_mint: [jpe-cribl-pack-repo-create]
   - name: "{{ openbao_terrakube_org_secrets_workspace_name }}"
@@ -87,6 +87,12 @@ openbao_terrakube_workspaces:
     # The webhook HMAC and Function URL use separate exposure-specific mounts.
     kv_write_external: ["{{ openbao_hermes_webhook_kv_path }}"]
     kv_write_config: ["{{ openbao_hermes_webhook_kv_path }}"]
+  - name: aws-github-events
+    api_read: ["{{ openbao_aws_mount }}/sts/github-events-deployer"]
+    kv_write_external: ["{{ openbao_github_events_kv_path }}"]
+    kv_write_config: ["{{ openbao_github_events_kv_path }}"]
+    kv_read_config_metadata: ["{{ openbao_github_events_kv_path }}"]
+    kv_write_external_metadata: ["{{ openbao_github_events_kv_path }}"]
   - name: tofu-runs-on
     api_update: [aws/sts/tofu-runs-on]
   - name: tofu-proxmox
@@ -348,6 +354,7 @@ openbao_host_secret_zero_approle_names:
   - "{{ openbao_approle_audit_approle_name }}"
   - "{{ openbao_approle_issuer_approle_name }}"
   - "{{ openbao_github_exporter_approle_name }}"
+  - cribl-github-events
   - "{{ openbao_hatchet_eval_status_approle_name }}"
   - iac-platform-deploy
 # Every scheduled-rotation AppRole, by name; approle-secret-id-rotate-policy.hcl.j2
@@ -456,6 +463,7 @@ openbao_config_write_terrakube_workspaces: >-
   {{ openbao_terrakube_workspaces
      | rejectattr('name', 'equalto', openbao_terrakube_org_secrets_workspace_name)
      | rejectattr('name', 'equalto', 'tofu-github')
+     | rejectattr('name', 'equalto', 'aws-github-events')
      | rejectattr('name', 'equalto', 'slack-apps')
      | rejectattr('name', 'equalto', 'tf-agents')
      | rejectattr('name', 'equalto', 'tf-cloudflare')

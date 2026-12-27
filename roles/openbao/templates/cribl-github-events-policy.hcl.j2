@@ -1,0 +1,10 @@
+path "{{ openbao_aws_mount }}/sts/github-events-consumer" {
+  capabilities = ["read"]
+}
+
+{% if openbao_github_dispatch_permission_sets | length > 0
+      and openbao_github_pr_reconcile_repository == openbao_github_dispatch_owner ~ '/' ~ openbao_github_dispatch_repository %}
+path "{{ openbao_github_mount }}/token/workflow-dispatch" {
+  capabilities = ["read"]
+}
+{% endif %}
