@@ -38,6 +38,7 @@ EXPECTED_ROLE_POLICIES = {
         "arrangement-tf-homelab-apps-biz-docker",
         "terrakube-tf-homelab-apps-biz-docker",
     ],
+    "tf-homelab-apps-biz-nexus": ["terrakube-tf-homelab-apps-biz-nexus"],
     "tf-smarthome": ["config-write", "terrakube-tf-smarthome"],
 }
 
