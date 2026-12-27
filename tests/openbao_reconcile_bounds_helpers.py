@@ -11,7 +11,7 @@ import pytest
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
-from _agent_app_logins import agent_tier_values
+from _agent_app_logins import _trust, with_agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +35,7 @@ TTL_TASKS = ROOT / "roles/openbao/tasks/init/10c-approle-ttl-bounds.yml"
 
 ELEVATION_TASKS = ROOT / "roles/openbao/tasks/init/09e-authelia-elevation.yml"
 
+
 def _typed(key, value):
     """The form in which OpenBao compares a request field: a list, seconds, a number or a boolean."""
     if key in ("token_policies", "policies", "secret_id_bound_cidrs", "token_bound_cidrs"):
@@ -47,19 +48,11 @@ def _typed(key, value):
     return {"true": True, "false": False}[value] if key == "bind_secret_id" else value
 
 
-def _trust(value):
-    if isinstance(value, str):
-        return trust_as_template(value)
-    if isinstance(value, list):
-        return [_trust(item) for item in value]
-    if isinstance(value, dict):
-        return {name: _trust(item) for name, item in value.items()}
-    return value
-
 def _templar(values):
     templar = Templar(loader=DataLoader())
     templar.available_variables = values
     return templar
+
 
 @pytest.fixture
 def rendered_defaults(monkeypatch, request):
@@ -82,11 +75,21 @@ def render_defaults(monkeypatch, tofu_data):
 
 
 @functools.cache
-def _render_defaults(tofu_data, _environment):
+def _raw_defaults():
     values = {}
     for path in sorted(DEFAULTS.glob("*.yml")):
         values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    values.update(agent_tier_values())
+    return values
+
+
+def load_defaults():
+    """Parse the static files once per worker and isolate each fixture's overrides."""
+    return copy.deepcopy(_raw_defaults())
+
+
+@functools.cache
+def _render_defaults(tofu_data, _environment):
+    values = with_agent_tier_values(load_defaults())
     values.update(
         tofu_data=json.loads(tofu_data),
         ansible_managed="Ansible managed",
@@ -120,6 +123,7 @@ def _render_defaults(tofu_data, _environment):
     )
     return values, approles, policies
 
+
 def _stanzas(policy):
     for match in re.finditer(r'(?m)^path "([^"]+)" \{', policy):
         start = match.end()
@@ -133,10 +137,12 @@ def _stanzas(policy):
                     yield match.group(1), policy[start : start + offset]
                     break
 
+
 def _capabilities(body):
     match = re.search(r"capabilities\s*=\s*(\[[^\]]*\])", body)
     assert match, body
     return json.loads(match.group(1))
+
 
 def _effective_policy_union(policy_stanzas, target):
     matching = []
@@ -149,19 +155,24 @@ def _effective_policy_union(policy_stanzas, target):
         return {"deny"}
     return set().union(*matching) if matching else set()
 
+
+def _policy_templar(variables):
+    loader = DataLoader()
+    loader.set_basedir(str(ROOT / "roles" / "openbao"))
+    # Mirrors Ansible's search path so a bare include in a converge template resolves.
+    return Templar(loader=loader, variables=variables).copy_with_new_env(
+        searchpath=[str(TEMPLATES), str(ROOT / "roles" / "openbao")],
+    )
+
+
 def _render(template, values, *, policy_exclusions=None):
     context = dict(values)
     if policy_exclusions is not None:
         context["openbao_reconcile_policy_excluded_names"] = policy_exclusions
-    loader = DataLoader()
-    loader.set_basedir(str(ROOT / "roles" / "openbao"))
-    # Mirrors Ansible's search path so a bare include in a converge template resolves.
-    templar = Templar(loader=loader, variables=_trust(context)).copy_with_new_env(
-        searchpath=[str(TEMPLATES), str(ROOT / "roles" / "openbao")],
-    )
-    return templar.template(
+    return _policy_templar(_trust(context)).template(
         trust_as_template(template.read_text(encoding="utf-8"))
     )
+
 
 def _attached_stanzas(values, approles, policies, approle_name):
     role = next(role for role in approles if role["name"] == approle_name)
@@ -175,6 +186,7 @@ def _attached_stanzas(values, approles, policies, approle_name):
         stanzas.append(dict(_stanzas(_render(TEMPLATES / policy["template"], context))))
     return stanzas
 
+
 def _writable_policy_names(rendered):
     writable = set()
     for path, body in _stanzas(rendered):
@@ -185,10 +197,12 @@ def _writable_policy_names(rendered):
             writable.add(path.removeprefix("sys/policies/acl/"))
     return writable
 
+
 def _role_policies(role):
     if "token_policies" in role:
         return set(role["token_policies"])
     return {role["policy"]}
+
 
 def _allowed_parameters(body):
     match = re.search(r"allowed_parameters\s*=\s*\{", body)
@@ -230,6 +244,7 @@ def _allowed_parameters(body):
         allowed[name] = value
         position = value_end
     return allowed
+
 
 def _hcl_value(text, start):
     """Decode the JSON-compatible values and HCL objects used in policies."""
@@ -290,6 +305,7 @@ def _hcl_value(text, start):
     value, value_length = decoder.raw_decode(text[position:])
     return value, position + value_length
 
+
 def _assert_policy_bounds(reconcile, issuer, values, approles):
     writable = _writable_policy_names(reconcile)
     issuer_roles = {
@@ -308,12 +324,15 @@ def _assert_policy_bounds(reconcile, issuer, values, approles):
     assert not overlap, f"reconcile can update attached policy names: {sorted(overlap)}"
     return writable, issuer_roles, protected
 
+
 def _task(path, name):
     tasks = yaml.safe_load(path.read_text(encoding="utf-8"))
     return next(task for task in tasks if task.get("name") == name)
 
+
 def _render_value(values, value, **overrides):
     return _templar(_trust(dict(values, **overrides))).template(_trust(value))
+
 
 def _task_file(path):
     def flatten(tasks):
@@ -324,8 +343,10 @@ def _task_file(path):
 
     return list(flatten(yaml.safe_load(path.read_text(encoding="utf-8"))))
 
+
 def _named_task(path, name):
     return next(task for task in _task_file(path) if task.get("name") == name)
+
 
 def _include_details(task):
     modules = {
@@ -374,9 +395,11 @@ def _include_details(task):
         )
     return action, include, task_vars
 
+
 def _loop_values(values, expression):
     result = _render_value(values, expression)
     return yaml.safe_load(result) if isinstance(result, str) else result
+
 
 def _command_text(task, values):
     command = task.get("ansible.builtin.command", {})

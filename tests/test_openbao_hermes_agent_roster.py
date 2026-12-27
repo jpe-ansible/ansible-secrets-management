@@ -14,11 +14,10 @@ order constraint is lifted (see 05k-hermes-agent-roster.yml).
 import json
 
 import pytest
-import yaml
 from ansible.errors import AnsibleError
 
 from openbao_reconcile_bounds_helpers import (
-    DEFAULTS,
+    load_defaults,
     ROOT,
     TEMPLATES,
     _render,
@@ -26,7 +25,7 @@ from openbao_reconcile_bounds_helpers import (
     _stanzas,
 )
 
-from _agent_app_logins import agent_tier_values
+from _agent_app_logins import with_agent_tier_values
 
 GOLDEN = json.loads(
     (ROOT / "tests/fixtures/hermes_agent_roster_golden.json").read_text(encoding="utf-8")
@@ -87,10 +86,7 @@ def pin_roster_env(monkeypatch):
 
 
 def _roster_values(platform_env):
-    values = {}
-    for path in sorted(DEFAULTS.glob("*.yml")):
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    values.update(agent_tier_values())
+    values = with_agent_tier_values(load_defaults())
     values.update(
         ansible_managed="test fixture",
         openbao_platform_env=platform_env,

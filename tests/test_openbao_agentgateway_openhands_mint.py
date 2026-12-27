@@ -7,7 +7,7 @@ from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
 
 from openbao_reconcile_bounds_helpers import (
-    DEFAULTS,
+    load_defaults,
     ROOT,
     TEMPLATES,
     _capabilities,
@@ -15,7 +15,7 @@ from openbao_reconcile_bounds_helpers import (
     _render_value,
     _stanzas,
 )
-from _agent_app_logins import agent_tier_values
+from _agent_app_logins import with_agent_tier_values
 
 
 APPROLE_NAME = "agentgateway-openhands-mint"
@@ -55,10 +55,7 @@ def gateway_defaults(monkeypatch):
     monkeypatch.setenv("OPENBAO_TERRAKUBE_NETWORK_WORKSPACE", "fixture-network")
     monkeypatch.setenv("OPENBAO_TERRAKUBE_AWS_WORKSPACE", "fixture-aws")
 
-    values = {}
-    for path in sorted(DEFAULTS.glob("*.yml")):
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    values.update(agent_tier_values())
+    values = with_agent_tier_values(load_defaults())
     values.update(
         ansible_managed="test fixture",
         openbao_management_cidrs="192.0.2.0/24",

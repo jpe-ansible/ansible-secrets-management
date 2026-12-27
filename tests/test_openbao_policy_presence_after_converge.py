@@ -5,7 +5,7 @@ import json
 import pytest
 import yaml
 
-from openbao_reconcile_bounds_helpers import DEFAULTS, ROOT, _render_value
+from openbao_reconcile_bounds_helpers import ROOT, _render_value, load_defaults
 
 INIT = ROOT / "roles/openbao/tasks/init.yml"
 LIST = "List live policies after the converge"
@@ -16,9 +16,7 @@ ASSERT = "Assert every policy a declared role references exists"
 def defaults(monkeypatch):
     monkeypatch.setenv("OPENBAO_TERRAKUBE_NETWORK_WORKSPACE", "fixture-network")
     monkeypatch.setenv("OPENBAO_TERRAKUBE_AWS_WORKSPACE", "fixture-aws")
-    values = {}
-    for path in sorted(DEFAULTS.glob("*.yml")):
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values = load_defaults()
     values.update(
         ansible_managed="test fixture",
         openbao_platform_env={},

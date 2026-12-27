@@ -9,6 +9,7 @@ from jinja2 import Environment
 
 from openbao_reconcile_bounds_helpers import (
     DEFAULTS,
+    load_defaults,
     TEMPLATES,
     _capabilities,
     _render,
@@ -17,7 +18,7 @@ from openbao_reconcile_bounds_helpers import (
     _templar,
     _trust,
 )
-from _agent_app_logins import agent_tier_values
+from _agent_app_logins import with_agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "roles/openbao/tasks/init/09c-github-oidc.yml"
@@ -56,10 +57,7 @@ def benchmark_defaults(monkeypatch, request):
         else:
             monkeypatch.delenv(name, raising=False)
 
-    values = {}
-    for path in sorted(DEFAULTS.glob("*.yml")):
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    values.update(agent_tier_values())
+    values = with_agent_tier_values(load_defaults())
     values.update(
         tofu_data={"agents": {}},
         ansible_managed="test fixture",

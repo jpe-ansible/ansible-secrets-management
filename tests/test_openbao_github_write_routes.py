@@ -10,8 +10,8 @@ import yaml
 from openbao_reconcile_bounds_helpers import (
     TEMPLATES,
     _render as render_template,
-    _render_value as render_value,
-    rendered_defaults,  # noqa: F401 - pytest fixture
+    _render_value as _rendered,
+    render_defaults,
 )
 
 
@@ -73,12 +73,10 @@ ROUTE_ENV = (
 
 
 @pytest.fixture
-def write_route_defaults(request, monkeypatch):
+def write_route_defaults(monkeypatch):
     for name in ROUTE_ENV:
         monkeypatch.delenv(name, raising=False)
-    # Resolve the shared repository fixture after clearing the route inputs so
-    # its pre-rendered policy catalog cannot inherit the invoking shell's env.
-    return request.getfixturevalue("rendered_defaults")
+    return render_defaults(monkeypatch, {"agents": {}})
 
 
 def _set_inputs(monkeypatch, **values):
@@ -86,15 +84,6 @@ def _set_inputs(monkeypatch, **values):
         monkeypatch.delenv(name, raising=False)
     for name, value in values.items():
         monkeypatch.setenv(name, value)
-
-
-def _expression_values(values, **overrides):
-    defaults = values[0] if isinstance(values, tuple) else values
-    return dict(defaults, **overrides)
-
-
-def _rendered(values, expression, **overrides):
-    return render_value(_expression_values(values, **overrides), expression)
 
 
 def _route_policy_paths(policy_text):
@@ -114,18 +103,14 @@ def _policy_lines(policy_text):
 
 def _write_route_values(values, **overrides):
     defaults, _approles, _policies = values
-    return {
-        "routes": _rendered(defaults, "{{ openbao_github_write_routes }}", **overrides),
-        "sets": _rendered(
-            defaults, "{{ openbao_github_write_permission_sets }}", **overrides
-        ),
-        "policies": _rendered(defaults, "{{ openbao_github_write_policies }}", **overrides),
-        "roles": _rendered(defaults, "{{ openbao_github_write_oidc_roles }}", **overrides),
-        "mounts": _rendered(defaults, "{{ openbao_github_app_mounts }}", **overrides),
-        "permission_sets": _rendered(
-            defaults, "{{ openbao_github_permission_sets }}", **overrides
-        ),
-    }
+    return _rendered(defaults, {
+        "routes": "{{ openbao_github_write_routes }}",
+        "sets": "{{ openbao_github_write_permission_sets }}",
+        "policies": "{{ openbao_github_write_policies }}",
+        "roles": "{{ openbao_github_write_oidc_roles }}",
+        "mounts": "{{ openbao_github_app_mounts }}",
+        "permission_sets": "{{ openbao_github_permission_sets }}",
+    }, **overrides)
 
 
 def _render_route_policy(defaults, policy):
@@ -232,10 +217,8 @@ def _repo_route_checks(defaults, output, route):
             item for item in output["sets"] if item["tier"] == route["prefix"]
         ],
     }
-    return [
-        _rendered(defaults, "{{ " + check.strip() + " }}", **context)
-        for check in task["ansible.builtin.assert"]["that"]
-    ]
+    checks = ["{{ " + check.strip() + " }}" for check in task["ansible.builtin.assert"]["that"]]
+    return _rendered(defaults, checks, **context)
 
 
 def test_repository_entry_limits_the_set_and_role_to_that_repository(
@@ -683,6 +666,7 @@ def test_openhands_mount_alone_contains_every_openhands_write_route_set(
         "openhands-write",
         "openhands-workflows",
     ]
+
     def _names(sets):
         return sorted(item["name"] for item in sets)
 
@@ -997,10 +981,10 @@ def test_generic_oidc_role_task_inputs_preserve_openhands_payload_and_add_claude
         )
         audiences_expression = reconcile["vars"]["_github_write_role_audiences"].strip()
         assert json.loads(
-            render_value(route_context, audiences_expression[:-2] + " | to_json }}")
+            _rendered(route_context, audiences_expression[:-2] + " | to_json }}")
         ) == expected_audiences
         route_context["_github_write_role_audiences"] = expected_audiences
-        rendered_payload = render_value(route_context, payload_expression)
+        rendered_payload = _rendered(route_context, payload_expression)
         payload = json.loads(rendered_payload)
         assert payload == {
             "role_type": "jwt",

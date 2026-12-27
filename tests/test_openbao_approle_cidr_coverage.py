@@ -19,7 +19,8 @@ import unittest
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
-from _agent_app_logins import agent_tier_values
+from _agent_app_logins import _trust, with_agent_tier_values
+from openbao_reconcile_bounds_helpers import load_defaults
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,21 +41,6 @@ def _task(name):
         if t.get("name") == name:
             return t
     raise AssertionError(f"task {name!r} not found in {TASKS}")
-
-
-def _trust(value):
-    """Mark every string as templatable -- ansible-core 2.19+ requires it.
-
-    Recursive because the AppRole rows nest `{{ ..._approle_name }}` inside
-    lists of dicts, and an untrusted nested string renders as its own literal.
-    """
-    if isinstance(value, str):
-        return trust_as_template(value)
-    if isinstance(value, list):
-        return [_trust(v) for v in value]
-    if isinstance(value, dict):
-        return {k: _trust(v) for k, v in value.items()}
-    return value
 
 
 def _render(expr, variables):
@@ -145,10 +131,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
             self.assertNotIn(role, overrides)
 
     def test_dify_roles_are_gated_and_bind_both_credentials_to_the_host_cidr(self):
-        defaults = {}
-        for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
-            defaults.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-        defaults.update(agent_tier_values())
+        defaults = with_agent_tier_values(load_defaults())
 
         host_cidr = "192.0.2.10/32"
         defaults["openbao_platform_env"] = {"OPENBAO_DIFY_AGENT_CIDR": host_cidr}
@@ -182,10 +165,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
         self.assertEqual(_render("{{ openbao_dify_agent_approles }}", defaults), [])
 
     def test_no_unknown_overrides_in_repo(self):
-        loaded = {}
-        for f in sorted((ROOT / "roles" / "openbao" / "defaults" / "main").glob("*.yml")):
-            loaded.update(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
-        loaded.update(agent_tier_values())
+        loaded = with_agent_tier_values(load_defaults())
         overrides = yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))[
             "openbao_approle_cidr_class_overrides"
         ]
@@ -207,10 +187,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
         )
 
     def test_agent_tier_readers_have_their_declared_source_class(self):
-        loaded = {}
-        for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
-            loaded.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-        loaded.update(agent_tier_values())
+        loaded = with_agent_tier_values(load_defaults())
         loaded["openbao_management_cidrs"] = "machine-network"
         loaded["openbao_workstation_cidrs"] = "workstation-network"
         roles = _render("{{ openbao_approles }}", loaded)
@@ -225,10 +202,7 @@ class TestShippedDeclarationIsClean(unittest.TestCase):
                              cidr_classes[reader["cidr_class"]])
 
     def test_loopback_roles_add_loopback_to_both_bounds_only(self):
-        loaded = {}
-        for path in sorted((ROOT / "roles/openbao/defaults/main").glob("*.yml")):
-            loaded.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-        loaded.update(agent_tier_values())
+        loaded = with_agent_tier_values(load_defaults())
         machine_cidrs = "192.0.2.0/24"
         workstation_cidrs = "198.51.100.0/24"
         loaded["openbao_management_cidrs"] = machine_cidrs
