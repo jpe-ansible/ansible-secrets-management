@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.245.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.1...v0.245.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **openbao:** let the apps login read the agent guests' Edge entry ([#1450](https://github.com/jpe-ansible/ansible-secrets-management/issues/1450)) ([28fd381](https://github.com/jpe-ansible/ansible-secrets-management/commit/28fd381ce87a999598ee46e4b14850f9c36c6d50))
+
 ## [0.245.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.0...v0.245.1) (2026-12-27)
 
 
