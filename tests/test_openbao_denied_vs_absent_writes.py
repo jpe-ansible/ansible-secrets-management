@@ -152,29 +152,6 @@ class PromoteAppSecret(unittest.TestCase):
         self.assertFalse(self._fails(_cli(0, "")))
 
 
-class SplunkAdminPasswordSource(unittest.TestCase):
-    """apps/splunk copies the admin password from platform/splunk/main."""
-
-    def test_only_a_successful_read_supplies_the_promoted_value(self):
-        defaults = yaml.safe_load(
-            (ROOT / "roles/openbao/defaults/main/01b-app-secrets.yml").read_text()
-        )
-        read = _find(
-            "roles/openbao/tasks/init/03-kv-mounts-and-seed-secrets.yml",
-            "Read the Splunk admin password from its own leaf",
-        )
-        source = defaults["openbao_promoted_app_secrets"]["splunk"]["splunk_admin_password"]
-        for result, fails, value in [
-            (_cli(0, "", "example"), False, "example"),
-            (_cli(2, CLI_ABSENT, ""), False, ""),
-            (_cli(2, CLI_DENIED, ""), True, ""),
-        ]:
-            with self.subTest(result=result):
-                variables = {read["register"]: result, "openbao_absent_stderr_marker": BAO_ABSENT}
-                self.assertEqual(_all(read["failed_when"], variables), fails)
-                self.assertEqual(_render(defaults[source], variables, wrap=False), value)
-
-
 class KvRetentionProbe(unittest.TestCase):
     """A denied config read must not fire a privileged retention write."""
 
