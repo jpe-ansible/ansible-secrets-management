@@ -214,14 +214,7 @@ def _run_validation(
     if terrakube_token is not None:
         env["OPENBAO_KV_ROTATION_TERRAKUBE_TOKEN"] = json.dumps(terrakube_token)
     return subprocess.run(
-        [
-            "ansible-playbook",
-            "-i",
-            "localhost,",
-            "-c",
-            "local",
-            str(VALIDATION_PLAY),
-        ],
+        ["ansible-playbook", "-i", "localhost,", "-c", "local", str(VALIDATION_PLAY)],
         cwd=ROOT,
         env=env,
         capture_output=True,
@@ -230,64 +223,59 @@ def _run_validation(
     )
 
 
-def test_target_schema_assertions_accept_valid_row_and_reject_bad_rows():
+def test_target_schema_assertions_accept_valid_row_and_reject_bad_rows(subtests):
     valid = _row("svc-a", "apps/svc-a")
-    assert _run_validation([valid]).returncode == 0
+    with subtests.test(case="valid target"):
+        assert _run_validation([valid]).returncode == 0, "valid target"
 
     missing_field = dict(valid)
     missing_field.pop("field")
-    bad_generate_kind = {**valid, "generate": {"kind": "other"}}
-    duplicate_name = [valid, {**_row("svc-a", "apps/svc-b")}]
-    skipped_old_probe = {
-        **valid,
-        "push": {"kind": "none"},
-        "invalidate": {"kind": "none"},
-        "old_dead_status": [],
-    }
-
-    for bad_rows in ([missing_field], [bad_generate_kind], duplicate_name, [skipped_old_probe]):
-        result = _run_validation(list(bad_rows))
+    _assert_invalid_targets(subtests, {
+        "missing field": missing_field,
+        "unknown generator": dict(valid, generate={"kind": "other"}),
+        "skipped old probe": dict(valid, push={"kind": "none"}, invalidate={"kind": "none"}, old_dead_status=[]),
+    })
+    with subtests.test(case="duplicate name"):
+        result = _run_validation([valid, _row("svc-a", "apps/svc-b")])
         output = result.stdout + result.stderr
-        assert result.returncode != 0, output
-        assert "KV rotation target" in output
+        assert result.returncode != 0, f"duplicate name: {output}"
+        assert "KV rotation target names must be unique" in output, f"duplicate name: {output}"
 
 
-def test_basic_auth_validation_accepts_valid_username_and_rejects_bad_cases():
+def _assert_invalid_targets(subtests, cases):
+    # The schema task loops over all rows. A failed play alone cannot prove which rows failed.
+    rows = [dict(row, name=f"svc-{index}") for index, row in enumerate(cases.values())]
+    result = _run_validation(rows)
+    output = result.stdout + result.stderr
+    for case, row in zip(cases, rows):
+        with subtests.test(case=case):
+            assert result.returncode != 0, f"{case}: {output}"
+            assert f"KV rotation target {row['name']} is invalid." in output, f"{case}: {output}"
+
+
+def test_basic_auth_validation_accepts_valid_username_and_rejects_bad_cases(subtests):
     valid = _row("svc-a", "apps/svc-a")
-    valid["probe"]["url"] = "https://svc-a.example.invalid/check"
-    valid["probe"]["basic_auth_username"] = "mirror"
-    assert _run_validation([valid]).returncode == 0
+    probe = valid["probe"]
+    probe.update(url="https://host.example.com/check", basic_auth_username="mirror")
+    with subtests.test(username="mirror"):
+        assert _run_validation([valid]).returncode == 0, "valid basic auth username mirror"
 
-    for username in ("", "mirror:admin", "mirror user"):
-        bad = {**valid, "probe": {**valid["probe"], "basic_auth_username": username}}
-        _assert_target_rejected(bad)
-
-    value_in_url = {
-        **valid,
-        "probe": {
-            **valid["probe"],
-            "url": "https://svc-a.example.invalid/check?token=__VALUE__",
-        },
+    changes = {
+        "empty username": {"basic_auth_username": ""},
+        "colon in username": {"basic_auth_username": "mirror:admin"},
+        "space in username": {"basic_auth_username": "mirror user"},
+        "token in URL": {"url": probe["url"] + "?token=__VALUE__"},
+        "lowercase header": {"headers": {"authorization": "Bearer example"}},
+        "mixed-case header": {"headers": {"aUtHoRiZaTiOn": "Bearer example"}},
     }
-    _assert_target_rejected(value_in_url)
-
-    for authorization_header in ("authorization", "aUtHoRiZaTiOn"):
-        bad_header = {
-            **valid,
-            "probe": {
-                **valid["probe"],
-                "headers": {authorization_header: "Bearer example"},
-            },
-        }
-        _assert_target_rejected(bad_header)
+    _assert_invalid_targets(subtests, {case: dict(valid, probe={**probe, **change}) for case, change in changes.items()})
 
 
-def test_rotation_group_accepts_safe_names_and_rejects_unsafe_names():
+def test_rotation_group_accepts_safe_names_and_rejects_unsafe_names(subtests):
     valid = {**_row("svc-a", "apps/svc-a"), "group": "media"}
-    assert _run_validation([valid]).returncode == 0
-
-    for group in ("Media", "a/b", ""):
-        _assert_target_rejected({**valid, "group": group})
+    with subtests.test(group="media"):
+        assert _run_validation([valid]).returncode == 0, "valid rotation group media"
+    _assert_invalid_targets(subtests, {f"group={group!r}": dict(valid, group=group) for group in ("Media", "a/b", "")})
 
 
 def _assert_target_rejected(row: dict, **token_refs: dict) -> str:
@@ -298,7 +286,7 @@ def _assert_target_rejected(row: dict, **token_refs: dict) -> str:
     return output
 
 
-def test_target_paths_and_fields_allow_only_safe_segments():
+def test_target_paths_and_fields_allow_only_safe_segments(subtests):
     valid = _row("svc-a", "apps/svc-a")
     invalid_segments = (
         "",
@@ -310,12 +298,12 @@ def test_target_paths_and_fields_allow_only_safe_segments():
         "apps/+",
         "apps/svc a",
     )
-    for key in ("mount", "path"):
-        for value in invalid_segments:
-            _assert_target_rejected({**valid, key: value})
-
-    for field in ("", "api/key", "api key", "api*key", "api+key"):
-        _assert_target_rejected({**valid, "field": field})
+    invalid_fields = ("", "api/key", "api key", "api*key", "api+key")
+    _assert_invalid_targets(subtests, {
+        f"{key}={value!r}": {**valid, key: value}
+        for key, values in (("mount", invalid_segments), ("path", invalid_segments), ("field", invalid_fields))
+        for value in values
+    })
 
 
 def test_nonempty_push_token_references_must_be_complete_and_safe():
@@ -374,27 +362,23 @@ def test_invalidate_none_allows_old_dead_statuses_when_push_retires_value():
     _assert_target_rejected(row)
 
 
-def test_semaphore_ids_must_be_positive_integer_values():
+def test_semaphore_ids_must_be_positive_integer_values(subtests):
     row = _row("svc-a", "apps/svc-a")
-    for key, value in (
+    push = {"kind": "semaphore", "project_id": 12, "template_id": 34}
+    invalid = (
         ("project_id", "not-an-id"),
         ("template_id", "0"),
         ("project_id", 0),
         ("template_id", 1.5),
-    ):
-        bad = {
-            **row,
-            "push": {"kind": "semaphore", "project_id": 12, "template_id": 34},
-        }
-        bad["push"][key] = value
-        _assert_target_rejected(bad)
+    )
+    _assert_invalid_targets(subtests, {
+        f"{key}={value!r}": dict(row, push={**push, key: value}) for key, value in invalid
+    })
 
     for value in (7, "007"):
-        valid = {
-            **row,
-            "push": {"kind": "semaphore", "project_id": value, "template_id": 34},
-        }
-        assert _run_validation([valid]).returncode == 0
+        with subtests.test(project_id=value):
+            valid = dict(row, push=dict(push, project_id=value))
+            assert _run_validation([valid]).returncode == 0, f"valid project_id={value!r}"
 
 
 def test_vendor_roll_requires_admin_credential_placeholder_during_validation():
@@ -848,7 +832,7 @@ def test_batched_semaphore_push_splits_different_template_ids():
     assert result.returncode == 0, output
     starts = [request for request in requests if request[:2] == ("POST", "/api/project/1/tasks")]
     assert len(starts) == 2, requests
-    assert {json.loads(body)["template_id"] for _, _, body in starts} == {2, 3}
+    assert {json.loads(body)["template_id"] for _method, _path, body in starts} == {2, 3}
 
 
 def test_failed_shared_push_records_every_row_and_skips_invalidation_and_probes():
