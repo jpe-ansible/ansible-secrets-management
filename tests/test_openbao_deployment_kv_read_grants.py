@@ -120,11 +120,22 @@ def test_semaphore_workspace_reads_exactly_its_token_and_the_object_store(render
     }
 
 
-def test_the_root_without_config_write_reads_exactly_the_data_leaf(rendered_defaults):
-    values, _, policies = rendered_defaults
-    policy = next(p for p in policies if p["name"] == "terrakube-tf-homelab-apps-biz-docker")
-    rendered = _render(TEMPLATES / policy["template"], dict(values, item=policy))
-    assert _config_stanzas(rendered) == {DATA_LEAF: ["read"]}
+def test_the_app_deployment_roots_read_exactly_their_declared_leaves(rendered_defaults):
+    renders = _workspace_renders(rendered_defaults)
+    provider_reads = {
+        "secret/data/infrastructure/proxmox": ["read"],
+        OBJECT_STORAGE_LEAF: ["read"],
+    }
+    for name, expected in {
+        "biz-docker": provider_reads | {DATA_LEAF: ["read"]},
+        "biz-nexus": provider_reads,
+    }.items():
+        grants = {
+            path: _capabilities(body)
+            for path, body in _stanzas(renders[f"terrakube-tf-homelab-apps-{name}"])
+            if not path.startswith("auth/token/")
+        }
+        assert grants == expected, name
 
 
 def test_tofu_proxmox_has_exact_deployment_and_inventory_config_grants(rendered_defaults):
