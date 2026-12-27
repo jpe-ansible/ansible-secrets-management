@@ -1,11 +1,14 @@
 """Global read-all stays limited to KV and approved non-secret metadata."""
 
+from functools import cache
 from pathlib import Path
 import posixpath
 import re
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 import yaml
+
+from openbao_reconcile_bounds_helpers import load_defaults as _defaults
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,13 +40,6 @@ EXCLUDED_PATHS = [
 ]
 
 
-def _defaults():
-    values = {}
-    for path in sorted(DEFAULTS.glob("*.yml")):
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    return values
-
-
 def _mount_entries():
     """The declared KV mounts with rendered paths and their flags.
 
@@ -62,6 +58,7 @@ def _mounts():
     return [mount["path"] for mount in _mount_entries()]
 
 
+@cache
 def _no_global_read_mounts():
     return {
         mount["path"] for mount in _mount_entries()
@@ -79,6 +76,7 @@ def _task_dicts(value):
             yield from _task_dicts(child)
 
 
+@cache
 def _role_created_kv_mounts():
     values = _defaults()
     renderer = Environment(undefined=StrictUndefined)

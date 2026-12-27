@@ -237,12 +237,12 @@ def test_window_grant_is_exact_and_matches_only_eligible_protected_objects(rende
     stanzas = dict(_stanzas(text))
     oidc_path = f"auth/{values['openbao_github_oidc_auth_path']}/role/*"
     wildcard_capabilities = {
-        "sys/policies/acl/*": ["read"],
+        "sys/policies/acl/+": ["read"],
         f"sys/policies/acl/{values['openbao_human_unlock_policy_name']}*": ["deny"],
         "auth/approle/role/+": ["create", "read", "update"],
     }
     assert [path for path in stanzas if "*" in path or "+" in path] == [
-        "sys/policies/acl/*",
+        "sys/policies/acl/+",
         f"sys/policies/acl/{values['openbao_human_unlock_policy_name']}*",
         "auth/approle/role/+",
         oidc_path,
@@ -285,7 +285,7 @@ def test_window_grant_is_exact_and_matches_only_eligible_protected_objects(rende
     ]
     assert not any("secret-id" in path for path in path_declarations)
     assert [path for path in path_declarations if "*" in path or "+" in path] == [
-        "sys/policies/acl/*",
+        "sys/policies/acl/+",
         "sys/policies/acl/{{ openbao_human_unlock_policy_name }}*",
         "auth/approle/role/+",
         "auth/{{ openbao_github_oidc_auth_path }}/role/*",
@@ -560,6 +560,10 @@ def test_native_window_grant_allows_exact_rbac_paths_and_keeps_self_protection(w
     assert result[f"sys/policies/acl/{plane_policy}"] == ["create", "read", "update"]
     for path in paths[8:]:
         assert result[path] == ["deny"]
+    text = 'path "secret/data/fixture" { capabilities = ["read"] }'
+    assert _call(base, parent, "PUT", f"sys/policies/acl/{policy}", {"policy": text})[0] == 204
+    status, result = _call(base, parent, "GET", f"sys/policies/acl/{policy}")
+    assert (status, result["data"]["policy"]) == (200, text)
 
 
 def test_native_session_cannot_write_attached_policies_or_widen_issuance(window_server):
@@ -583,7 +587,11 @@ def test_native_session_cannot_attach_policy_through_identity(family, window_ser
     parent = _parent(base, values)
     policy_name = "fixture-identity-policy"
     policy = 'path "sys/rekey/init" { capabilities = ["update", "sudo"] }'
-    assert _call(base, parent, "PUT", f"sys/policies/acl/{policy_name}", {"policy": policy})[0] == 204
+    # The window writes only the policies it names, whatever ai-admin grants beside it.
+    for name in (policy_name, f"{policy_name}/child"):
+        for method in ("PUT", "DELETE"):
+            assert _call(base, parent, method, f"sys/policies/acl/{name}", {"policy": policy})[0] == 403
+    assert _call(base, "root", "PUT", f"sys/policies/acl/{policy_name}", {"policy": policy})[0] == 204
     path = f"identity/{family}"
     status, result = _call(base, "root", "POST", path, {"name": "fixture", "policies": []})
     assert status == 200

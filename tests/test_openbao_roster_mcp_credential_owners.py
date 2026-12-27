@@ -1,19 +1,13 @@
 """Roster-owned MCP credential access is enforced across attached policies."""
 
-from pathlib import Path
 import re
 
 import jinja2
-from ansible.parsing.dataloader import DataLoader
-from ansible.template import Templar, trust_as_template
+from ansible.template import trust_as_template
 import pytest
-import yaml
-from test_openbao_global_read_all_policy import _environment as policy_environment
-from _agent_app_logins import agent_tier_values
+from openbao_reconcile_bounds_helpers import TEMPLATES, _policy_templar, load_defaults
+from _agent_app_logins import _trust, with_agent_tier_values
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULTS = ROOT / "roles/openbao/defaults/main"
-TEMPLATES = ROOT / "roles/openbao/templates"
 KV_MOUNTS = [
     {"path": "secret"},
     {"path": "secrets-external"},
@@ -52,46 +46,20 @@ def _render_only_inputs(monkeypatch):
     monkeypatch.setenv("PROXMOX_SUBDOMAIN", "example.com")
 
 
-def _default_paths():
-    return sorted(DEFAULTS.glob("*.yml"))
-
-
 def _defaults_context(roster):
-    values = {}
-    for path in _default_paths():
-        values.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    values.update(agent_tier_values())
+    values = with_agent_tier_values(load_defaults())
     values["tofu_data"] = {"agents": roster}
     values["ansible_managed"] = "Ansible managed"
     values["llm_router_key_catalog_facts"] = {"openbao_router_key_catalog": {}}
     # The Dify AppRoles, and so the issuer policy's targets, exist only when
     # their host CIDR is supplied (08b).
     values["openbao_dify_agent_cidrs"] = "192.0.2.10/32"
-    return {name: _trust_values(value) for name, value in values.items()}
-
-
-def _trust_values(value):
-    if isinstance(value, str):
-        return trust_as_template(value)
-    if isinstance(value, list):
-        return [_trust_values(item) for item in value]
-    if isinstance(value, dict):
-        return {name: _trust_values(item) for name, item in value.items()}
-    return value
-
-
-def _templar(values):
-    loader = DataLoader()
-    loader.set_basedir(str(ROOT / "roles/openbao"))
-    templar = Templar(loader=loader)
-    templar.environment.loader = policy_environment().loader
-    templar.available_variables = values
-    return templar
+    return _trust(values)
 
 
 def _resolve_lists(roster):
     values = _defaults_context(roster)
-    templar = _templar(values)
+    templar = _policy_templar(values)
     approles = templar.template(trust_as_template(values["openbao_approles"]))
     policies = templar.template(trust_as_template(values["openbao_policies"]))
     for name in (
@@ -108,20 +76,18 @@ def _resolve_lists(roster):
 def _render_declared_policies(values, approles, policies):
     # Match the role's Templar render with the per-policy `item` context.
     rendered = {}
+    templar = _policy_templar({
+        **values,
+        "openbao_approles": approles,
+        "openbao_policies": policies,
+        "openbao_ai_api_key_mount": "secret",
+        "openbao_ai_api_key_path_prefix": "fixture-provider-keys",
+    })
     for item in policies:
         source = (TEMPLATES / item["template"]).read_text(encoding="utf-8")
-        context = {
-            **values,
-            "openbao_approles": approles,
-            "openbao_policies": policies,
-            "openbao_ai_api_key_mount": "secret",
-            "openbao_ai_api_key_path_prefix": "fixture-provider-keys",
-            "item": item,
-        }
+        templar.available_variables["item"] = item
         try:
-            rendered[item["name"]] = _templar(context).template(
-                trust_as_template(source)
-            ).strip()
+            rendered[item["name"]] = templar.template(trust_as_template(source)).strip()
         except Exception as exc:
             raise AssertionError(
                 f"failed rendering {item['name']} from {item['template']}"
@@ -130,7 +96,7 @@ def _render_declared_policies(values, approles, policies):
 
 
 def _render_template(source, values, extra=None):
-    return _templar({**values, **(extra or {})}).template(trust_as_template(source))
+    return _policy_templar({**values, **(extra or {})}).template(trust_as_template(source))
 
 
 def _render_owner_wrapper(source, owned_slugs):
@@ -201,7 +167,7 @@ def _policy_names(role):
     return names
 
 
-def _role_access_audit(roster=FIXTURE_ROSTER):
+def _role_access_audit(roster):
     values, approles, policies = _resolve_lists(roster)
     rendered = _render_declared_policies(values, approles, policies)
     stanzas_by_policy = {name: _stanzas(body) for name, body in rendered.items()}
@@ -281,7 +247,7 @@ def _shadow_rows(attached_stanzas_by_role, custodians, slugs):
 
 
 def test_mcp_credential_effective_holders_match_approle_grants():
-    values, approles, policies, rendered, attached, attached_stanzas = _role_access_audit()
+    values, approles, policies, rendered, attached, attached_stanzas = _role_access_audit(FIXTURE_ROSTER)
     ownable_slugs = values["openbao_roster_agent_ownable_slugs"]
     custodians = values["openbao_mcp_credential_custodians"]
     session_holders = values["openbao_mcp_credential_session_holders"]
@@ -403,7 +369,7 @@ def test_owned_consumer_policy_renders_do_not_leave_blank_lines_from_removed_gra
 
 
 def test_observability_policy_grants_start_their_own_line_for_every_owner_set():
-    values, _, _ = _resolve_lists(FIXTURE_ROSTER)
+    values, _approles, _policies = _resolve_lists(FIXTURE_ROSTER)
     source = (TEMPLATES / "observability-policy.hcl.j2").read_text(encoding="utf-8")
 
     for owned in ([], ["splunk"]):

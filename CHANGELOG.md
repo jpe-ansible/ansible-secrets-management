@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.241.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.241.1...v0.241.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **openbao:** let the admin window write only the policies it names ([#1360](https://github.com/jpe-ansible/ansible-secrets-management/issues/1360)) ([221c51c](https://github.com/jpe-ansible/ansible-secrets-management/commit/221c51cd23758fe9d1a11d801710e6209ec3ad12))
+
 ## [0.241.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.241.0...v0.241.1) (2026-12-27)
 
 

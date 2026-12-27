@@ -18,13 +18,11 @@ from unittest import mock
 import urllib.error
 import urllib.request
 
-from ansible.parsing.dataloader import DataLoader
 from ansible.plugins.loader import init_plugin_loader
-from ansible.template import Templar, trust_as_template
+from ansible.template import trust_as_template
 from ansible.utils.collection_loader import AnsibleCollectionConfig
-import yaml
 from _ports import loopback_port
-from test_openbao_global_read_all_policy import _environment as policy_environment
+from openbao_reconcile_bounds_helpers import _policy_templar, load_defaults
 from _agent_app_logins import agent_tier_values
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,23 +88,11 @@ def _trust(value):
     return value
 
 
-def _templar(variables):
-    loader = DataLoader()
-    loader.set_basedir(str(ROLE))
-    templar = Templar(loader=loader)
-    templar.environment.loader = policy_environment().loader
-    templar.available_variables = _trust(variables)
-    return templar
-
-
 def role_defaults():
     """Every role default plus the placeholder inventory a full render needs."""
     if not AnsibleCollectionConfig.collection_finder:
         init_plugin_loader()
-    variables = {"ansible_managed": "Ansible managed"}
-    for path in sorted((ROLE / "defaults/main").glob("*.yml")):
-        variables.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    variables.update(agent_tier_values())
+    variables = {"ansible_managed": "Ansible managed", **load_defaults(), **agent_tier_values()}
     variables["openbao_platform_env"] = _PlatformEnv()
     # A runtime fact; its entries render as apps/<name>, never killtest/.
     variables["llm_router_key_catalog_facts"] = {"openbao_router_key_catalog": {}}
@@ -114,7 +100,7 @@ def role_defaults():
 
 
 def render(variables, expression):
-    return _templar(variables).template(trust_as_template(expression))
+    return _policy_templar(_trust(variables)).template(trust_as_template(expression))
 
 
 def _call(base, token, method, path, body=None):
@@ -148,7 +134,7 @@ def _dev_server():
     server = subprocess.Popen(
         [binary, "server", "-dev", "-dev-root-token-id=root", "-dev-no-store-token", f"-dev-listen-address=127.0.0.1:{port}"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(60):
+    for _attempt in range(60):
         try:
             if _call(base, "root", "GET", "sys/health")[0] == 200:
                 return server, base
@@ -160,17 +146,25 @@ def _dev_server():
 
 
 @mock.patch.dict(os.environ, REQUIRED_ENV)
+def render_policies(variables):
+    """Reuse one template context for the catalog, with a fresh item for every policy."""
+    templar = _policy_templar(_trust(variables))
+    rendered, failed = {}, {}
+    for policy in templar.template(trust_as_template("{{ openbao_policies }}")):
+        source = (ROLE / "templates" / policy["template"]).read_text(encoding="utf-8")
+        try:
+            templar.available_variables["item"] = _trust(policy)
+            rendered[policy["name"]] = templar.template(trust_as_template(source))
+        except Exception as error:  # noqa: BLE001 - every unrendered policy is reported
+            failed[policy["name"]] = str(error).splitlines()[0]
+    return rendered, failed
+
+
 def reach(paths, approle_names=()):
     """Render every policy and ask OpenBao's dev server about `paths`."""
     variables = role_defaults()
-    result = {"approles": render(variables, "{{ openbao_approles }}"), "failed": {}, "rejected": {}, "caps": {}}
-    rendered = {}
-    for policy in render(variables, "{{ openbao_policies }}"):
-        source = (ROLE / "templates" / policy["template"]).read_text(encoding="utf-8")
-        try:
-            rendered[policy["name"]] = render({**variables, "item": policy}, source)
-        except Exception as error:  # noqa: BLE001 - every unrendered policy is reported
-            result["failed"][policy["name"]] = str(error).splitlines()[0]
+    rendered, failed = render_policies(variables)
+    result = {"approles": render(variables, "{{ openbao_approles }}"), "failed": failed, "rejected": {}, "caps": {}}
     server, base = _dev_server()
     try:
         status, body = _call(
