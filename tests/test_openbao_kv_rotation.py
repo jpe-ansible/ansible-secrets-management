@@ -256,7 +256,7 @@ def _assert_invalid_targets(subtests, cases):
 def test_basic_auth_validation_accepts_valid_username_and_rejects_bad_cases(subtests):
     valid = _row("svc-a", "apps/svc-a")
     probe = valid["probe"]
-    probe.update(url="https://host.example.com/check", basic_auth_username="mirror")
+    probe.update(url="https://svc-a.example.invalid/check", basic_auth_username="mirror")
     with subtests.test(username="mirror"):
         assert _run_validation([valid]).returncode == 0, "valid basic auth username mirror"
 
@@ -276,6 +276,8 @@ def test_rotation_group_accepts_safe_names_and_rejects_unsafe_names(subtests):
     with subtests.test(group="media"):
         assert _run_validation([valid]).returncode == 0, "valid rotation group media"
     _assert_invalid_targets(subtests, {f"group={group!r}": dict(valid, group=group) for group in ("Media", "a/b", "")})
+    with subtests.test(case="a single invalid target"):
+        _assert_target_rejected({**valid, "group": "Media"})
 
 
 def _assert_target_rejected(row: dict, **token_refs: dict) -> str:
