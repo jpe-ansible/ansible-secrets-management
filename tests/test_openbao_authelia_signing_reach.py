@@ -9,7 +9,6 @@ is exact: a new reader fails here until it is added on purpose.
 """
 
 import os
-from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -18,10 +17,10 @@ from test_openbao_hatchet_killtest_policy_reach import (
     _call,
     _dev_server,
     render,
+    render_policies,
     role_defaults,
 )
 
-ROLE = Path(__file__).resolve().parents[1] / "roles/openbao"
 DATA = "secret/data/apps/authelia-signing"
 # Break-glass and human-unlocked identities, the human operator, and the apps/*
 # writers (the Authelia signing writer, apps seed and rotation). No standing AI reader:
@@ -53,13 +52,8 @@ def reach_by_approle():
         variables = role_defaults()
         writer_name = variables["openbao_authelia_signing_writer_approle_name"]
         approles = render(variables, "{{ openbao_approles }}")
-        rendered = {
-            policy["name"]: render(
-                {**variables, "item": policy},
-                (ROLE / "templates" / policy["template"]).read_text(encoding="utf-8"),
-            )
-            for policy in render(variables, "{{ openbao_policies }}")
-        }
+        rendered, failed = render_policies(variables)
+        assert not failed, failed
     server, base = _dev_server()
     try:
         for name, text in rendered.items():
@@ -90,7 +84,7 @@ def reach_by_approle():
 
 
 def test_the_approles_that_can_read_the_signing_key_are_exact(reach_by_approle):
-    caps, _, writer_name = reach_by_approle
+    caps, _policy_caps, writer_name = reach_by_approle
     readers = {name for name, held in caps.items() if "read" in held or "root" in held}
     assert readers == READERS | {writer_name}
 
@@ -98,18 +92,18 @@ def test_the_approles_that_can_read_the_signing_key_are_exact(reach_by_approle):
 def test_the_authelia_signing_writer_holds_exactly_create_read_update_on_the_signing_key(
     reach_by_approle,
 ):
-    caps, _, writer_name = reach_by_approle
+    caps, _policy_caps, writer_name = reach_by_approle
     assert caps[writer_name] == ["create", "read", "update"]
 
 
 def test_no_standing_ai_reader_reaches_the_signing_key(reach_by_approle):
-    caps, _, _writer_name = reach_by_approle
+    caps, _policy_caps, _writer_name = reach_by_approle
     for name in ("ai-readonly", "ai-elevated", "ai-orchestrator", "semaphore", "ansible-converge"):
         assert caps[name] == ["deny"], name
 
 
 def test_client_secret_readers_cannot_reach_the_signing_key(reach_by_approle):
-    _, policy_caps, _writer_name = reach_by_approle
+    _caps, policy_caps, _writer_name = reach_by_approle
     for name in CLIENT_SECRET_READERS:
         assert policy_caps[name] == ["deny"], name
 
@@ -117,5 +111,5 @@ def test_client_secret_readers_cannot_reach_the_signing_key(reach_by_approle):
 def test_the_standing_ci_deploy_identity_is_denied_the_signing_key(reach_by_approle):
     # iac-platform-deploy reads apps/* through read-apps, so it holds a client-secret
     # read on the same leaf family. Denied at the AppRole's full policy list.
-    caps, _, _writer_name = reach_by_approle
+    caps, _policy_caps, _writer_name = reach_by_approle
     assert caps["iac-platform-deploy"] == ["deny"]

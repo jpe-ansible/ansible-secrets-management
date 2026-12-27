@@ -156,17 +156,20 @@ def _effective_policy_union(policy_stanzas, target):
     return set().union(*matching) if matching else set()
 
 
+def _policy_templar(variables):
+    loader = DataLoader()
+    loader.set_basedir(str(ROOT / "roles" / "openbao"))
+    # Mirrors Ansible's search path so a bare include in a converge template resolves.
+    return Templar(loader=loader, variables=variables).copy_with_new_env(
+        searchpath=[str(TEMPLATES), str(ROOT / "roles" / "openbao")],
+    )
+
+
 def _render(template, values, *, policy_exclusions=None):
     context = dict(values)
     if policy_exclusions is not None:
         context["openbao_reconcile_policy_excluded_names"] = policy_exclusions
-    loader = DataLoader()
-    loader.set_basedir(str(ROOT / "roles" / "openbao"))
-    # Mirrors Ansible's search path so a bare include in a converge template resolves.
-    templar = Templar(loader=loader, variables=_trust(context)).copy_with_new_env(
-        searchpath=[str(TEMPLATES), str(ROOT / "roles" / "openbao")],
-    )
-    return templar.template(
+    return _policy_templar(_trust(context)).template(
         trust_as_template(template.read_text(encoding="utf-8"))
     )
 
