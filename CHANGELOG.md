@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.245.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.2...v0.245.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **openbao:** drop the unused e2e grant of the runner policy ([#1445](https://github.com/jpe-ansible/ansible-secrets-management/issues/1445)) ([aa4d6ab](https://github.com/jpe-ansible/ansible-secrets-management/commit/aa4d6abf2099db96b2b1231456d090914e866254))
+
 ## [0.245.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.1...v0.245.2) (2026-12-27)
 
 
