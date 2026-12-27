@@ -138,8 +138,8 @@ class PolicyTextChangeAck(unittest.TestCase):
         variables = {
             "ansible_check_mode": True,
             "openbao_bootstrap_token": "s.test",
-            "openbao_select": {},
-            "openbao_policy_text_changes": ["hermes"],
+            "openbao_select": {"policies": ["hermes"]},
+            "openbao_changed_policy_names": ["hermes"],
             "openbao_existing_policy_map": LIVE,
             "openbao_rendered_policy_map": RENDERED,
         }
