@@ -186,6 +186,7 @@ openbao_reconcile_agent_flow_role_names:
   - github-agent-ci-fix
 # A workspace listed here has its JWT role written by the reconcile identity by exact path.
 openbao_reconcile_terrakube_role_names:
+  - aws-github-events
   - slack-apps
   - tf-agents
   - tf-cloudflare

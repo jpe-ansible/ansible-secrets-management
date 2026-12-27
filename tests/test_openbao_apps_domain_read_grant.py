@@ -337,12 +337,11 @@ def test_apps_policy_renders_only_the_youtrack_ext_slack_bot_token_leaf():
 def test_apps_policy_renders_only_its_exact_config_leaves():
     names = _yaml(NAMES_FILE)
     leaves = names["openbao_apps_config_leaves"]
-    assert leaves == ["slack/youtrack"]
+    assert leaves == ["slack/youtrack", "apps/github-events"]
 
     rendered = _render_apps_policy(_read_apps(names), config_leaves=tuple(leaves))
     expected = [
-        ("config/data/slack/youtrack", ("read",)),
-        ("config/metadata/slack/youtrack", ("read",)),
+        (f"config/{kind}/{leaf}", ("read",)) for kind in ("data", "metadata") for leaf in leaves
     ]
     config_grants = sorted(
         (path, tuple(re.findall(r'"([^"]+)"', capabilities)))
