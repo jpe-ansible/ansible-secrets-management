@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.243.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.243.0...v0.243.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **openbao:** show the text difference of a selected policy in check mode ([#1434](https://github.com/jpe-ansible/ansible-secrets-management/issues/1434)) ([1f3b73d](https://github.com/jpe-ansible/ansible-secrets-management/commit/1f3b73d2515ce3ff570d8e8a6b5e8447e19354f2))
+
 ## [0.243.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.242.0...v0.243.0) (2026-12-27)
 
 
