@@ -224,14 +224,13 @@
   ansible.utils.fact_diff:
     before: "{{ (openbao_existing_policy_map | default({})).get(item, '') }}"
     after: "{{ (openbao_rendered_policy_map | default({})).get(item, '') }}"
-  loop: "{{ openbao_policy_text_changes | default([]) }}"
+  loop: "{{ openbao_changed_policy_names | default([]) }}"
   register: openbao_policy_text_diffs
   check_mode: false
   changed_when: false
   when:
     - ansible_check_mode
     - openbao_bootstrap_token is defined
-    - openbao_select | default({}) | length == 0
 
 # Printed explicitly: with changed_when false the --diff callback may not show fact_diff's own output.
 - name: Show the policy text diffs in check mode
@@ -243,7 +242,6 @@
   when:
     - ansible_check_mode
     - openbao_bootstrap_token is defined
-    - openbao_select | default({}) | length == 0
 
 - name: Refuse policy text changes that are not acknowledged
   ansible.builtin.assert:

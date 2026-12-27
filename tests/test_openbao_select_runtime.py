@@ -80,10 +80,12 @@ def test_native_collection_selection(tmp_path, selection, cap, expected, failure
 
 
 @pytest.mark.parametrize(("inputs", "expected"), [
-    ({"openbao_rbac_policy_name": "apps"}, {"policies": [{"name": "apps"}], "approles": []}),
+    ({"openbao_rbac_policy_name": "apps",
+      "openbao_approle_secret_id_rotate_scheduled_policy_name": "read-apps"},
+     {"policies": [{"name": "apps"}, {"name": "read-apps"}], "approles": []}),
     ({"openbao_approle_config_name": "backup"}, {"policies": [], "approles": [{"name": "backup"}]}),
 ])
-def test_retired_inputs_still_select_one_object(tmp_path, inputs, expected):
+def test_retired_inputs_select_the_object_and_the_rotator_policy(tmp_path, inputs, expected):
     output, returncode = _run_selection(tmp_path, inputs, 25, expected, role_inputs=True)
     assert returncode == 0, output
 
@@ -96,7 +98,8 @@ def test_no_input_keeps_the_full_set_through_the_role_defaults(tmp_path):
 
 @pytest.mark.parametrize("selection", [{"approles": ["backup"]}, {}])
 def test_retired_input_beside_a_different_selection_is_refused(tmp_path, selection):
-    inputs = {"openbao_rbac_policy_name": "apps", "openbao_select": selection}
+    inputs = {"openbao_rbac_policy_name": "apps", "openbao_select": selection,
+              "openbao_approle_secret_id_rotate_scheduled_policy_name": "read-apps"}
     output, returncode = _run_selection(tmp_path, inputs, 25, {}, role_inputs=True)
     assert returncode != 0 and "Use openbao_select alone" in output, output
     assert "TASK [Assert the selected targets]" not in output

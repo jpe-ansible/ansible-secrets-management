@@ -298,8 +298,6 @@ def test_check_mode_reports_create_and_policy_drift_without_running_writes():
         "Report AppRoles that would be created in check mode",
         "Report AppRole policy attachment changes in check mode",
         "Sync selected RBAC policies through the role's policy path",
-        "Compute unified diffs for selected RBAC policy changes in check mode",
-        "Show selected RBAC policy diffs in check mode",
     ):
         if name.startswith("Report AppRole"):
             task = _named_task(tasks, name)
@@ -314,13 +312,6 @@ def test_check_mode_reports_create_and_policy_drift_without_running_writes():
                 == "init/08-rbac-policies.yml"
             )
             assert task["when"] == "openbao_select.policies is defined"
-            continue
-        task = _named_task(tasks, name)
-        assert "ansible_check_mode" in task["when"]
-        if name.startswith("Compute"):
-            assert "ansible.utils.fact_diff" in task
-        else:
-            assert "ansible.builtin.debug" in task
 
     assert "[--check]" in PLAYBOOK.read_text(encoding="utf-8")
 

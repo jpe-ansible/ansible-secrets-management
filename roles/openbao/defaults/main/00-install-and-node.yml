@@ -125,9 +125,12 @@ openbao_cli_become: >-
 
 # --- Optional per-kind object selection ------------------------------------
 # Rename shim: the retired single-object inputs still select that one object.
+# A policy run also selects the scheduled rotator's policy, which names every
+# rotated login, so a new login is rotatable from its first policy run.
 openbao_select_retired_inputs: >-
   {{ {}
-     | combine({'policies': [openbao_rbac_policy_name]}
+     | combine({'policies': [openbao_rbac_policy_name,
+                             openbao_approle_secret_id_rotate_scheduled_policy_name] | unique}
                if openbao_rbac_policy_name | default('') | length > 0 else {})
      | combine({'approles': [openbao_approle_config_name]}
                if openbao_approle_config_name | default('') | length > 0 else {}) }}

@@ -252,33 +252,6 @@
         tasks_from: init/08-rbac-policies.yml
       when: openbao_select.policies is defined
 
-    - name: Compute unified diffs for selected RBAC policy changes in check mode
-      ansible.utils.fact_diff:
-        before: "{{ (openbao_existing_policy_map | default({})).get(item, '') }}"
-        after: "{{ (openbao_rendered_policy_map | default({})).get(item, '') }}"
-      loop: "{{ openbao_changed_policy_names | default([]) }}"
-      loop_control:
-        label: "{{ item }}"
-      register: openbao_admin_window_policy_diffs
-      check_mode: false
-      changed_when: false
-      when:
-        - ansible_check_mode
-        - openbao_select.policies is defined
-        - openbao_bootstrap_token is defined
-
-    - name: Show selected RBAC policy diffs in check mode
-      ansible.builtin.debug:
-        msg: "{{ [item.item ~ ':'] + (item.diff_lines | default([])) }}"
-      loop: >-
-        {{ openbao_admin_window_policy_diffs.results | default([])
-           | rejectattr('skipped', 'defined') | list }}
-      loop_control:
-        label: "{{ item.item }}"
-      when:
-        - ansible_check_mode
-        - openbao_select.policies is defined
-
     # 05b reads openbao_mounts_raw; init.yml registers it, but this playbook skips init.yml.
     - name: List enabled secrets engines for the selected GitHub App mounts
       ansible.builtin.import_tasks: ../roles/openbao/tasks/init/03a-list-secrets-engines.yml
