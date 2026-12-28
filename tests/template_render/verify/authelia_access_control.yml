@@ -158,6 +158,7 @@
           - _hermes_client.response_types == ['code']
           - _hermes_client.scopes == ['openid', 'profile', 'email', 'offline_access']
           - _hermes_client.authorization_policy == 'hermes_operator_only'
+          - _hermes_client.lifespan == authelia_oidc_hermes_lifespan_name
           - _hermes_client.require_pkce | bool
           - _hermes_client.pkce_challenge_method == 'S256'
           - _hermes_client.token_endpoint_auth_method == 'none'
@@ -174,6 +175,31 @@
         _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
         _matches: "{{ _oidc.clients | selectattr('client_id', 'eq', item.client_id) | list }}"
         _hermes_client: "{{ _matches | first }}"
+
+    - name: Assert the Hermes lifespan changes only the refresh token
+      ansible.builtin.assert:
+        that:
+          - _custom_lifespan.refresh_token == authelia_oidc_hermes_refresh_token_lifespan
+          - _custom_lifespan.access_token is not defined
+          - _custom_lifespan.id_token is not defined
+          - _oidc.lifespans.device_code == '1h'
+        fail_msg: >-
+          The Hermes lifespan must extend refresh tokens while retaining the
+          global access and ID token lifespans and the device-code lifespan.
+      vars:
+        _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
+        _custom_lifespan: "{{ _oidc.lifespans.custom[authelia_oidc_hermes_lifespan_name] }}"
+
+    - name: Assert a non-Hermes client does not use the Hermes lifespan
+      ansible.builtin.assert:
+        that:
+          - _matches | length == 1
+          - _non_hermes_client.lifespan is not defined
+        fail_msg: The Hermes custom lifespan must not apply to the Homarr client.
+      vars:
+        _oidc: "{{ (_authelia_raw.content | b64decode | from_yaml).identity_providers.oidc }}"
+        _matches: "{{ _oidc.clients | selectattr('client_id', 'eq', authelia_oidc_homarr_client_id) | list }}"
+        _non_hermes_client: "{{ _matches | first }}"
 
     - name: Assert the default-deny Hermes policy allows only the operator group
       ansible.builtin.assert:

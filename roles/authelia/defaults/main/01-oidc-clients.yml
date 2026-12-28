@@ -4,6 +4,11 @@
 # a single main.yml grew past the repo's per-file token gate.
 # Subject: OIDC relying parties (client ids, redirect URIs, secrets).
 
+# Only the Hermes refresh token is customized; Authelia inherits other token
+# lifespans from its global defaults.
+authelia_oidc_hermes_lifespan_name: hermes_dashboard
+authelia_oidc_hermes_refresh_token_lifespan: 30d
+
 # Hermes Dashboard clients are public PKCE clients with no client secret: one per
 # agent in tofu_data.hermes_agents. The Dashboard signs in under the hostname of
 # its published route, which can differ from the container key and from the guest's
