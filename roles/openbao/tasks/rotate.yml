@@ -153,3 +153,11 @@
        | map('flatten') }}
   loop_control:
     label: "{{ item.1 }}{{ item.0.item.key }}{{ item.2 }}"
+  register: openbao_disabled_rotator_files
+
+- name: Reload systemd after removing the units of disabled rotators
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when:
+    - ansible_virtualization_type | default('') != 'docker'
+    - openbao_disabled_rotator_files is changed
