@@ -120,3 +120,36 @@
     - item.value.enabled | bool
     - (item.value.role_id | default('')) | length > 0
     - (item.value.secret_id | default('')) | length > 0
+
+# `systemctl disable` fails on a unit that does not exist, so look first.
+- name: Look for timers of disabled rotators
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/openbao-rotate-{{ item.key }}.timer"
+  loop: "{{ openbao_rotators | dict2items | rejectattr('value.enabled') }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: openbao_disabled_rotator_timers
+
+- name: Stop the timers of disabled rotators
+  ansible.builtin.systemd:
+    name: "openbao-rotate-{{ item.item.key }}.timer"
+    state: stopped
+    enabled: false
+  loop: "{{ openbao_disabled_rotator_timers.results | selectattr('stat.exists') }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: ansible_virtualization_type | default('') != 'docker'
+
+- name: Remove the files of disabled rotators
+  ansible.builtin.file:
+    path: "{{ item.1 }}{{ item.0.item.key }}{{ item.2 }}"
+    state: absent
+  loop: >-
+    {{ openbao_disabled_rotator_timers.results | selectattr('stat.exists')
+       | product([['/etc/systemd/system/openbao-rotate-', '.service'],
+                  ['/usr/local/bin/openbao-rotate-', '.sh'],
+                  [openbao_config_dir ~ '/openbao-rotate-', '.env'],
+                  ['/etc/systemd/system/openbao-rotate-', '.timer']])
+       | map('flatten') }}
+  loop_control:
+    label: "{{ item.1 }}{{ item.0.item.key }}{{ item.2 }}"

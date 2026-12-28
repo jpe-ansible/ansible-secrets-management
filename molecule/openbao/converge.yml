@@ -45,6 +45,7 @@
     # invokes `molecule test`, not the play. This also exercises the row
     # without depending on `ingress_domain`, which this scenario's inventory
     # never sets.
+    openbao_splunk_mcp_rotate_enabled: true
     openbao_splunk_mcp_rotate_role_id: "test-splunk-mcp-rotate-role-id"
     openbao_splunk_mcp_rotate_secret_id: "test-splunk-mcp-rotate-secret-id"
     openbao_splunk_mcp_rotate_ntfy_url: "http://ntfy.test/secrets-security"

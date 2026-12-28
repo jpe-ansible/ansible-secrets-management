@@ -117,7 +117,8 @@ openbao_rotators:
     minter_secret: apps/splunk-rotator
     healthcheck_url: "{{ openbao_splunk_mcp_rotate_healthcheck_url }}"
     ntfy_url: "{{ openbao_splunk_mcp_rotate_ntfy_url }}"
-openbao_splunk_mcp_rotate_enabled: true
+# Off: the Splunk role renews this token before it expires.
+openbao_splunk_mcp_rotate_enabled: false
 # --- splunk-mcp rotator knobs (the table row above points at these; kept as
 # standalone vars for the same reason the slack-admin knobs below are split
 # out — a scenario that needs a different value (e.g. molecule, which has no
