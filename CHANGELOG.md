@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.246.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.3...v0.246.0) (2026-12-28)
+
+
+### Features
+
+* **authelia:** extend Hermes OIDC refresh lifetime ([#1455](https://github.com/jpe-ansible/ansible-secrets-management/issues/1455)) ([8774ee7](https://github.com/jpe-ansible/ansible-secrets-management/commit/8774ee7a7ce03cf8dd67f5690a332036079b8b65))
+
 ## [0.245.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.2...v0.245.3) (2026-12-27)
 
 
