@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "roles/openbao/templates"
 CONVERGE = TEMPLATES / "ansible-converge-policy.hcl.j2"
 SEMAPHORE = TEMPLATES / "semaphore-policy.hcl.j2"
+RUNNER = TEMPLATES / "github-runner-policy.hcl.j2"
 PATH_BLOCK = re.compile(r'path "([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^]]+)\]\s*\}', re.MULTILINE)
 MOUNT = "{{ openbao_kv_mount }}"
 
@@ -47,13 +48,19 @@ def test_converge_grants_the_rotator_credentials_at_exact_paths_only() -> None:
     assert sorted(rotator) == sorted(f"{MOUNT}/{kind}/apps/splunk-rotator" for kind in ("data", "metadata"))
 
 
-def test_converge_grants_the_agent_session_search_token_at_exact_paths_only() -> None:
+def test_converge_grants_the_app_search_tokens_at_exact_paths_only() -> None:
     grants = _grants(CONVERGE)
-    assert grants[f"{MOUNT}/data/apps/llamaindex"] == ("create", "update", "read")
-    assert grants[f"{MOUNT}/metadata/apps/llamaindex"] == ("read",)
-    assert grants[f"{MOUNT}/undelete/apps/llamaindex"] == ("update",)
+    for app in ("llamaindex", "e2e-splunk"):
+        assert grants[f"{MOUNT}/data/apps/{app}"] == ("create", "update", "read")
+        assert grants[f"{MOUNT}/metadata/apps/{app}"] == ("read",)
+        assert grants[f"{MOUNT}/undelete/apps/{app}"] == ("update",)
     apps = sorted(path for path in grants if "/apps/" in path)
     assert apps == sorted(
-        [f"{MOUNT}/{kind}/apps/llamaindex" for kind in ("data", "metadata", "undelete")]
+        [f"{MOUNT}/{kind}/apps/{app}" for app in ("llamaindex", "e2e-splunk") for kind in ("data", "metadata", "undelete")]
         + [f"{MOUNT}/{kind}/apps/splunk-rotator" for kind in ("data", "metadata")]
     )
+
+
+def test_the_runner_reads_only_the_end_to_end_test_secret() -> None:
+    kv = {path: caps for path, caps in _grants(RUNNER).items() if path.startswith(MOUNT)}
+    assert kv == {f"{MOUNT}/{kind}/apps/e2e-splunk": ("read",) for kind in ("data", "metadata")}
