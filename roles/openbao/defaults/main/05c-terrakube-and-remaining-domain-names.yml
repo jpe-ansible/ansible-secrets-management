@@ -161,7 +161,9 @@ openbao_terrakube_workspaces:
     #     to CREATE cannot live in a subtree the model deliberately keeps
     #     read-only — siting it there turns a routine mint into a request to
     #     widen the access model.
-    kv_read: [apps/semaphore, platform/object-storage]
+    #
+    # apps/semaphore-catalog holds template and repository entries, no credential.
+    kv_read: [apps/semaphore, apps/semaphore-catalog, platform/object-storage]
   - name: slack-apps
     # Manages Slack app manifests as code. Reads the Slack app-configuration
     # token (the scheduled slack-admin rotator owns rotation) and the per-app
