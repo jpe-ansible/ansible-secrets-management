@@ -115,6 +115,9 @@ identity_providers:
     # matches the final one-hour approval link the unlock helper sends.
     lifespans:
       device_code: 1h
+      custom:
+        {{ authelia_oidc_hermes_lifespan_name }}:
+          refresh_token: '{{ authelia_oidc_hermes_refresh_token_lifespan }}'
     authorization_policies:
       deny_household:
         default_policy: two_factor
@@ -191,6 +194,7 @@ identity_providers:
         response_types:
           - code
         authorization_policy: hermes_operator_only
+        lifespan: '{{ authelia_oidc_hermes_lifespan_name }}'
         require_pkce: true
         pkce_challenge_method: S256
         token_endpoint_auth_method: none
