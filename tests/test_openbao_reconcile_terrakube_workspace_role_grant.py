@@ -35,6 +35,7 @@ EXPECTED_ROLE_POLICIES = {
     "slack-apps": ["terrakube-slack-apps"],
     "tf-agents": ["terrakube-tf-agents"],
     "tf-cloudflare": ["terrakube-tf-cloudflare", "terrakube-tf-cloudflare-ingress"],
+    "tf-hermes": ["terrakube-tf-hermes"],
     "tf-homelab-apps-biz-docker": [
         "arrangement-tf-homelab-apps-biz-docker",
         "terrakube-tf-homelab-apps-biz-docker",

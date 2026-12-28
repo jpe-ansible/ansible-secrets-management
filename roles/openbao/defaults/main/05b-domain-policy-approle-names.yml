@@ -190,6 +190,7 @@ openbao_reconcile_terrakube_role_names:
   - slack-apps
   - tf-agents
   - tf-cloudflare
+  - tf-hermes
   - tf-homelab-apps-biz-docker
   - tf-homelab-apps-biz-nexus
   - tf-smarthome
