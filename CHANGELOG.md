@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.246.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.246.0...v0.246.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* private application names out ([#1461](https://github.com/jpe-ansible/ansible-secrets-management/issues/1461)) ([c06b02b](https://github.com/jpe-ansible/ansible-secrets-management/commit/c06b02bdd9f0bd02740a057c24f04565e0b29cd0))
+
 ## [0.246.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.3...v0.246.0) (2026-12-28)
 
 
