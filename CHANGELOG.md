@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.247.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.1...v0.247.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **openbao:** keep SSH critical options with the signing role ([#1472](https://github.com/jpe-ansible/ansible-secrets-management/issues/1472)) ([ee841c9](https://github.com/jpe-ansible/ansible-secrets-management/commit/ee841c9d66add09bbbd87eba78ae004650a2ac29))
+
 ## [0.247.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.0...v0.247.1) (2026-12-28)
 
 
