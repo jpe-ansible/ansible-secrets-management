@@ -2,7 +2,7 @@
 collections:
   - name: https://github.com/ansible-collections/amazon.aws.git
     type: git
-    version: 3c86a79c06218b400dc3f604ae92ef8e118c53b8 # 12.0.0
+    version: f0a5a5eb42e381cf1783d93ebc819cd385c82ee7 # 12.2.0
 
   - name: https://github.com/ansible-collections/ansible.utils.git
     type: git
@@ -14,7 +14,7 @@ collections:
 
   - name: https://github.com/ansible-collections/community.docker.git
     type: git
-    version: 6be1a09bebd60cb5d07e4f4753b2f393e44fe0e2 # 5.4.0
+    version: ade613b433b4511d918141ad926b88b5c623a207 # 5.4.2
 
   - name: https://github.com/ansible-collections/community.general.git
     type: git
