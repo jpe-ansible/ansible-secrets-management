@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.247.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.0...v0.247.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **openbao:** generate the Nexus admin password ([#1466](https://github.com/jpe-ansible/ansible-secrets-management/issues/1466)) ([d5b30cd](https://github.com/jpe-ansible/ansible-secrets-management/commit/d5b30cd00314dbd5a602090810e538d90c80b433))
+
 ## [0.247.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.246.1...v0.247.0) (2026-12-28)
 
 
