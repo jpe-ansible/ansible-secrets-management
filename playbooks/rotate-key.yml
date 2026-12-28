@@ -3,12 +3,12 @@
 #
 # Generic by construction: every entry is a KV item whose field names are
 # already the UPPER_SNAKE environment variable names the roles read
-# (SONARR_API_KEY, PROWLARR_API_KEY, ...). So rotating any of them is the
+# (SONARR_API_KEY, RADARR_API_KEY, ...). So rotating any of them is the
 # same steps — generate or mint, read-modify-write, re-converge — with no
 # per-key special casing.
 #
 #   ansible-playbook playbooks/rotate-key.yml \
-#     -e rotate_domain=media -e rotate_entry=prowlarr -e rotate_field=PROWLARR_API_KEY
+#     -e rotate_domain=media -e rotate_entry=sonarr -e rotate_field=SONARR_API_KEY
 #
 # `rotate_mount` and `rotate_path` generalize the target beyond apps/<domain>:
 #
