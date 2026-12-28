@@ -172,6 +172,7 @@ def test_ssh_user_roles_view_excludes_host_cert():
         "automation-ai",
         "automation-ai-diag",
         "automation-ansible",
+        "automation-model-backup",
         "automation-semaphore",
         "ci-runner",
     }
@@ -189,7 +190,13 @@ def test_exec_only_roles_share_one_body_and_diag_is_short_lived_and_ptyless():
     overrides, so a new one cannot drift in extensions; the trusted-AI
     diagnostic role is the shortest-lived cert and never gets a pty."""
     by_name = {r["name"]: r for r in LIVE_SSH_ROLES}
-    for name in ("automation-ansible", "automation-semaphore", "ci-runner", "automation-ai-diag"):
+    for name in (
+        "automation-ansible",
+        "automation-model-backup",
+        "automation-semaphore",
+        "ci-runner",
+        "automation-ai-diag",
+    ):
         assert by_name[name]["extensions"] == {}, name
     diag = by_name["automation-ai-diag"]
     assert diag["ttl"] == 900
@@ -239,6 +246,7 @@ def test_ssh_sign_policies_never_include_a_standalone_host_cert_leaf():
         "ssh-sign-automation-ai",
         "ssh-sign-automation-ai-diag",
         "ssh-sign-automation-ansible",
+        "ssh-sign-automation-model-backup",
         "ssh-sign-automation-semaphore",
         "ssh-sign-ci-runner",
     }
