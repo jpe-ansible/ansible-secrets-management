@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.247.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.246.1...v0.247.0) (2026-12-28)
+
+
+### Features
+
+* **openbao:** grant the e2e Splunk search secret to its writer and reader ([#1464](https://github.com/jpe-ansible/ansible-secrets-management/issues/1464)) ([bc95bc0](https://github.com/jpe-ansible/ansible-secrets-management/commit/bc95bc03299c19f0cc2a647ba799c4e931c922e5))
+
 ## [0.246.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.246.0...v0.246.1) (2026-12-28)
 
 
