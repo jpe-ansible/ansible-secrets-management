@@ -401,7 +401,7 @@
         that:
           - _case6.rc == 0
           - >-
-            'rotated hermes_homelab_check_splunk_search_token at secret/apps/homelab-check'
+            'rotated hermes_homelab_check_splunk_search_token at secret/data/apps/homelab-check'
             in (_case6.stdout + _case6.stderr)
           - "'/services/mcp_token?username=fixture-search-user' in _calls"
           - "'/services/authorization/tokens?output_mode=json&username=fixture-search-user&count=0' in _calls"
