@@ -26,6 +26,8 @@ ansible-galaxy install -r requirements.yml --force
 Consume a role by its fully qualified name, for example `dryvist.secrets_management.openbao`.
 Each role's README and defaults files list the inputs that the role reads.
 
+`playbooks/upgrade.yml` upgrades the packages of the Authelia guests one after another and stops at the first that fails.
+
 ## KV value rotation
 
 The rotator reads private JSON rows from `OPENBAO_KV_ROTATION_TARGETS`. A row has `name`,
