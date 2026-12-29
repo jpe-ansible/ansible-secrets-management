@@ -8,9 +8,14 @@
 # roles/splunk_docker/tasks/manage_one_user.yml, run here from the OpenBao
 # side on a schedule instead of at Splunk-converge time.
 #
-# A missing target is not bootstrapped here: the row's publisher creates it,
-# while this rotator only reads and updates an existing KV entry. A 404 is a
-# clean skip until that publisher has created the path; other read errors fail.
+# Bootstrapping secret/ai/mcp/splunk from nothing is NOT this rotator's job:
+# the splunk-mcp-rotate policy grants no `create` on that path, and kv_read
+# below fail()s loud on a read error rather than tolerating a 404. The path
+# is expected to already exist, seeded by ansible-splunk's own converge
+# (roles/splunk_docker/tasks/manage_one_user.yml) before this rotator's
+# first fire — if that ordering is ever violated, every cycle fails loud
+# rather than silently creating a row, which is the correct failure mode
+# for a least-privilege identity that was deliberately given no `create`.
 ROTATE_AT_DAYS={{ rotator.rotate_at_days }}
 FIELD="{{ rotator.field }}"
 MINTER_DATA_PATH="{{ openbao_kv_mount }}/data/{{ rotator.minter_secret }}"
@@ -64,7 +69,7 @@ splunk_mcp_token_ids() {
 
 do_rotate() {
   local bao_tok minter mgmt_url user target_user pass before_ids mint_resp new_tok after_ids new_id \
-        probe_body probe_status probe_file entry cur_ver merged code stale_ids id path_status
+        probe_body probe_status probe_file entry cur_ver merged code stale_ids id
 
   bao_tok="$(bao_login)" || fail "AppRole login failed"
 
@@ -80,17 +85,6 @@ do_rotate() {
   target_user="{{ rotator.target_user }}"
   [ -n "${target_user}" ] || fail "target Splunk user is not configured"
 {% endif %}
-
-  path_status="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' \
-    -H @<(printf 'X-Vault-Token: %s\n' "${bao_tok}") "${BAO_ADDR}/v1/${KV_DATA_PATH}")"
-  case "${path_status}" in
-    404)
-      log "${FIELD} at ${KV_DATA_PATH} does not exist yet — skipping rotation"
-      return 0
-      ;;
-    200) ;;
-    *) fail "checking ${KV_DATA_PATH} failed (HTTP ${path_status})" ;;
-  esac
 
   before_ids="$(splunk_mcp_token_ids "${mgmt_url}" "${user}" "${target_user}" "${pass}")" || before_ids=""
 

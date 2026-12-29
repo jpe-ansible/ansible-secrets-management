@@ -98,8 +98,8 @@
           [ "${1:-}" = login ] || exit 64
           echo test-vault-token
 
-    # Stubs KV-v2 reads/writes for both exact token leaves and the minter
-    # secret, plus Splunk's mint/probe/
+    # Stubs the KV-v2 data+metadata read/write for
+    # secret/ai/mcp/splunk and the minter secret, and Splunk's mint/probe/
     # list/revoke endpoints. A GET vs POST-write on the same KV data URL is
     # distinguished by the script's own `-o` flag (kv_write_cas always
     # passes -o; kv_read never does) — same convention as the Slack test's
@@ -115,6 +115,7 @@
           #!/usr/bin/env bash
           args=("$@")
           url="${args[-1]}"
+          printf '%s\n' "${url}" >> "${STUB_CALL_LOG:-/dev/null}"
           case "$*" in
             *test-vault-token* | *tok-new*)
               echo "stub curl: a credential is in the arguments" >&2
@@ -123,15 +124,12 @@
           esac
           outfile=""
           has_o=0
-          has_data=0
           for i in "${!args[@]}"; do
             if [ "${args[$i]}" = "-o" ]; then
               has_o=1
               outfile="${args[$((i + 1))]}"
             fi
-            if [ "${args[$i]}" = "--data-binary" ]; then has_data=1; fi
           done
-          printf '%s|has_data=%s\n' "${url}" "${has_data}" >> "${STUB_CALL_LOG:-/dev/null}"
           case "${url}" in
             *"/metadata/ai/mcp/splunk" | *"/metadata/apps/homelab-check")
               is_patch=0
@@ -147,19 +145,22 @@
             *"/data/apps/splunk-rotator")
               echo '{"data":{"data":{"mgmt_url":"https://splunk-test","username":"mcpuser","password":"pw"}}}'
               ;;
-            *"/data/ai/mcp/splunk" | *"/data/apps/homelab-check")
-              if [ "${STUB_PATH_MISSING:-0}" = "1" ]; then
-                echo 404
-              elif [ "${has_data}" = "1" ]; then
-                jq -e '.options.cas == 3 and (([.data[]] | index("tok-new")) != null)' >/dev/null || exit 1
+            *"/data/ai/mcp/splunk")
+              if [ "${has_o}" = "1" ]; then
+                jq -e '.options.cas == 3 and .data.SPLUNK_MCP_TOKEN == "tok-new"' >/dev/null || exit 1
                 echo "${STUB_WRITE_CODE:-200}"
-              elif [ "${has_o}" = "1" ]; then
-                echo 200
-              elif [[ "${url}" == *"/data/apps/homelab-check" ]]; then
-                echo '{"data":{"data":{"hermes_homelab_check_splunk_search_token":"oldtoken"},'\
-                  '"metadata":{"version":3}}}'
               else
                 echo '{"data":{"data":{"SPLUNK_MCP_TOKEN":"oldtoken"},"metadata":{"version":3}}}'
+              fi
+              ;;
+            *"/data/apps/homelab-check")
+              if [ "${has_o}" = "1" ]; then
+                jq -e '.options.cas == 3 and
+                  .data.hermes_homelab_check_splunk_search_token == "tok-new"' >/dev/null || exit 1
+                echo "${STUB_WRITE_CODE:-200}"
+              else
+                echo '{"data":{"data":{"hermes_homelab_check_splunk_search_token":"oldtoken"},'\
+                  '"metadata":{"version":3}}}'
               fi
               ;;
             *"/services/mcp")
@@ -264,12 +265,11 @@
           - "'liveness probe' in (_case2.stdout + _case2.stderr)"
           - "'leaving' in (_case2.stdout + _case2.stderr)"
           - "'mcp_token' in _calls"
-          - "'has_data=1' not in _calls"
-          - _calls.split('\n') | select('search', '/data/ai/mcp/splunk') | list | length == 1
+          - _calls.split('\n') | select('search', '/data/ai/mcp/splunk') | list | length == 0
         fail_msg: >-
           Case 2 (mint succeeds, probe fails) must fail loud, mention the
-          liveness probe, and never write the ai/mcp/splunk data path — the
-          preflight read is allowed and the field must stay exactly as published.
+          liveness probe, and never call the ai/mcp/splunk data path at all
+          (no read, no write) — the field must be left exactly as published.
           rc={{ _case2.rc }} output={{ _case2.stdout }} {{ _case2.stderr }}
 
     # -------------------------------------------------------------------
@@ -343,17 +343,17 @@
           rc={{ _case4.rc }} output={{ _case4.stdout }} {{ _case4.stderr }}
 
     # -------------------------------------------------------------------
-    # Case 5: missing publisher path -> a clean skip, not a timer failure.
+    # Case 5: a row override mints and revokes only that row's target user.
     # -------------------------------------------------------------------
-    - name: "Case 5: run with the target KV path absent"
-      ansible.builtin.command: "{{ fixture_dir }}/openbao-rotate-splunk-mcp.sh"
+    - name: "Case 5: run the row-specific target-user rotation"
+      ansible.builtin.command: "{{ fixture_dir }}/openbao-rotate-homelab-check.sh"
       register: _case5
       changed_when: false
       environment:
         PATH: "{{ fixture_dir }}/bin:{{ lookup('env', 'PATH') }}"
-        OPENBAO_APPROLE_SPLUNK_MCP_ROTATE_ROLE_ID: test-role-id
-        OPENBAO_APPROLE_SPLUNK_MCP_ROTATE_SECRET_ID: test-secret-id
-        STUB_PATH_MISSING: "1"
+        OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_ROLE_ID: test-role-id
+        OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_SECRET_ID: test-secret-id
+        STUB_UPDATED_TIME: "{{ _stale_updated.stdout }}"
         STUB_CALL_LOG: "{{ fixture_dir }}/case5-calls.log"
         STUB_LIST_COUNTER: "{{ fixture_dir }}/case5-list-counter"
 
@@ -362,55 +362,23 @@
         src: "{{ fixture_dir }}/case5-calls.log"
       register: _case5_calls
 
-    - name: "Case 5: assert the missing path is a successful no-op"
+    - name: "Case 5: assert the row only addresses its target user and leaf"
       vars:
         _calls: "{{ _case5_calls.content | b64decode }}"
       ansible.builtin.assert:
         that:
           - _case5.rc == 0
-          - "'does not exist yet — skipping rotation' in (_case5.stdout + _case5.stderr)"
-          - "'/services/' not in _calls"
-        fail_msg: >-
-          Case 5 (missing target path) must exit 0 and skip Splunk calls.
-          rc={{ _case5.rc }} output={{ _case5.stdout }} {{ _case5.stderr }}
-
-    # -------------------------------------------------------------------
-    # Case 6: a row override mints and revokes only that row's target user.
-    # -------------------------------------------------------------------
-    - name: "Case 6: run the row-specific target-user rotation"
-      ansible.builtin.command: "{{ fixture_dir }}/openbao-rotate-homelab-check.sh"
-      register: _case6
-      changed_when: false
-      environment:
-        PATH: "{{ fixture_dir }}/bin:{{ lookup('env', 'PATH') }}"
-        OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_ROLE_ID: test-role-id
-        OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_SECRET_ID: test-secret-id
-        STUB_UPDATED_TIME: "{{ _stale_updated.stdout }}"
-        STUB_CALL_LOG: "{{ fixture_dir }}/case6-calls.log"
-        STUB_LIST_COUNTER: "{{ fixture_dir }}/case6-list-counter"
-
-    - name: "Case 6: read the stub call log"
-      ansible.builtin.slurp:
-        src: "{{ fixture_dir }}/case6-calls.log"
-      register: _case6_calls
-
-    - name: "Case 6: assert the row only addresses its target user and leaf"
-      vars:
-        _calls: "{{ _case6_calls.content | b64decode }}"
-      ansible.builtin.assert:
-        that:
-          - _case6.rc == 0
           - >-
             'rotated hermes_homelab_check_splunk_search_token at secret/data/apps/homelab-check'
-            in (_case6.stdout + _case6.stderr)
+            in (_case5.stdout + _case5.stderr)
           - "'/services/mcp_token?username=fixture-search-user' in _calls"
           - "'/services/authorization/tokens?output_mode=json&username=fixture-search-user&count=0' in _calls"
           - "'/services/authorization/tokens/fixture-search-user' in _calls"
           - "'/services/authorization/tokens/mcpuser' not in _calls"
         fail_msg: >-
-          Case 6 (row-specific user) must mint and revoke only fixture-search-user
+          Case 5 (row-specific user) must mint and revoke only fixture-search-user
           while publishing only the homelab-check field.
-          rc={{ _case6.rc }} output={{ _case6.stdout }} {{ _case6.stderr }}
+          rc={{ _case5.rc }} output={{ _case5.stdout }} {{ _case5.stderr }}
 
     - name: Splunk MCP rotation script logic verification PASSED
       ansible.builtin.debug:
