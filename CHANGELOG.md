@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.248.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.2...v0.248.0) (2026-12-29)
+
+
+### Features
+
+* **openbao:** generate the n8n owner login ([#1476](https://github.com/jpe-ansible/ansible-secrets-management/issues/1476)) ([4fac43f](https://github.com/jpe-ansible/ansible-secrets-management/commit/4fac43fe0f6c4523881127ad77d6597c549d4e48))
+
 ## [0.247.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.1...v0.247.2) (2026-12-28)
 
 
