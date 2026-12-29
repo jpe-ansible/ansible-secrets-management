@@ -82,7 +82,7 @@ do_rotate() {
     || fail "minter secret at ${MINTER_DATA_PATH} is missing mgmt_url/username/password"
   target_user="${user}"
 {% if rotator.target_user is defined %}
-  target_user="{{ rotator.target_user }}"
+  target_user={{ rotator.target_user | quote }}
   [ -n "${target_user}" ] || fail "target Splunk user is not configured"
 {% endif %}
 
