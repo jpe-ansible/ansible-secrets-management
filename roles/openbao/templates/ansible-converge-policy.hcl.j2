@@ -409,13 +409,6 @@ path "{{ openbao_config_mount }}/data/workstation-backup-key" {
   capabilities = ["read"]
 }
 
-# workstation_connections publishes the connection profile here. It holds no
-# secret. It reads the document to skip an equal one; the first write needs
-# create, a later one update. Exact leaf.
-path "{{ openbao_config_mount }}/data/{{ openbao_proxman_config_path }}" {
-  capabilities = ["create", "read", "update"]
-}
-
 # inventory_resolve compares the desired-state document's current version with
 # the fingerprint the published inventory carries. Metadata only, exact leaf,
 # read only: the document's content is not granted.

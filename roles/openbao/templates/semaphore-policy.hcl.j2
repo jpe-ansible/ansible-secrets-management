@@ -30,6 +30,12 @@
 #                                                                (SPLUNKBASE_USERNAME,
 #                                                                 SPLUNKBASE_PASSWORD)
 #
+#   config mount, proxman/main
+#     ansible-workstation's converge publishes the workstation connection
+#     profile, which holds no secret. Call site: workstation_connections
+#     (collection jacobpevans.platform) reads the document to skip an equal
+#     one; its first write needs create, a later one update.
+#
 # NO OBJECT-STORAGE GRANT HERE, DELIBERATELY, AND IT IS NOT AN OVERSIGHT.
 # The Splunkbase mirror writes to the artifact bucket, so it needs an
 # object-storage credential — but ansible-converge, which this AppRole also
@@ -56,6 +62,10 @@ path "{{ openbao_config_mount }}/data/{{ openbao_proxmox_inventory_kv_path }}" {
 
 path "{{ openbao_config_mount }}/metadata/{{ openbao_proxmox_inventory_kv_path }}" {
   capabilities = ["read"]
+}
+
+path "{{ openbao_config_mount }}/data/{{ openbao_proxman_config_path }}" {
+  capabilities = ["create", "read", "update"]
 }
 
 path "{{ openbao_kv_mount }}/metadata/platform/splunk/main" {

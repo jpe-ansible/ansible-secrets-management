@@ -24,11 +24,3 @@ def test_converge_reads_exactly_the_ssh_host_ca_leaf() -> None:
 def test_converge_reads_exactly_the_backup_ingress_key_leaf() -> None:
     grants = [grant for grant in _grants() if grant[0].endswith("/workstation-backup-key")]
     assert grants == [("{{ openbao_config_mount }}/data/workstation-backup-key", ("read",))]
-
-
-def test_converge_publishes_exactly_the_workstation_profile_leaf() -> None:
-    # Every config/ leaf the converge policy may write.
-    writes = [grant for grant in _grants() if "openbao_config_mount" in grant[0] and grant[1] != ("read",)]
-    assert writes == [
-        ("{{ openbao_config_mount }}/data/{{ openbao_proxman_config_path }}", ("create", "read", "update"))
-    ]
