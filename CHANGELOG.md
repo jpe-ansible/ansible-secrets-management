@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.248.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.0...v0.248.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **openbao:** rotate one reader only when it is named ([#1479](https://github.com/jpe-ansible/ansible-secrets-management/issues/1479)) ([e1c05ec](https://github.com/jpe-ansible/ansible-secrets-management/commit/e1c05ec89e4795eef0ad273010cfd4511d108d7e))
+
 ## [0.248.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.2...v0.248.0) (2026-12-29)
 
 
