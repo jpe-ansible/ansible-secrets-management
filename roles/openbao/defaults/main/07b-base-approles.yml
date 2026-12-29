@@ -274,8 +274,9 @@ openbao_base_approles_core:
     secret_id_bound_cidrs: "{{ openbao_openhands_secret_id_cidr }}"
     token_ttl: 1h
     token_max_ttl: 1h
-  # ai-readonly / ai-elevated ACTOR roles: standing (ambient) tiers. Neither
-  # reads stored values: ai-readonly holds only the built-in default policy.
+  # ai-readonly / ai-elevated ACTOR roles: standing (ambient) tiers.
+  # ai-readonly holds only the built-in default policy and reads no stored value.
+  # The one stored value ai-elevated reads is the unifi-read leaf.
   - name: "{{ openbao_ai_readonly_approle_name }}"
     token_policies: [default]
     secret_id_ttl: "0s"
