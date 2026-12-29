@@ -115,7 +115,6 @@
           #!/usr/bin/env bash
           args=("$@")
           url="${args[-1]}"
-          printf '%s\n' "${url}" >> "${STUB_CALL_LOG:-/dev/null}"
           case "$*" in
             *test-vault-token* | *tok-new*)
               echo "stub curl: a credential is in the arguments" >&2
@@ -132,6 +131,7 @@
             fi
             if [ "${args[$i]}" = "--data-binary" ]; then has_data=1; fi
           done
+          printf '%s|has_data=%s\n' "${url}" "${has_data}" >> "${STUB_CALL_LOG:-/dev/null}"
           case "${url}" in
             *"/metadata/ai/mcp/splunk" | *"/metadata/apps/homelab-check")
               is_patch=0
@@ -264,11 +264,12 @@
           - "'liveness probe' in (_case2.stdout + _case2.stderr)"
           - "'leaving' in (_case2.stdout + _case2.stderr)"
           - "'mcp_token' in _calls"
-          - _calls.split('\n') | select('search', '/data/ai/mcp/splunk') | list | length == 0
+          - "'has_data=1' not in _calls"
+          - _calls.split('\n') | select('search', '/data/ai/mcp/splunk') | list | length == 1
         fail_msg: >-
           Case 2 (mint succeeds, probe fails) must fail loud, mention the
-          liveness probe, and never call the ai/mcp/splunk data path at all
-          (no read, no write) — the field must be left exactly as published.
+          liveness probe, and never write the ai/mcp/splunk data path — the
+          preflight read is allowed and the field must stay exactly as published.
           rc={{ _case2.rc }} output={{ _case2.stdout }} {{ _case2.stderr }}
 
     # -------------------------------------------------------------------
