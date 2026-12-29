@@ -46,6 +46,13 @@
         openbao_ci_cidrs: "203.0.113.0/24"
         openbao_github_write_scopes: {"github-write-fixture": ["test-repo"]}
 
+    # A fact holds the finished value; the role default renders again on every read.
+    - name: Render the shared lists once
+      ansible.builtin.set_fact:
+        openbao_approles: "{{ openbao_approles }}"
+        openbao_approle_secret_id_ttl_overrides: "{{ openbao_approle_secret_id_ttl_overrides }}"
+        openbao_approle_secret_id_num_uses_overrides: "{{ openbao_approle_secret_id_num_uses_overrides }}"
+
     - name: The plane identity is declared, or this test asserts nothing
       ansible.builtin.assert:
         that:
