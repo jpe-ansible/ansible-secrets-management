@@ -89,7 +89,8 @@
     rotate_kv_mount: secret
     rotate_env_path: platform/ansible/env
     # Comma-separated domain names, or unset/empty for every name in
-    # openbao_secrets_domain_approle_names.
+    # openbao_secrets_domain_approle_names except the Zammad task webhook reader,
+    # which rotates only when this variable names it.
     openbao_rotate_domains: ""
     # One-time seed of openbao_host_secret_zero_approle_names into the env
     # document, in either auth mode. Mints at each role's current declared TTL
@@ -379,6 +380,7 @@
              | ternary(
                  openbao_rotate_domains.split(',') | map('trim') | reject('equalto', '') | list,
                  openbao_secrets_domain_approle_names
+                 | reject('equalto', 'app-agent-' ~ openbao_zammad_task_webhook_app) | list
                ) }}
 
     - name: Refuse an unknown domain name
