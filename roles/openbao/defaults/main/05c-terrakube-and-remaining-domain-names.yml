@@ -293,6 +293,7 @@ openbao_github_org_secrets_read_policy_name: github-org-secrets-read
 # via APPS_VAULT_ROLE_ID / APPS_VAULT_SECRET_ID.
 openbao_apps_policy_name: apps
 openbao_apps_approle_name: apps
+openbao_homelab_check_splunk_search_read_policy_name: homelab-check-splunk-search-read
 # Apps the read-side `apps` policy grants read on = the generated and promoted
 # seeding maps, router key catalog, and openbao_apps_read_published_apps. Derived
 # rather than listed: a hand-maintained list silently missed promoted apps, and

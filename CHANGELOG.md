@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.249.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.2...v0.249.0) (2026-12-29)
+
+
+### Features
+
+* **openbao:** add scoped profile token grants ([#1489](https://github.com/jpe-ansible/ansible-secrets-management/issues/1489)) ([dbc5c92](https://github.com/jpe-ansible/ansible-secrets-management/commit/dbc5c926c3905315a907595275c0cab9630da4d9))
+
 ## [0.248.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.1...v0.248.2) (2026-12-29)
 
 

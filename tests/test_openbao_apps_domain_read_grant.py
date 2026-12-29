@@ -440,6 +440,56 @@ def test_eval_leaf_adds_only_its_exact_read_grant_for_the_apps_reader(leaf):
     )
 
 
+def test_homelab_check_adds_only_its_exact_read_grants_for_the_apps_reader():
+    names = _yaml(NAMES_FILE)
+    policy_name = names["openbao_homelab_check_splunk_search_read_policy_name"]
+    assert "homelab-check" not in names["openbao_apps_read_published_apps"]
+
+    policy_path = ROOT / "roles/openbao/templates/homelab-check-splunk-search-read-policy.hcl.j2"
+    environment = jinja2.Environment()
+    environment.filters["comment"] = str
+    rendered = environment.from_string(
+        policy_path.read_text(encoding="utf-8")
+    ).render(ansible_managed="", openbao_kv_mount="secret")
+    assert _policy_grants(rendered) == {
+        ("secret/data/apps/homelab-check", ("read",)),
+        ("secret/metadata/apps/homelab-check", ("read", "list")),
+    }
+
+    policy_entries = _yaml(DEFAULTS / "07c-base-policies.yml")[
+        "openbao_base_policies_static"
+    ]
+    assert {
+        "name": "{{ openbao_homelab_check_splunk_search_read_policy_name }}",
+        "template": "homelab-check-splunk-search-read-policy.hcl.j2",
+    } in policy_entries
+
+    base_approles = _yaml(DEFAULTS / "07b-base-approles.yml")["openbao_base_approles_core"]
+    apps = next(
+        role
+        for role in base_approles
+        if role["name"] == "{{ openbao_apps_approle_name }}"
+    )
+    assert (
+        "{{ openbao_homelab_check_splunk_search_read_policy_name }}"
+        in apps["token_policies"]
+    )
+
+    workstation_approles = _yaml(DEFAULTS / "07f-workstation-approles.yml")["openbao_workstation_approles"]
+    apps_workstation = next(
+        role for role in workstation_approles
+        if role["name"] == "{{ openbao_apps_approle_name }}-workstation"
+    )
+    assert policy_name not in apps_workstation.get("token_policies", [apps_workstation.get("policy")])
+
+    elevated = _yaml(DEFAULTS / "07f-elevated-approles.yml")
+    operator_workstation = next(
+        role for role in elevated["openbao_base_approles_elevated"]
+        if role["name"] == "operator-workstation"
+    )
+    assert policy_name not in operator_workstation.get("token_policies", [])
+
+
 def test_hatchet_apps_reader_has_exact_read_only_leaf_grants():
     policy = _render_apps_policy(_read_apps(_yaml(NAMES_FILE)))
     grants = _policy_grants(policy)
