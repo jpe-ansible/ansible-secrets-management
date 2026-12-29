@@ -114,6 +114,20 @@ path "{{ openbao_kv_mount }}/undelete/apps/e2e-splunk" {
   capabilities = ["update"]
 }
 
+# Exact-path exception: the Splunk converge publishes the Hermes profile's
+# search-only MCP token here. The single secret only, never apps/*.
+path "{{ openbao_kv_mount }}/data/apps/homelab-check" {
+  capabilities = ["create", "update", "read"]
+}
+
+path "{{ openbao_kv_mount }}/metadata/apps/homelab-check" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_kv_mount }}/undelete/apps/homelab-check" {
+  capabilities = ["update"]
+}
+
 # Transitional exact-path exception (Vikunja MCP): the converge publishes the
 # minted Vikunja MCP connection here. Same narrow create/update/read on the
 # SINGLE secret as the splunk grant above — deliberately NOT a wildcard.

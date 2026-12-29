@@ -58,17 +58,17 @@ current_age_days() {
 }
 
 # Prints one token id (`.name`) per line for every MCP-audience token owned
-# by $2 at $1, using basic auth $2:$3. Used before AND after minting so the
+# by $3 at $1, using basic auth $2:$4. Used before AND after minting so the
 # fresh token's id can be found by set difference rather than guessed.
 splunk_mcp_token_ids() {
-  local mgmt_url="$1" user="$2" pass="$3"
-  splunk_curl "${user}" "${pass}" -sf --max-time 10 \
-    "${mgmt_url}/services/authorization/tokens?output_mode=json&username=${user}&count=0" \
+  local mgmt_url="$1" auth_user="$2" target_user="$3" pass="$4"
+  splunk_curl "${auth_user}" "${pass}" -sf --max-time 10 \
+    "${mgmt_url}/services/authorization/tokens?output_mode=json&username=${target_user}&count=0" \
     | jq -r '.entry[]? | select(.content.claims.aud=="mcp") | .name' 2>/dev/null
 }
 
 do_rotate() {
-  local bao_tok minter mgmt_url user pass before_ids mint_resp new_tok after_ids new_id \
+  local bao_tok minter mgmt_url user target_user pass before_ids mint_resp new_tok after_ids new_id \
         probe_body probe_status probe_file entry cur_ver merged code stale_ids id
 
   bao_tok="$(bao_login)" || fail "AppRole login failed"
@@ -80,14 +80,19 @@ do_rotate() {
   pass="$(json "${minter}" '.data.data.password')"
   [ -n "${mgmt_url}" ] && [ -n "${user}" ] && [ -n "${pass}" ] \
     || fail "minter secret at ${MINTER_DATA_PATH} is missing mgmt_url/username/password"
+  target_user="${user}"
+{% if rotator.target_user is defined %}
+  target_user={{ rotator.target_user | quote }}
+  [ -n "${target_user}" ] || fail "target Splunk user is not configured"
+{% endif %}
 
-  before_ids="$(splunk_mcp_token_ids "${mgmt_url}" "${user}" "${pass}")" || before_ids=""
+  before_ids="$(splunk_mcp_token_ids "${mgmt_url}" "${user}" "${target_user}" "${pass}")" || before_ids=""
 
   mint_resp="$(splunk_curl "${user}" "${pass}" -sf --max-time 20 \
-    "${mgmt_url}/services/mcp_token?username=${user}&expires_on=${MINT_EXPIRES_ON}")" \
-    || fail "minting an MCP token for ${user} failed"
+    "${mgmt_url}/services/mcp_token?username=${target_user}&expires_on=${MINT_EXPIRES_ON}")" \
+    || fail "minting an MCP token for ${target_user} failed"
   new_tok="$(json "${mint_resp}" '.token')"
-  [ -n "${new_tok}" ] || fail "mint response for ${user} carried no token"
+  [ -n "${new_tok}" ] || fail "mint response for ${target_user} carried no token"
 
   # Prove the minted token works BEFORE it ever reaches OpenBao — a probe
   # failure must leave the currently-published (working) token untouched.
@@ -102,7 +107,7 @@ do_rotate() {
     -H 'Content-Type: application/json' -d "${probe_body}" "${mgmt_url}/services/mcp")"
   if [ "${probe_status}" != "200" ] || [ -z "$(jq -r '.result // empty' <"${probe_file}" 2>/dev/null)" ]; then
     rm -f "${probe_file}"
-    fail "minted MCP token for ${user} failed its liveness probe (HTTP ${probe_status}) — leaving ${FIELD} at ${KV_DATA_PATH} untouched"
+    fail "minted MCP token for ${target_user} failed its liveness probe (HTTP ${probe_status}) — leaving ${FIELD} at ${KV_DATA_PATH} untouched"
   fi
   rm -f "${probe_file}"
 
@@ -124,14 +129,14 @@ do_rotate() {
   # published (new) token is already safely stored above; every other
   # eligible token is now noncanonical. Best-effort per revoke — one failure
   # is logged, not fatal, since the canonical token already works.
-  after_ids="$(splunk_mcp_token_ids "${mgmt_url}" "${user}" "${pass}")" || after_ids=""
+  after_ids="$(splunk_mcp_token_ids "${mgmt_url}" "${user}" "${target_user}" "${pass}")" || after_ids=""
   new_id="$(comm -13 <(printf '%s\n' "${before_ids}" | sort) <(printf '%s\n' "${after_ids}" | sort) | head -n1)"
   stale_ids="$(comm -23 <(printf '%s\n' "${after_ids}" | sort) <(printf '%s\n' "${new_id}" | sort))"
   while IFS= read -r id; do
     [ -n "${id}" ] || continue
     splunk_curl "${user}" "${pass}" -sf --max-time 10 -X DELETE \
-      "${mgmt_url}/services/authorization/tokens/${user}?output_mode=json&id=${id}" >/dev/null \
-      || log "WARNING: failed to revoke noncanonical token ${id} for ${user}"
+      "${mgmt_url}/services/authorization/tokens/${target_user}?output_mode=json&id=${id}" >/dev/null \
+      || log "WARNING: failed to revoke noncanonical token ${id} for ${target_user}"
   done <<STALE_IDS
 ${stale_ids}
 STALE_IDS
