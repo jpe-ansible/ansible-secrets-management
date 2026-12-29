@@ -17,6 +17,8 @@
 #   rustfs-rotate      — same, scoped to secret/rustfs/*.
 openbao_splunk_mcp_rotate_policy_name: splunk-mcp-rotate
 openbao_splunk_mcp_rotate_approle_name: splunk-mcp-rotate
+openbao_homelab_check_splunk_search_rotate_policy_name: homelab-check-splunk-search-rotate
+openbao_homelab_check_splunk_search_rotate_approle_name: homelab-check-splunk-search-rotate
 openbao_secret_age_audit_policy_name: secret-age-audit
 openbao_secret_age_audit_approle_name: secret-age-audit
 openbao_ai_rotate_policy_name: ai-rotate

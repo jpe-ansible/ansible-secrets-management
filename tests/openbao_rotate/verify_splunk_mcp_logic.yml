@@ -44,6 +44,18 @@
       minter_secret: apps/splunk-rotator
       ntfy_url: ""
       healthcheck_url: ""
+    homelab_check_rotator:
+      name: homelab-check-splunk-search
+      mint: splunk-mcp
+      approle: homelab-check-splunk-search-rotate
+      target: { mount: secret, path: apps/homelab-check }
+      field: hermes_homelab_check_splunk_search_token
+      rotate_at_days: 30
+      rotate_max_days: 47
+      minter_secret: apps/splunk-rotator
+      target_user: fixture-search-user
+      ntfy_url: ""
+      healthcheck_url: ""
 
   tasks:
     - name: Create a directory unique to this run
@@ -61,6 +73,14 @@
         src: "{{ _template_dir }}/openbao-rotate.sh.j2"
         dest: "{{ fixture_dir }}/openbao-rotate-splunk-mcp.sh"
         mode: "0755"
+
+    - name: Render the same mint for a row-specific target user
+      ansible.builtin.template:
+        src: "{{ _template_dir }}/openbao-rotate.sh.j2"
+        dest: "{{ fixture_dir }}/openbao-rotate-homelab-check.sh"
+        mode: "0755"
+      vars:
+        rotator: "{{ homelab_check_rotator }}"
 
     - name: Create the stub-curl bin directory
       ansible.builtin.file:
@@ -111,7 +131,7 @@
             fi
           done
           case "${url}" in
-            *"/metadata/ai/mcp/splunk")
+            *"/metadata/ai/mcp/splunk" | *"/metadata/apps/homelab-check")
               is_patch=0
               for a in "${args[@]}"; do [ "${a}" = "PATCH" ] && is_patch=1; done
               if [ "${is_patch}" = "1" ]; then
@@ -131,6 +151,16 @@
                 echo "${STUB_WRITE_CODE:-200}"
               else
                 echo '{"data":{"data":{"SPLUNK_MCP_TOKEN":"oldtoken"},"metadata":{"version":3}}}'
+              fi
+              ;;
+            *"/data/apps/homelab-check")
+              if [ "${has_o}" = "1" ]; then
+                jq -e '.options.cas == 3 and
+                  .data.hermes_homelab_check_splunk_search_token == "tok-new"' >/dev/null || exit 1
+                echo "${STUB_WRITE_CODE:-200}"
+              else
+                echo '{"data":{"data":{"hermes_homelab_check_splunk_search_token":"oldtoken"},'\
+                  '"metadata":{"version":3}}}'
               fi
               ;;
             *"/services/mcp")
@@ -305,10 +335,50 @@
           # check's GET, and stamp_rotation's single merge-patch PATCH.
           - _calls.split('\n') | select('search', '/metadata/ai/mcp/splunk') | list | length >= 2
           - "'/services/authorization/tokens/mcpuser' in _calls"
+          - "'/services/mcp_token?username=mcpuser' in _calls"
+          - "'/services/authorization/tokens?output_mode=json&username=mcpuser&count=0' in _calls"
         fail_msg: >-
           Case 4 (full success) must rotate, stamp the rotated_SPLUNK_MCP_TOKEN
           metadata clock, and revoke the stale token for the user.
           rc={{ _case4.rc }} output={{ _case4.stdout }} {{ _case4.stderr }}
+
+    # -------------------------------------------------------------------
+    # Case 5: a row override mints and revokes only that row's target user.
+    # -------------------------------------------------------------------
+    - name: "Case 5: run the row-specific target-user rotation"
+      ansible.builtin.command: "{{ fixture_dir }}/openbao-rotate-homelab-check.sh"
+      register: _case5
+      changed_when: false
+      environment:
+        PATH: "{{ fixture_dir }}/bin:{{ lookup('env', 'PATH') }}"
+        OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_ROLE_ID: test-role-id
+        OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_SECRET_ID: test-secret-id
+        STUB_UPDATED_TIME: "{{ _stale_updated.stdout }}"
+        STUB_CALL_LOG: "{{ fixture_dir }}/case5-calls.log"
+        STUB_LIST_COUNTER: "{{ fixture_dir }}/case5-list-counter"
+
+    - name: "Case 5: read the stub call log"
+      ansible.builtin.slurp:
+        src: "{{ fixture_dir }}/case5-calls.log"
+      register: _case5_calls
+
+    - name: "Case 5: assert the row only addresses its target user and leaf"
+      vars:
+        _calls: "{{ _case5_calls.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - _case5.rc == 0
+          - >-
+            'rotated hermes_homelab_check_splunk_search_token at secret/data/apps/homelab-check'
+            in (_case5.stdout + _case5.stderr)
+          - "'/services/mcp_token?username=fixture-search-user' in _calls"
+          - "'/services/authorization/tokens?output_mode=json&username=fixture-search-user&count=0' in _calls"
+          - "'/services/authorization/tokens/fixture-search-user' in _calls"
+          - "'/services/authorization/tokens/mcpuser' not in _calls"
+        fail_msg: >-
+          Case 5 (row-specific user) must mint and revoke only fixture-search-user
+          while publishing only the homelab-check field.
+          rc={{ _case5.rc }} output={{ _case5.stdout }} {{ _case5.stderr }}
 
     - name: Splunk MCP rotation script logic verification PASSED
       ansible.builtin.debug:

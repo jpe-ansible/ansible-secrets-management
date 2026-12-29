@@ -50,13 +50,13 @@ def test_converge_grants_the_rotator_credentials_at_exact_paths_only() -> None:
 
 def test_converge_grants_the_app_search_tokens_at_exact_paths_only() -> None:
     grants = _grants(CONVERGE)
-    for app in ("llamaindex", "e2e-splunk"):
+    for app in ("llamaindex", "e2e-splunk", "homelab-check"):
         assert grants[f"{MOUNT}/data/apps/{app}"] == ("create", "update", "read")
         assert grants[f"{MOUNT}/metadata/apps/{app}"] == ("read",)
         assert grants[f"{MOUNT}/undelete/apps/{app}"] == ("update",)
     apps = sorted(path for path in grants if "/apps/" in path)
     assert apps == sorted(
-        [f"{MOUNT}/{kind}/apps/{app}" for app in ("llamaindex", "e2e-splunk") for kind in ("data", "metadata", "undelete")]
+        [f"{MOUNT}/{kind}/apps/{app}" for app in ("llamaindex", "e2e-splunk", "homelab-check") for kind in ("data", "metadata", "undelete")]
         + [f"{MOUNT}/{kind}/apps/splunk-rotator" for kind in ("data", "metadata")]
     )
 
