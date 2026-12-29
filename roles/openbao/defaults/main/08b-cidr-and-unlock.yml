@@ -225,7 +225,6 @@ openbao_approle_cidr_class_overrides:
   clickhouse: machine_or_workstation
   clickhouse-ingest: machine_or_workstation
   clickhouse-wall: machine_or_workstation
-  llm-edge: machine_or_workstation
   local-llm-workstation: workstation
   cribl-edge-mac-a: workstation
   cribl-edge-mac-b: workstation

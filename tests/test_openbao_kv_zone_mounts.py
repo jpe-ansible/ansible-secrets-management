@@ -219,6 +219,7 @@ def test_existing_root_mount_is_declared_and_excluded_from_broad_policies(
         if (
             template.name in {
                 "ai-admin-guard-policy.hcl.j2",
+                "llm-edge-policy.hcl.j2",
                 "terrakube-tf-cloudflare-ingress-policy.hcl.j2",
             }
             or template.name.startswith("ingress-ns-")
