@@ -128,19 +128,18 @@ class AppFormatPatternRegeneration(unittest.TestCase):
             },
         )
 
-    def test_hatchet_admin_password_takes_its_app_pattern(self):
-        field = _field_declaration("hatchet_admin_password")
-        pattern = DEFAULTS["openbao_app_secret_valid_patterns"]["hatchet_admin_password"]
-        self.assertEqual(field["valid_pattern"], pattern)
-        self.assertEqual(field["charset"], "alnum")
-
-    def test_hatchet_pattern_rejects_a_lowercase_only_value(self):
+    def test_admin_logins_take_their_app_pattern(self):
         import re
 
-        pattern = DEFAULTS["openbao_app_secret_valid_patterns"]["hatchet_admin_password"]
-        self.assertIsNone(re.match(pattern, "a1" * 24))
-        self.assertIsNone(re.match(pattern, "Aa1" * 22))
-        self.assertIsNotNone(re.match(pattern, "Aa1" * 13))
+        for name in ("hatchet_admin_password", "n8n_owner_password"):
+            with self.subTest(name=name):
+                field = _field_declaration(name)
+                pattern = DEFAULTS["openbao_app_secret_valid_patterns"][name]
+                self.assertEqual(field["valid_pattern"], pattern)
+                self.assertEqual(field["charset"], "alnum")
+                self.assertIsNone(re.match(pattern, "a1" * 24))
+                self.assertIsNone(re.match(pattern, "Aa1" * 22))
+                self.assertIsNotNone(re.match(pattern, "Aa1" * 13))
 
     def test_hatchet_cookie_secret_is_one_32_char_alnum_key(self):
         import re
