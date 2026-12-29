@@ -1,5 +1,6 @@
 """Static contract checks for the shared Splunk MCP OpenBao path."""
 
+import re
 from pathlib import Path
 
 import yaml
@@ -11,6 +12,7 @@ CANONICAL_METADATA_PATH = 'path "{{ openbao_kv_mount }}/metadata/ai/mcp/splunk"'
 CANONICAL_UNDELETE_PATH = (
     'path "{{ openbao_kv_mount }}/undelete/ai/mcp/splunk"'
 )
+MOUNT = "{{ openbao_kv_mount }}"
 
 
 def _read(relative_path: str) -> str:
@@ -138,7 +140,34 @@ def test_ansible_converge_owns_the_exact_splunk_publisher_paths():
         'path "{{ openbao_kv_mount }}/undelete/platform/splunk/search" {',
         'path "{{ openbao_kv_mount }}/undelete/apps/llamaindex" {',
         'path "{{ openbao_kv_mount }}/undelete/apps/e2e-splunk" {',
+        'path "{{ openbao_kv_mount }}/undelete/apps/homelab-check" {',
     ]
+
+
+def test_homelab_check_rotator_uses_only_its_token_leaf_and_metadata():
+    policy = _read("roles/openbao/templates/homelab-check-splunk-search-rotate-policy.hcl.j2")
+    defaults = _read_role_defaults("openbao")
+    row = defaults["openbao_rotators"]["homelab-check-splunk-search"]
+    path_block = re.compile(
+        r'path "([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^]]*)\]', re.MULTILINE
+    )
+    grants = {
+        path: tuple(re.findall(r'"([^"]+)"', capabilities))
+        for path, capabilities in path_block.findall(policy)
+    }
+
+    assert row["target"]["path"] == "apps/homelab-check"
+    assert row["field"] == "hermes_homelab_check_splunk_search_token"
+    assert row["mint"] == "splunk-mcp"
+    assert row["minter_secret"] == "apps/splunk-rotator"
+    assert row["target_user"] == "{{ openbao_homelab_check_splunk_search_username }}"
+    assert defaults["openbao_homelab_check_splunk_search_rotate_enabled"] is False
+    assert grants == {
+        f"{MOUNT}/data/apps/splunk-rotator": ("read",),
+        f"{MOUNT}/data/apps/homelab-check": ("read", "update"),
+        f"{MOUNT}/metadata/apps/homelab-check": ("read", "patch"),
+    }
+    assert 'allowed_parameters = { "custom_metadata" = [] }' in policy
 
 
 def test_local_llm_fetch_contract_merges_canonical_splunk_fields():

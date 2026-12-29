@@ -117,7 +117,28 @@ openbao_rotators:
     minter_secret: apps/splunk-rotator
     healthcheck_url: "{{ openbao_splunk_mcp_rotate_healthcheck_url }}"
     ntfy_url: "{{ openbao_splunk_mcp_rotate_ntfy_url }}"
+  homelab-check-splunk-search:
+    # Rotates the optional, per-profile search token at the leaf published by
+    # Splunk. The distinct row user comes from private platform configuration;
+    # its AppRole writes only this leaf and its rotation metadata.
+    enabled: >-
+      {{ openbao_homelab_check_splunk_search_rotate_enabled | bool
+         and openbao_homelab_check_splunk_search_username | length > 0 }}
+    interval: 24h
+    approle: "{{ openbao_homelab_check_splunk_search_rotate_approle_name }}"
+    role_id: "{{ openbao_homelab_check_splunk_search_rotate_role_id }}"
+    secret_id: "{{ openbao_homelab_check_splunk_search_rotate_secret_id }}"
+    mint: splunk-mcp
+    target: { mount: "{{ openbao_kv_mount }}", path: apps/homelab-check }
+    field: hermes_homelab_check_splunk_search_token
+    rotate_at_days: "{{ openbao_rotation_target_days }}"
+    rotate_max_days: "{{ openbao_rotation_max_days }}"
+    minter_secret: apps/splunk-rotator
+    target_user: "{{ openbao_homelab_check_splunk_search_username }}"
+    healthcheck_url: "{{ openbao_homelab_check_splunk_search_rotate_healthcheck_url }}"
+    ntfy_url: "{{ openbao_splunk_mcp_rotate_ntfy_url }}"
 openbao_splunk_mcp_rotate_enabled: true
+openbao_homelab_check_splunk_search_rotate_enabled: false
 # --- splunk-mcp rotator knobs (the table row above points at these; kept as
 # standalone vars for the same reason the slack-admin knobs below are split
 # out — a scenario that needs a different value (e.g. molecule, which has no
@@ -134,6 +155,14 @@ openbao_splunk_mcp_rotate_role_id: >-
   {{ openbao_platform_env['OPENBAO_APPROLE_SPLUNK_MCP_ROTATE_ROLE_ID'] | default('', true) }}
 openbao_splunk_mcp_rotate_secret_id: >-
   {{ openbao_platform_env['OPENBAO_APPROLE_SPLUNK_MCP_ROTATE_SECRET_ID'] | default('', true) }}
+openbao_homelab_check_splunk_search_username: >-
+  {{ openbao_platform_env['OPENBAO_HOMELAB_CHECK_SPLUNK_SEARCH_USERNAME'] | default('', true) | trim }}
+openbao_homelab_check_splunk_search_rotate_role_id: >-
+  {{ openbao_platform_env['OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_ROLE_ID'] | default('', true) }}
+openbao_homelab_check_splunk_search_rotate_secret_id: >-
+  {{ openbao_platform_env['OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_SECRET_ID'] | default('', true) }}
+openbao_homelab_check_splunk_search_rotate_healthcheck_url: >-
+  {{ lookup('env', 'OPENBAO_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_HC_URL') | default('', true) }}
 openbao_splunk_mcp_rotate_healthcheck_url: "{{ lookup('env', 'OPENBAO_SPLUNK_MCP_ROTATE_HC_URL') | default('', true) }}"
 # ntfy alert target — secrets-security topic (Vikunja-slug topic set): new
 # publishers land here; the legacy `openbao` topic (used by the snapshot and
