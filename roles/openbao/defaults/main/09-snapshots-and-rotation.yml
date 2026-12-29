@@ -135,7 +135,6 @@ openbao_rotators:
     rotate_max_days: "{{ openbao_rotation_max_days }}"
     minter_secret: apps/splunk-rotator
     target_user: "{{ openbao_homelab_check_splunk_search_username }}"
-    healthcheck_url: "{{ openbao_homelab_check_splunk_search_rotate_healthcheck_url }}"
     ntfy_url: "{{ openbao_splunk_mcp_rotate_ntfy_url }}"
 openbao_splunk_mcp_rotate_enabled: true
 openbao_homelab_check_splunk_search_rotate_enabled: false
@@ -161,8 +160,6 @@ openbao_homelab_check_splunk_search_rotate_role_id: >-
   {{ openbao_platform_env['OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_ROLE_ID'] | default('', true) }}
 openbao_homelab_check_splunk_search_rotate_secret_id: >-
   {{ openbao_platform_env['OPENBAO_APPROLE_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_SECRET_ID'] | default('', true) }}
-openbao_homelab_check_splunk_search_rotate_healthcheck_url: >-
-  {{ lookup('env', 'OPENBAO_HOMELAB_CHECK_SPLUNK_SEARCH_ROTATE_HC_URL') | default('', true) }}
 openbao_splunk_mcp_rotate_healthcheck_url: "{{ lookup('env', 'OPENBAO_SPLUNK_MCP_ROTATE_HC_URL') | default('', true) }}"
 # ntfy alert target — secrets-security topic (Vikunja-slug topic set): new
 # publishers land here; the legacy `openbao` topic (used by the snapshot and
