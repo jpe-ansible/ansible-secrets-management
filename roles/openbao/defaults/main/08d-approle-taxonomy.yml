@@ -37,6 +37,7 @@ openbao_approle_class_map: >-
     'clickhouse': 'service-runtime',
     'clickhouse-ingest': 'service-runtime',
     'clickhouse-wall': 'service-runtime',
+    'llm-edge': 'service-runtime',
     'config-read': 'service-runtime',
     'cribl-edge-mac-a': 'service-runtime',
     'cribl-edge-mac-b': 'service-runtime',

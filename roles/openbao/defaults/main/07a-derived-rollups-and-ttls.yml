@@ -276,6 +276,10 @@ openbao_clickhouse_ingest_approle_name: clickhouse-ingest
 openbao_clickhouse_wall_policy_name: clickhouse-wall
 openbao_clickhouse_wall_approle_name: clickhouse-wall
 
+# llm-edge — dedicated read-only identity for exact endpoint credentials.
+openbao_llm_edge_policy_name: llm-edge
+openbao_llm_edge_approle_name: llm-edge
+
 # The set of non-root AppRoles to provision, each {name, policy}. Driving the
 # bootstrap from this list keeps init.yml DRY as groups are added. Per-identity
 # `secret_id_bound_cidrs` / `token_bound_cidrs` binding is resolved from the

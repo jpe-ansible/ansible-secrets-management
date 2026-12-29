@@ -148,6 +148,28 @@ def test_unifi_tier_policy_grants_exactly_its_own_leaf(tier, rendered_defaults):
     }
 
 
+def test_llm_edge_policy_and_approle_are_exactly_scoped(rendered_defaults):
+    values, approles, policies = rendered_defaults
+    policy = _policy_named(policies, values["openbao_llm_edge_policy_name"])
+    rendered = _render(TEMPLATES / policy["template"], values)
+    assert _capability_map(rendered) == {
+        "ext-ai/data/llm-edge/runtime/self": ["read"],
+        "ext-ai/data/llm-edge/client-1/ro": ["read"],
+        "ext-ai/data/llm-edge/client-2/ro": ["read"],
+        (
+            f"{values['openbao_ingress_critical_mount']}/data/"
+            "cloudflare/tunnel-connector/llm-edge"
+        ): ["read"],
+    }
+    assert len(list(_stanzas(rendered))) == 4
+    role = next(
+        role for role in approles
+        if role["name"] == values["openbao_llm_edge_approle_name"]
+    )
+    assert role["policy"] == policy["name"]
+    assert "token_policies" not in role
+
+
 def test_unifi_is_not_a_capability_domain(rendered_defaults):
     # The tiering exists only while `unifi` stays out of openbao_ai_domains: a
     # domain entry would mint read-unifi/write-unifi over the whole subtree,

@@ -1,0 +1,13 @@
+# OpenBao policy for the llm-edge AppRole. Each KV-v2 data leaf is read only.
+path "ext-ai/data/llm-edge/runtime/self" {
+  capabilities = ["read"]
+}
+path "ext-ai/data/llm-edge/client-1/ro" {
+  capabilities = ["read"]
+}
+path "ext-ai/data/llm-edge/client-2/ro" {
+  capabilities = ["read"]
+}
+path "{{ openbao_ingress_critical_mount }}/data/cloudflare/tunnel-connector/llm-edge" {
+  capabilities = ["read"]
+}
