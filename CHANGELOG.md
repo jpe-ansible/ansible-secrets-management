@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.248.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.1...v0.248.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **openbao:** apply the seed name filter to every seed step ([#1486](https://github.com/jpe-ansible/ansible-secrets-management/issues/1486)) ([4ea918b](https://github.com/jpe-ansible/ansible-secrets-management/commit/4ea918bb6b0814c2c908b267172c183bd8d9c674))
+
 ## [0.248.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.0...v0.248.1) (2026-12-29)
 
 
