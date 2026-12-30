@@ -80,6 +80,9 @@
           for a in "$@"; do case "${a}" in Tags:*) tags="${a}" ;; esac; done
           printf '%s %s\n' "${url}" "${tags}" >> "${STUB_CALL_LOG}"
           case "${url}" in
+            */v1/sys/leader)
+              echo '{"is_self":true}'
+              ;;
             */metadata/ai/mcp/splunk)
               echo "{\"data\":{\"custom_metadata\":{\"rotated_SPLUNK_MCP_TOKEN\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}}}"
               ;;

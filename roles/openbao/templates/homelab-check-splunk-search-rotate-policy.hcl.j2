@@ -1,0 +1,17 @@
+{{ ansible_managed | comment }}
+# Exact grants for the optional per-profile search-token rotator. Its own
+# credentials are read from the shared Splunk token-minter leaf; token data
+# and rotation metadata are scoped to the one published token leaf.
+
+path "{{ openbao_kv_mount }}/data/apps/splunk-rotator" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_kv_mount }}/data/apps/homelab-check" {
+  capabilities = ["read", "update"]
+}
+
+path "{{ openbao_kv_mount }}/metadata/apps/homelab-check" {
+  capabilities       = ["read", "patch"]
+  allowed_parameters = { "custom_metadata" = [] }
+}

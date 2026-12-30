@@ -18,7 +18,8 @@ SITE_PLAY = ROOT / "playbooks" / "site" / "04a-openbao.yml"
 
 
 @pytest.mark.parametrize("tag", [
-    "openbao_rbac", "openbao_approle_config", "openbao_install", "openbao_bootstrap", "all",
+    "openbao_rbac", "openbao_rotation_exempt", "openbao_approle_config",
+    "openbao_install", "openbao_bootstrap", "all",
 ])
 def test_scoped_role_task_list_keeps_install_and_service_changes_in_their_phases(tmp_path, tag):
     playbook = tmp_path / "list_openbao.yml"
@@ -37,7 +38,10 @@ def test_scoped_role_task_list_keeps_install_and_service_changes_in_their_phases
         (ROOT / "roles/openbao/tasks/main/install.yml").read_text(encoding="utf-8")
     )))
     selected = result.stdout
-    if tag in {"openbao_rbac", "openbao_approle_config"}:
+    if tag == "openbao_rotation_exempt":
+        assert "Tag operator-declared rotation-exempt paths (write-if-changed)" in selected
+        assert "Declare the disclosure-denylist entry's custom_metadata (write-if-changed)" in selected
+    elif tag in {"openbao_rbac", "openbao_approle_config"}:
         assert not any(task["name"] in selected for task in install_tasks)
         assert "Install OpenBao systemd unit" not in selected
         assert "Enable and start OpenBao" not in selected
@@ -47,6 +51,9 @@ def test_scoped_role_task_list_keeps_install_and_service_changes_in_their_phases
             else "Check whether each AppRole already exists"
         )
         assert expected_name in selected
+        if tag == "openbao_rbac":
+            assert "List live policies after the converge" in selected
+            assert "Assert every policy a declared role references exists" in selected
     else:
         assert all(task["name"] in selected for task in install_tasks)
         if tag != "openbao_install":
@@ -91,6 +98,36 @@ def _render(expr, variables):
     templar = Templar(loader=DataLoader())
     templar.available_variables = _trust(variables)
     return templar.template(trust_as_template(expr))
+
+
+def test_liveness_probe_skips_limited_ids_only_in_reconcile_mode():
+    tasks = yaml.safe_load(
+        (ROOT / "roles/openbao/tasks/init/10b-approle-secret-ids.yml").read_text(encoding="utf-8")
+    )
+    probe = _named_task(tasks, "Look up ambient credentials for a login probe of each existing AppRole")
+    limited = {"name": "limited", "secret_id_num_uses": 5}
+    unlimited = {"name": "unlimited"}
+    cases = [
+        (True, limited, False),
+        (False, limited, True),
+        (True, unlimited, True),
+        (False, unlimited, True),
+    ]
+    for reconcile_mode, role, expected in cases:
+        variables = {
+            "item": [role, {"rc": 0}],
+            "openbao_bootstrap_token": "present",
+            "openbao_reconcile_mode": reconcile_mode,
+            "openbao_approle_secret_id_num_uses": 30,
+            "openbao_approle_secret_id_num_uses_overrides": {"limited": 0, "unlimited": 0},
+        }
+        uses = _render(probe["vars"]["approle_secret_id_num_uses"], variables)
+        variables["approle_secret_id_num_uses"] = uses
+        allowed = all(
+            _render("{{ " + condition + " }}", variables)
+            for condition in probe["when"]
+        )
+        assert allowed is expected
 
 
 def test_role_config_tag_does_not_select_secret_id_issuance():

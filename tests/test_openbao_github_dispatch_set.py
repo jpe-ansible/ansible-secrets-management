@@ -27,6 +27,7 @@ def _policy(sets):
         openbao_kv_mount="secret",
         openbao_config_mount="config",
         openbao_proxmox_inventory_kv_path="iac/proxmox",
+        openbao_proxman_config_path="proxman/main",
         openbao_github_everyday_mount="github",
         openbao_github_mount="github-admin",
         openbao_semaphore_github_raw_read_permissions={},

@@ -172,6 +172,8 @@ openbao_base_policies_static:
     template: ntfy-policy.hcl.j2
   - name: "{{ openbao_apps_policy_name }}"
     template: apps-policy.hcl.j2
+  - name: "{{ openbao_homelab_check_splunk_search_read_policy_name }}"
+    template: homelab-check-splunk-search-read-policy.hcl.j2
   - name: "{{ openbao_cribl_edge_mac_a_policy_name }}"
     template: cribl-edge-reader-policy.hcl.j2
     bucket: cribl-edge-macbook
@@ -357,6 +359,8 @@ openbao_base_policies_static:
     template: clickhouse-ingest-policy.hcl.j2
   - name: "{{ openbao_clickhouse_wall_policy_name }}"
     template: clickhouse-wall-policy.hcl.j2
+  - name: "{{ openbao_llm_edge_policy_name }}"
+    template: llm-edge-policy.hcl.j2
   - name: "{{ openbao_slack_admin_policy_name }}"
     template: slack-admin-policy.hcl.j2
   - name: "{{ openbao_slack_ops_policy_name }}"
@@ -369,6 +373,8 @@ openbao_base_policies_static:
     template: github-org-secrets-read-policy.hcl.j2
   - name: "{{ openbao_splunk_mcp_rotate_policy_name }}"
     template: splunk-mcp-rotate-policy.hcl.j2
+  - name: "{{ openbao_homelab_check_splunk_search_rotate_policy_name }}"
+    template: homelab-check-splunk-search-rotate-policy.hcl.j2
   - name: "{{ openbao_secret_age_audit_policy_name }}"
     template: secret-age-audit-policy.hcl.j2
   - name: "{{ openbao_ai_rotate_policy_name }}"

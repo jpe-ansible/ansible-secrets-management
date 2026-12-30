@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.250.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.2...v0.250.0) (2026-12-30)
+
+
+### Features
+
+* **openbao:** add a read-only identity for the model endpoint ([#1490](https://github.com/jpe-ansible/ansible-secrets-management/issues/1490)) ([6f72b5a](https://github.com/jpe-ansible/ansible-secrets-management/commit/6f72b5a12d019d56328b08449a62a0368aee3235))
+* **openbao:** let Semaphore publish the workstation connection profile ([#1493](https://github.com/jpe-ansible/ansible-secrets-management/issues/1493)) ([de9fb1c](https://github.com/jpe-ansible/ansible-secrets-management/commit/de9fb1cf883f50077a92a44b2e1087df7ca15dfc))
+
+## [0.249.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.1...v0.249.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **openbao:** run the Splunk MCP rotator on the active node only ([#1498](https://github.com/jpe-ansible/ansible-secrets-management/issues/1498)) ([10b7e5a](https://github.com/jpe-ansible/ansible-secrets-management/commit/10b7e5a4faa31201008af608b212e485cb739d1e))
+
+## [0.249.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.0...v0.249.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **openbao:** reach two tasks by tag and spare limited secret ids ([#1494](https://github.com/jpe-ansible/ansible-secrets-management/issues/1494)) ([8da89d3](https://github.com/jpe-ansible/ansible-secrets-management/commit/8da89d3d3d1490a8791c3546972e1c95bcda7aed))
+
+## [0.249.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.2...v0.249.0) (2026-12-29)
+
+
+### Features
+
+* **openbao:** add scoped profile token grants ([#1489](https://github.com/jpe-ansible/ansible-secrets-management/issues/1489)) ([dbc5c92](https://github.com/jpe-ansible/ansible-secrets-management/commit/dbc5c926c3905315a907595275c0cab9630da4d9))
+
+## [0.248.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.1...v0.248.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **openbao:** apply the seed name filter to every seed step ([#1486](https://github.com/jpe-ansible/ansible-secrets-management/issues/1486)) ([4ea918b](https://github.com/jpe-ansible/ansible-secrets-management/commit/4ea918bb6b0814c2c908b267172c183bd8d9c674))
+
 ## [0.248.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.0...v0.248.1) (2026-12-29)
 
 

@@ -267,6 +267,8 @@ def test_generated_int_leaves_use_exact_paths_without_moving_other_apps():
         "llm-router-homeassistant": "int",
         "llm-router-youtrack": "int", "llm-router-twenty": "int",
         "llm-router-cribl": "int", "llm-router-splunk": "int",
+        "llm-edge-runtime": "ext-ai",
+        "llm-edge-client-1": "ext-ai", "llm-edge-client-2": "ext-ai",
     }
     assert DEFAULTS_DATA["openbao_generated_app_secrets"]["agent-evals"] == [
         "AGENTGATEWAY_AGENT_EVALS_RW_API_KEY",
@@ -283,6 +285,9 @@ def test_generated_int_leaves_use_exact_paths_without_moving_other_apps():
     assert target("llm-router-homeassistant") == ("int", "llm-router/homeassistant/ro")
     for app in ("youtrack", "twenty", "cribl", "splunk"):
         assert target(f"llm-router-{app}") == ("int", f"llm-router/{app}/ro")
+    assert target("llm-edge-runtime") == ("ext-ai", "llm-edge/runtime/self")
+    for client in ("client-1", "client-2"):
+        assert target(f"llm-edge-{client}") == ("ext-ai", f"llm-edge/{client}/ro")
     assert target("hermes-youtrack-clerk") == (
         "int",
         "llm-router/youtrack-clerk/rw",
