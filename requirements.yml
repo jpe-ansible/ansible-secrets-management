@@ -35,6 +35,13 @@ collections:
     type: git
     version: v5
 
+  - name: https://github.com/jpe-ansible/ansible-collection-platform.git
+    type: git
+    version: v0
+  - name: https://github.com/jpe-ansible/ansible-collection-observability.git
+    type: git
+    version: v0
+
   # Dependencies of the collections above and of Molecule.
   - name: https://github.com/ansible-collections/ansible.posix.git
     type: git
