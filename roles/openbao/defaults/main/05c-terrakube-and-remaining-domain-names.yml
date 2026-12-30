@@ -113,13 +113,15 @@ openbao_terrakube_workspaces:
     additional_policies: [terrakube-tf-cloudflare-ingress]
   # One state unit per guest tier: the guests of that tier only, no shared
   # resources and no public ingress, so it reads the hypervisor and
-  # object-store credentials and nothing else.
+  # object-store credentials and nothing else. The AI tier also reads the
+  # desired-state document.
   - name: tf-proxmox-logging
     kv_read: [infrastructure/proxmox, platform/object-storage]
   - name: tf-proxmox-media
     kv_read: [infrastructure/proxmox, platform/object-storage]
   - name: tf-proxmox-ai
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
   - name: tf-proxmox-infrastructure
     kv_read: [infrastructure/proxmox, platform/object-storage]
   # The app deployment root reads the same provider credentials as the other
@@ -375,6 +377,7 @@ openbao_secrets_domain_approle_names: >-
       openbao_clickhouse_approle_name,
       openbao_clickhouse_ingest_approle_name,
       openbao_clickhouse_wall_approle_name,
+      openbao_llm_edge_approle_name,
       openbao_local_llm_workstation_approle_name]
      + openbao_cribl_edge_mac_approle_names
      + openbao_roster_agent_valid_names
