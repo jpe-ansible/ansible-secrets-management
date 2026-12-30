@@ -131,6 +131,20 @@ def test_org_secrets_names_and_workspace_reads_match_each_requested_owner():
         assert f"github-configured/token/{name}" in api_reads
 
 
+def test_audit_read_sets_hold_one_read_permission_per_organization():
+    defaults = yaml.safe_load(GITHUB_DEFAULTS.read_text())
+    assert "openbao_github_audit_read_permission_sets" in defaults[
+        "openbao_github_admin_permission_sets"
+    ]
+    assert render(defaults["openbao_github_audit_read_permission_sets"], {
+        "openbao_github_org_secrets_installations": [{"name": "example-org"}],
+        "openbao_github_audit_read_permissions": defaults["openbao_github_audit_read_permissions"],
+    }) == [{
+        "name": "example-org-audit-read", "tier": "exporter", "org_name": "example-org",
+        "permissions": {"organization_administration": "read"},
+    }]
+
+
 def test_org_variables_sets_mirror_the_org_secrets_installations():
     defaults = yaml.safe_load(GITHUB_DEFAULTS.read_text())
     assert defaults["openbao_github_org_variables_permissions"] == {

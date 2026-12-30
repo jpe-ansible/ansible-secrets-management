@@ -8,7 +8,8 @@
 # admin sets, the read-* sets, the runner set, and the engine's config/* +
 # permissionset/* administration paths are absent: a leaked exporter
 # secret-zero can read CI metadata (actions, checks, statuses, pull requests,
-# repository metadata) and nothing else: no repository content, no write.
+# repository metadata) and, through the *-audit-read sets, organization
+# settings and audit logs. Nothing else: no repository content, no write.
 #
 # `read` is here alongside create/update for the same reason as
 # github-runner-policy.hcl.j2: the OpenBao Agent's template engine issues a

@@ -187,6 +187,9 @@ openbao_github_exporter_permissions:
   actions: read
   administration: read
   organization_self_hosted_runners: read
+# The smallest permission GitHub accepts for reading an organization's audit log.
+openbao_github_audit_read_permissions:
+  organization_administration: read
 # Must equal the telemetry collector's GitHub token login body.
 openbao_github_telemetry_permissions:
   actions: read
@@ -701,12 +704,23 @@ openbao_github_org_variables_permission_sets: >-
       'permissions': openbao_github_org_variables_permissions}) -%}
   {%- endfor -%}
   {{ _sets }}
+# One audit-log read set per org-secrets organization. Tier `exporter`: only the
+# telemetry collector's identity can mint it.
+openbao_github_audit_read_permission_sets: >-
+  {%- set _sets = [] -%}
+  {%- for org in openbao_github_org_secrets_installations -%}
+  {%- set _ = _sets.append({'name': (org.name | default('')) ~ '-audit-read',
+      'tier': 'exporter', 'org_name': org.name | default(''),
+      'permissions': openbao_github_audit_read_permissions}) -%}
+  {%- endfor -%}
+  {{ _sets }}
 # Full set list = the static base above plus repository-scoped tiers, which
 # exist only when their repository lists are configured.
 # Sets on the admin mount only; 05-github-engine.yml reconciles exactly these.
 openbao_github_admin_permission_sets: >-
   {{ openbao_github_base_permission_sets + openbao_github_org_secrets_permission_sets
      + openbao_github_org_variables_permission_sets
+     + openbao_github_audit_read_permission_sets
      + openbao_github_docs_publisher_permission_sets
      + openbao_github_dify_pr_automation_permission_sets
      + openbao_github_ci_resolver_permission_sets

@@ -42,6 +42,7 @@ POLICIES = {
 }
 EXPORTER_SETS = [
     {"mount": "github-admin", "name": "exporter-dryvist", "tier": "exporter"},
+    {"mount": "github-admin", "name": "example-org-audit-read", "tier": "exporter"},
 ]
 LEGACY_SETS = [
     {"mount": "github", "name": "read-legacy-a-all", "tier": "read"},
@@ -79,9 +80,7 @@ def _render_policies(personal_installation_id=""):
         policy: environment.get_template(template).render(
             **{
                 **values,
-                "openbao_github_permission_sets": (
-                    EXPORTER_SETS if policy == "github-exporter" else LEGACY_SETS
-                ),
+                "openbao_github_permission_sets": LEGACY_SETS + EXPORTER_SETS,
             }
         )
         for policy, template in POLICIES.items()
@@ -248,6 +247,10 @@ def test_rendered_raw_grants_are_owner_neutral_and_parameter_pinned():
     exporter_paths = _stanzas(policies["github-exporter"])
     exporter = _raw(policies["github-exporter"], "github/token")
     assert "github-admin/token" not in exporter_paths
+    assert [
+        policy for policy, text in policies.items()
+        if "github-admin/token/example-org-audit-read" in _stanzas(text)
+    ] == ["github-exporter"]
     assert re.search(
         r'capabilities\s*=\s*\["create",\s*"update"\]', exporter
     )
