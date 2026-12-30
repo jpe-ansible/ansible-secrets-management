@@ -430,11 +430,17 @@
 # yet granted must not fail the run before the policies it depends on are
 # reconciled. This node-local helper is excluded from bounded window runs.
 - name: Declare the disclosure-denylist entry's custom_metadata (write-if-changed)
-  ansible.builtin.include_tasks: declare_disclosure_denylist_metadata.yml
+  ansible.builtin.include_tasks:
+    file: declare_disclosure_denylist_metadata.yml
+    apply:
+      tags:
+        - openbao_rotation_exempt
   when:
     - openbao_bootstrap_token is defined
     - openbao_select | default({}) | length == 0
     - not (openbao_cli_proxy_active | default(false) | bool)
+  tags:
+    - openbao_rotation_exempt
 
 # --- Every policy a declared role references exists ---------------------------
 # A full converge must leave no AppRole or GitHub OIDC role pointing at a policy
@@ -458,6 +464,8 @@
     - openbao_bootstrap_token is defined
     - openbao_select | default({}) | length == 0
     - not ansible_check_mode
+  tags:
+    - openbao_rbac
 
 - name: Assert every policy a declared role references exists
   vars:
@@ -479,3 +487,5 @@
     - openbao_bootstrap_token is defined
     - openbao_select | default({}) | length == 0
     - not ansible_check_mode
+  tags:
+    - openbao_rbac
