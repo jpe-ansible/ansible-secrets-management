@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.249.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.0...v0.249.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **openbao:** reach two tasks by tag and spare limited secret ids ([#1494](https://github.com/jpe-ansible/ansible-secrets-management/issues/1494)) ([8da89d3](https://github.com/jpe-ansible/ansible-secrets-management/commit/8da89d3d3d1490a8791c3546972e1c95bcda7aed))
+
 ## [0.249.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.2...v0.249.0) (2026-12-29)
 
 
