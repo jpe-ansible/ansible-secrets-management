@@ -30,6 +30,7 @@
 #   clickhouse       — read-only, exact secret/ai/clickhouse
 #   clickhouse-ingest — read-only, exact secret/ai/clickhouse-ingest
 #   clickhouse-wall  — read-only, exact secret/ai/clickhouse-wall
+#   llm-edge         — read-only, exact ext-ai leaves and tunnel credential
 #   ai-saas-<provider> — exact read leaf for one paid-SaaS provider entry at
 #                      secret/ai/saas/<provider>. Each entry supplies one
 #                      provider-level API key to LiteLLM. The local-llm role

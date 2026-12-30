@@ -191,6 +191,10 @@ openbao_base_approles_elevated:
   - name: "{{ openbao_clickhouse_wall_approle_name }}"
     policy: "{{ openbao_clickhouse_wall_policy_name }}"
     secret_id_num_uses: 0
+  # llm-edge: exact leaf reader for the model endpoint runtime.
+  - name: "{{ openbao_llm_edge_approle_name }}"
+    policy: "{{ openbao_llm_edge_policy_name }}"
+    secret_id_num_uses: 0
   # hatchet-killtest: one-use reader of the power-only PVE token, minted by
   # approle-issuer per Semaphore run; default machine CIDR class.
   - name: "{{ openbao_hatchet_killtest_approle_name }}"

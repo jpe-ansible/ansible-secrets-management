@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.250.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.2...v0.250.0) (2026-12-30)
+
+
+### Features
+
+* **openbao:** add a read-only identity for the model endpoint ([#1490](https://github.com/jpe-ansible/ansible-secrets-management/issues/1490)) ([6f72b5a](https://github.com/jpe-ansible/ansible-secrets-management/commit/6f72b5a12d019d56328b08449a62a0368aee3235))
+* **openbao:** let Semaphore publish the workstation connection profile ([#1493](https://github.com/jpe-ansible/ansible-secrets-management/issues/1493)) ([de9fb1c](https://github.com/jpe-ansible/ansible-secrets-management/commit/de9fb1cf883f50077a92a44b2e1087df7ca15dfc))
+
 ## [0.249.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.1...v0.249.2) (2026-12-30)
 
 
