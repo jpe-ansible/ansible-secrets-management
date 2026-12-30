@@ -3,7 +3,7 @@
 # composed through the generic roles/openbao/templates/openbao-rotate.sh.j2
 # (the same composition roles/openbao/tasks/rotate.yml renders in production).
 # Executes the rendered script against a stub `curl` on PATH (no live OpenBao,
-# no live Splunk) to prove four load-bearing decisions actually work:
+# no live Splunk) to prove five load-bearing decisions actually work:
 #
 #   1. skip-when-fresh — a rotation clock inside rotate_at_days must be a
 #      no-op that never mints a Splunk token.
@@ -16,6 +16,8 @@
 #      overwrite or silently succeed.
 #   4. a successful rotation stamps the rotated_<field> metadata clock and
 #      reconciles (revokes) every other eligible token for that user.
+#   5. a standby node is a quiet no-op: it never logs in, never calls Splunk
+#      and leaves the failure latch alone.
 #
 # GNU `date -u -d` is required (fixture computation below); CI-only, same as
 # the Slack rotate test — do not run locally on macOS (BSD date lacks -d).
@@ -131,6 +133,9 @@
             fi
           done
           case "${url}" in
+            *"/v1/sys/leader")
+              echo "{\"is_self\":${STUB_IS_SELF:-true}}"
+              ;;
             *"/metadata/ai/mcp/splunk" | *"/metadata/apps/homelab-check")
               is_patch=0
               for a in "${args[@]}"; do [ "${a}" = "PATCH" ] && is_patch=1; done
@@ -380,6 +385,38 @@
           while publishing only the homelab-check field.
           rc={{ _case5.rc }} output={{ _case5.stdout }} {{ _case5.stderr }}
 
+    # -------------------------------------------------------------------
+    # Case 6: a standby with a due token and an open failure latch does nothing.
+    # -------------------------------------------------------------------
+    - name: "Case 6: open a failure latch"
+      ansible.builtin.copy:
+        dest: "{{ fixture_dir }}/splunk-mcp.failing"
+        content: ""
+        mode: "0644"
+
+    - name: "Case 6: run the script on a standby with a stale clock"
+      ansible.builtin.command: "{{ fixture_dir }}/openbao-rotate-splunk-mcp.sh"
+      register: _case6
+      changed_when: false
+      environment:
+        PATH: "{{ fixture_dir }}/bin:{{ lookup('env', 'PATH') }}"
+        OPENBAO_APPROLE_SPLUNK_MCP_ROTATE_ROLE_ID: test-role-id
+        OPENBAO_APPROLE_SPLUNK_MCP_ROTATE_SECRET_ID: test-secret-id
+        STATE_DIRECTORY: "{{ fixture_dir }}"
+        STUB_IS_SELF: "false"
+        STUB_UPDATED_TIME: "{{ _stale_updated.stdout }}"
+        STUB_CALL_LOG: "{{ fixture_dir }}/case6-calls.log"
+
+    - name: "Case 6: assert the standby only asked who leads and kept the latch"
+      ansible.builtin.assert:
+        that:
+          - _case6.rc == 0
+          - lookup('file', fixture_dir ~ '/case6-calls.log') == 'http://127.0.0.1:8200/v1/sys/leader'
+          - (fixture_dir ~ '/splunk-mcp.failing') is exists
+        fail_msg: >-
+          Case 6 (standby) must exit 0 after the leader read alone and keep the
+          failure latch. rc={{ _case6.rc }} output={{ _case6.stdout }} {{ _case6.stderr }}
+
     - name: Splunk MCP rotation script logic verification PASSED
       ansible.builtin.debug:
         msg: |
@@ -389,3 +426,4 @@
           - CAS write-back rejected: fails loud (no adopt — no single-use mutex)
           - full success: rotates, stamps rotated_SPLUNK_MCP_TOKEN, revokes
             every other eligible token for the user
+          - standby node: quiet no-op, latch kept
