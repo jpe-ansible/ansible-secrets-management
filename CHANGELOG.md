@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.249.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.1...v0.249.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **openbao:** run the Splunk MCP rotator on the active node only ([#1498](https://github.com/jpe-ansible/ansible-secrets-management/issues/1498)) ([10b7e5a](https://github.com/jpe-ansible/ansible-secrets-management/commit/10b7e5a4faa31201008af608b212e485cb739d1e))
+
 ## [0.249.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.0...v0.249.1) (2026-12-30)
 
 
