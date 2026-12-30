@@ -114,6 +114,16 @@ path "{{ openbao_kv_mount }}/undelete/apps/e2e-splunk" {
   capabilities = ["update"]
 }
 
+# Exact-path exception: the phpIPAM renewal play writes its two database
+# passwords here. The single secret only, never apps/*.
+path "{{ openbao_kv_mount }}/data/apps/phpipam" {
+  capabilities = ["create", "update", "read"]
+}
+
+path "{{ openbao_kv_mount }}/metadata/apps/phpipam" {
+  capabilities = ["read"]
+}
+
 # Exact-path exception: the Splunk converge publishes the Hermes profile's
 # search-only MCP token here. The single secret only, never apps/*.
 path "{{ openbao_kv_mount }}/data/apps/homelab-check" {

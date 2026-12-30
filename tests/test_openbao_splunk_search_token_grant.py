@@ -3,6 +3,8 @@
 from pathlib import Path
 import re
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "roles/openbao/templates"
@@ -40,12 +42,14 @@ def test_no_wildcard_or_main_grant_reaches_the_platform_splunk_tree() -> None:
     assert _grants(SEMAPHORE)[f"{MOUNT}/data/platform/splunk/main"] == ("read",)
 
 
-def test_converge_grants_the_rotator_credentials_at_exact_paths_only() -> None:
+@pytest.mark.parametrize("app", ["splunk-rotator", "phpipam"])
+def test_converge_grants_the_app_credentials_at_exact_paths_only(app: str) -> None:
     grants = _grants(CONVERGE)
-    assert grants[f"{MOUNT}/data/apps/splunk-rotator"] == ("create", "update", "read")
-    assert grants[f"{MOUNT}/metadata/apps/splunk-rotator"] == ("read",)
-    rotator = [path for path in grants if "splunk-rotator" in path]
-    assert sorted(rotator) == sorted(f"{MOUNT}/{kind}/apps/splunk-rotator" for kind in ("data", "metadata"))
+    assert grants[f"{MOUNT}/data/apps/{app}"] == ("create", "update", "read")
+    assert grants[f"{MOUNT}/metadata/apps/{app}"] == ("read",)
+    assert sorted(path for path in grants if app in path) == sorted(
+        f"{MOUNT}/{kind}/apps/{app}" for kind in ("data", "metadata")
+    )
 
 
 def test_converge_grants_the_app_search_tokens_at_exact_paths_only() -> None:
@@ -57,7 +61,7 @@ def test_converge_grants_the_app_search_tokens_at_exact_paths_only() -> None:
     apps = sorted(path for path in grants if "/apps/" in path)
     assert apps == sorted(
         [f"{MOUNT}/{kind}/apps/{app}" for app in ("llamaindex", "e2e-splunk", "homelab-check") for kind in ("data", "metadata", "undelete")]
-        + [f"{MOUNT}/{kind}/apps/splunk-rotator" for kind in ("data", "metadata")]
+        + [f"{MOUNT}/{kind}/apps/{app}" for app in ("splunk-rotator", "phpipam") for kind in ("data", "metadata")]
     )
 
 
