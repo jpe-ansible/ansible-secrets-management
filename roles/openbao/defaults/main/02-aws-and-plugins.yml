@@ -52,6 +52,8 @@ openbao_aws_same_account_roles:
     sts_ttl: 1h
   - name: github-events-consumer
     sts_ttl: 15m
+  - name: github-audit-log-reader
+    sts_ttl: 15m
   # Reads costs and invoices only.
   - name: "{{ openbao_aws_billing_reader_role_name }}"
     sts_ttl: 1h

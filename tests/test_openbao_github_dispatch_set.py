@@ -75,7 +75,7 @@ def test_missing_or_unmapped_inputs_disable_set_and_semaphore_path():
         assert "github-admin/token/workflow-dispatch" not in _policy(sets)
 
 
-def test_cribl_reads_only_the_consumer_lease_and_matching_sweep_dispatch():
+def test_cribl_reads_only_its_two_aws_leases_and_matching_sweep_dispatch():
     template = Environment(loader=FileSystemLoader(DEFAULTS.parents[1] / "templates")).get_template(
         "cribl-github-events-policy.hcl.j2"
     )
@@ -92,7 +92,8 @@ def test_cribl_reads_only_the_consumer_lease_and_matching_sweep_dispatch():
             openbao_github_dispatch_owner="example-org", openbao_github_dispatch_repository="sweep",
             openbao_github_pr_reconcile_repository=repository,
         )
-        paths = ["aws/sts/github-events-consumer"] + (["github-admin/token/workflow-dispatch"] if dispatch else [])
+        paths = ["aws/sts/github-events-consumer", "aws/sts/github-audit-log-reader"]
+        paths += ["github-admin/token/workflow-dispatch"] if dispatch else []
         assert policy.split() == " ".join(f'path "{path}" {{ capabilities = ["read"] }}' for path in paths).split()
 
 
