@@ -157,7 +157,7 @@ def test_tofu_proxmox_has_exact_deployment_and_inventory_config_grants(rendered_
     assert all("*" not in path and "+" not in path for path in config_stanzas)
 
 
-def test_only_the_two_declared_workspace_policies_name_the_deployment_leaf(rendered_defaults):
+def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_defaults):
     values, _, policies = rendered_defaults
     naming_it = {
         policy["name"]
@@ -170,6 +170,7 @@ def test_only_the_two_declared_workspace_policies_name_the_deployment_leaf(rende
     }
     assert naming_it == {
         "terrakube-tf-homelab-apps-biz-docker",
+        "terrakube-tf-proxmox-ai",
         "terrakube-tofu-proxmox",
     }
 
