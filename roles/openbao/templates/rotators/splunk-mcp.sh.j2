@@ -142,6 +142,16 @@ ${stale_ids}
 STALE_IDS
 }
 
+# Only the active node mints: two nodes minting at once can each revoke the
+# token the other has just published. A standby keeps its failure latch, so it
+# never reports a recovery it did not see.
+leader="$(curl -fsS --max-time 8 "${BAO_ADDR}/v1/sys/leader")" || fail "local sys/leader unreachable"
+if [ "$(json "${leader}" '.is_self')" != "true" ]; then
+  log "not the active node — nothing to do"
+  trap - EXIT
+  exit 0
+fi
+
 login_for_age="$(bao_login)" || fail "AppRole login failed"
 age_days="$(current_age_days "${login_for_age}")" || age_days=""
 if [ -n "${age_days}" ] && [ "${age_days}" -lt "${ROTATE_AT_DAYS}" ]; then
