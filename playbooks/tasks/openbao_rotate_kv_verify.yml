@@ -96,6 +96,12 @@
       when: rotate_kv_target.invalidate.kind == 'http'
       no_log: true
 
+    - name: Invalidate the previous value through Semaphore
+      ansible.builtin.include_tasks: openbao_rotate_kv_push.yml
+      vars:
+        rotate_kv_push_config: "{{ rotate_kv_target.invalidate }}"
+      when: rotate_kv_target.invalidate.kind == 'semaphore'
+
     - name: Prepare the old-value probe request
       ansible.builtin.set_fact:
         rotate_kv_old_probe_headers: >-
