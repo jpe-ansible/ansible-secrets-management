@@ -3,7 +3,7 @@
 # public collection. A row names one field at one KV v2 leaf:
 #   name, mount, path, field (mount/path use slash-separated safe segments)
 #   group: media (optional lower-case group name)
-#   generate: {kind: random, length: 40} or
+#   generate: {kind: random, length: 40, prefix?} (prefix is not counted in length) or
 #     {kind: vendor_roll, url, method, headers, body?, value_from,
 #      admin_credential: {mount, path, field}}
 #   push: {kind: none, consumer_reads_openbao?},

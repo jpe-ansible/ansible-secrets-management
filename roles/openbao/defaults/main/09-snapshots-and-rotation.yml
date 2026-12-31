@@ -73,7 +73,7 @@ openbao_snapshot_healthcheck_url: "{{ lookup('env', 'OPENBAO_SNAPSHOT_HC_URL') |
 # that instead reads its own expiry from the stored secret (slack) ignores
 # them.
 openbao_rotation_target_days: 30
-openbao_rotation_max_days: 47
+openbao_rotation_max_days: 43
 openbao_rotators:
   slack-admin:
     # Primary scheduled rotator for the Slack app-configuration token pair

@@ -29,7 +29,7 @@ Each role's README and defaults files list the inputs that the role reads.
 ## KV value rotation
 
 The rotator reads private JSON rows from `OPENBAO_KV_ROTATION_TARGETS`. A row has `name`,
-`mount`, `path`, and `field`; `generate` is `{kind: random, length}` or
+`mount`, `path`, and `field`; `generate` is `{kind: random, length, prefix?}` or
 `{kind: vendor_roll, url, method, headers, body?, value_from, admin_credential}`; `push` is
 `{kind: none}`, `{kind: semaphore, project_id, template_id, extra_args?}`, or
 `{kind: terrakube, organization_id, workspace_id}`, or a list of the last two kinds when
