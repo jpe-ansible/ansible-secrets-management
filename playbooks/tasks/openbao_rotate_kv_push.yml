@@ -8,7 +8,17 @@
       ansible.builtin.set_fact:
         rotate_kv_push_rows: >-
           {{ rotate_kv_written_targets
-             | selectattr('pushes', 'contains', rotate_kv_push_config) | list }}
+             | selectattr('pushes', 'contains', rotate_kv_push_config) | list
+             | default([rotate_kv_written_target | default({})], true) }}
+      no_log: true
+
+    - name: Require that no earlier push of these rows failed
+      ansible.builtin.assert:
+        that: >-
+          rotate_kv_push_rows | map(attribute='name')
+          | intersect(rotate_failed_kv_targets | default([]) | map(attribute='name')) | length == 0
+        fail_msg: An earlier push of a row that needs this one failed.
+        quiet: true
       no_log: true
 
     - name: Push the new value through Semaphore
