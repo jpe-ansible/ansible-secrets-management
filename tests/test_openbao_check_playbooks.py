@@ -47,3 +47,5 @@ def test_openbao_check_playbook(playbook, tmp_path):
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
+    # A play that matches no host also ends with 0; the recap then names none.
+    assert "localhost" in result.stdout.partition("PLAY RECAP")[2], result.stdout
