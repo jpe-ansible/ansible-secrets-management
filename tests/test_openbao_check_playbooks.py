@@ -1,10 +1,10 @@
 """Run the OpenBao verification playbooks against local fixtures."""
 
+import os
 import subprocess
 from pathlib import Path
 
 import pytest
-
 
 ROOT = Path(__file__).resolve().parents[1]
 VERIFY = ROOT / "tests/template_render/verify"
@@ -40,6 +40,7 @@ def test_openbao_check_playbook(playbook, tmp_path):
             str(VERIFY / playbook),
         ],
         cwd=ROOT,
+        env={**os.environ, "ANSIBLE_ROLES_PATH": str(ROOT / "roles")},
         capture_output=True,
         check=False,
         text=True,
