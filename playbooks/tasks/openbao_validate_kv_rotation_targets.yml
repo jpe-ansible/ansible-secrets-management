@@ -74,6 +74,9 @@
         _generate.get('kind') != 'random'
         or (_generate.get('length', 40) is integer and (_generate.get('length', 40) | int) > 0)
       - >-
+        _generate.get('prefix', '') is string
+        and _generate.get('prefix', '') is match('^[A-Za-z0-9._-]*$')
+      - >-
         _generate.get('kind') != 'vendor_roll'
         or (
           _generate.get('url', '') is string

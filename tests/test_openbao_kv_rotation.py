@@ -233,6 +233,7 @@ def test_target_schema_assertions_accept_valid_row_and_reject_bad_rows(subtests)
     _assert_invalid_targets(subtests, {
         "missing field": missing_field,
         "unknown generator": dict(valid, generate={"kind": "other"}),
+        "unsafe prefix": dict(valid, generate={"kind": "random", "prefix": "a b"}),
         "skipped old probe": dict(valid, push={"kind": "none"}, invalidate={"kind": "none"}, old_dead_status=[]),
     })
     with subtests.test(case="duplicate name"):
@@ -625,6 +626,15 @@ def test_body_builders_allow_missing_optional_bodies_and_uri_omits_them():
         request = _find_rotation_task(request_name)
         omitted = _render_expression(request["ansible.builtin.uri"]["body"], context)
         assert omitted == "OMIT"
+
+
+def test_random_value_carries_the_declared_prefix():
+    task = _find_rotation_task("Generate a random KV replacement")
+    target = {"generate": {"kind": "random", "length": 20, "prefix": "sk-"}}
+    value = _render_expression(
+        task["ansible.builtin.set_fact"]["rotate_kv_new_value"], {"rotate_kv_target": target}
+    )
+    assert re.fullmatch(r"sk-[A-Za-z0-9]{20}", value)
 
 
 def test_secret_values_are_url_encoded_at_each_url_substitution():
