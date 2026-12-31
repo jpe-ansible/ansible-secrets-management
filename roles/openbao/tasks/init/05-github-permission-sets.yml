@@ -13,9 +13,10 @@
   ansible.builtin.assert:
     that:
       - (item.org_name is defined) != (item.installation_id is defined)
+      - item.installation_id is not defined or item.installation_id | int > 0
     fail_msg: >-
       GitHub permission set '{{ item.name }}' must declare exactly one of
-      org_name or installation_id.
+      org_name or a positive installation_id.
   loop: "{{ openbao_github_permission_set_targets }}"
   loop_control:
     label: "{{ item.name }}"
