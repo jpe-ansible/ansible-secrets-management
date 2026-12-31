@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.255.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.254.0...v0.255.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** let a KV rotation row push to several consumers ([#1514](https://github.com/jpe-ansible/ansible-secrets-management/issues/1514)) ([3dad780](https://github.com/jpe-ansible/ansible-secrets-management/commit/3dad780303c1f473db36cb9eeaf84f3ab0c9434b))
+
 ## [0.254.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.253.0...v0.254.0) (2026-12-31)
 
 
