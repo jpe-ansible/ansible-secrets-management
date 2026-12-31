@@ -3,12 +3,13 @@
 # public collection. A row names one field at one KV v2 leaf:
 #   name, mount, path, field (mount/path use slash-separated safe segments)
 #   group: media (optional lower-case group name)
-#   generate: {kind: random, length: 40} or
+#   generate: {kind: random, length: 40, prefix?} (prefix is not counted in length) or
 #     {kind: vendor_roll, url, method, headers, body?, value_from,
 #      admin_credential: {mount, path, field}}
 #   push: {kind: none, consumer_reads_openbao?},
 #     {kind: semaphore, project_id, template_id, extra_args?}, or
-#     {kind: terrakube, organization_id, workspace_id}
+#     {kind: terrakube, organization_id, workspace_id}; or a list of the last two
+#     kinds, run in order, when several consumers need the value
 #   probe: {url, method, headers?, basic_auth_username?, body?, expect_status}
 #   invalidate: {kind: none} or
 #     {kind: http, url, method, headers?, body?, expect_status}

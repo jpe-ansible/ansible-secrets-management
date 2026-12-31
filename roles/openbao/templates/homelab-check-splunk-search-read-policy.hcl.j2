@@ -1,0 +1,9 @@
+{{ ansible_managed | comment }}
+# Exact read-only leaf for the optional Hermes profile token.
+path "{{ openbao_kv_mount }}/data/apps/homelab-check" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_kv_mount }}/metadata/apps/homelab-check" {
+  capabilities = ["read", "list"]
+}

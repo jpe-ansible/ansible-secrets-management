@@ -82,7 +82,7 @@
       when:
         - rotate_kv_target_is_due | bool
         - not (ansible_check_mode | bool)
-        - rotate_kv_target.push.kind == 'semaphore'
+        - "'semaphore' in ([rotate_kv_target.push] | flatten | map(attribute='kind'))"
 
     - name: Require Terrakube push configuration before changing the KV leaf
       ansible.builtin.assert:
@@ -96,7 +96,7 @@
       when:
         - rotate_kv_target_is_due | bool
         - not (ansible_check_mode | bool)
-        - rotate_kv_target.push.kind == 'terrakube'
+        - "'terrakube' in ([rotate_kv_target.push] | flatten | map(attribute='kind'))"
 
     - name: Rotate the due KV target
       when:
@@ -124,7 +124,8 @@
         - name: Generate a random KV replacement
           ansible.builtin.set_fact:
             rotate_kv_new_value: >-
-              {{ lookup('community.general.random_string',
+              {{ rotate_kv_target.generate.prefix | default('')
+                 ~ lookup('community.general.random_string',
                  length=rotate_kv_target.generate.length | default(40) | int,
                  upper=true, numbers=true, special=false) }}
           when: rotate_kv_target.generate.kind == 'random'
@@ -265,17 +266,7 @@
             rotate_kv_written_targets: >-
               {{ (rotate_kv_written_targets | default([]))
                  + [{'name': rotate_kv_target.name,
-                     'push_kind': rotate_kv_target.push.kind,
-                     'push_key': ([rotate_kv_target.push.kind,
-                                    rotate_kv_target.push.project_id | string,
-                                    rotate_kv_target.push.template_id | int,
-                                    rotate_kv_target.push.extra_args | default(none)] | to_json
-                                   if rotate_kv_target.push.kind == 'semaphore' else
-                                   [rotate_kv_target.push.kind,
-                                    rotate_kv_target.push.organization_id | default(none),
-                                    rotate_kv_target.push.workspace_id | default(none)] | to_json
-                                   if rotate_kv_target.push.kind == 'terrakube' else ''),
-                     'push_config': rotate_kv_target.push,
+                     'pushes': [rotate_kv_target.push] | flatten | rejectattr('kind', 'equalto', 'none') | list,
                      'old_value': rotate_kv_old_value,
                      'new_value': rotate_kv_new_value}] }}
           no_log: true

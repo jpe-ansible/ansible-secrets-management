@@ -138,6 +138,7 @@ def test_source_address_restriction_still_applies_to_user_roles():
         source_cidrs="192.0.2.0/24",
     )
     assert body["default_critical_options"] == {"source-address": "192.0.2.0/24"}
+    assert body["allowed_critical_options"] == "none"
 
 
 def _render_user_roles(ssh_roles):

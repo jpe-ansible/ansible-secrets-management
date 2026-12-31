@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = ROOT / "roles/openbao/defaults/main/01b-app-secret-generation.yml"
 INIT_TASKS = ROOT / "roles/openbao/tasks/init/03-kv-mounts-and-seed-secrets.yml"
 PREPARE_TASKS = ROOT / "roles/openbao/tasks/prepare_generated_app_secret_seed.yml"
+PROMOTE_TASKS = ROOT / "roles/openbao/tasks/promote_app_secret.yml"
 ACCUMULATOR = "openbao_seeded_app_secret_values"
 ACCUMULATOR_TASK = "Accumulate final generated app-secret values for later callers"
 
@@ -136,11 +137,48 @@ class GeneratedAppSecretSeedFilterTest(unittest.TestCase):
         selected = _seed_selection(apps, named=["a"], required_apps=["required"])
         self.assertEqual(_loop_names(selected), ["a", "required"])
 
+    def test_named_apps_also_limit_promotion_and_roster_seeding(self):
+        for name, rotates in (
+            ("Promote external service secrets into OpenBao (write-if-changed)", False),
+            ("Promote per-app service secrets into OpenBao (write-if-changed)", False),
+            ("Promote AI review configuration into OpenBao (write-if-changed)", False),
+            ("Seed roster agent key leaves in OpenBao (owner-checked, generate-if-absent)", True),
+            ("Seed registry caller gateway key leaves in OpenBao (owner-checked, generate-if-absent)", True),
+        ):
+            task = _task_by_name(INIT_TASKS, name)
+            loop_var = task["loop_control"]["loop_var"]
+            for named, rotate, expected in (
+                ([], [], True), (["a"], [], True), (["b"], [], False),
+                (["b"], ["a_key"], rotates),
+            ):
+                with self.subTest(task=name, named=named, rotate=rotate):
+                    self.assertIs(_render(task["when"], {
+                        "openbao_seed_only_apps": named,
+                        "openbao_seed_rotate_list": rotate,
+                        loop_var: {"key": "a", "value": ["a_key"]},
+                    }), expected)
+
+    def test_check_mode_names_the_promoted_fields_without_their_values(self):
+        read = _task_by_name(PROMOTE_TASKS, "Read the app's currently-stored secret fields")
+        self.assertIs(read["check_mode"], False)
+        report = _task_by_name(
+            PROMOTE_TASKS, "Report the promoted field names a real run would change"
+        )
+        message = _render(report["ansible.builtin.debug"]["msg"], {
+            "openbao_kv_mount": "secret",
+            "openbao_promote_app": "a",
+            "openbao_promote_current_data": {"same": "v1", "stale": "v2", "gone": "v3"},
+            "openbao_promote_desired": {"same": "v1", "stale": "v4", "new": "v5"},
+        })
+        self.assertEqual(
+            message, "secret/apps/a: would write ['new', 'stale'], would remove ['gone']"
+        )
+
     def test_unknown_name_fails_the_assertion_and_appears_in_its_message(self):
         task = _task_by_name(INIT_TASKS, "Reject unknown generated app-secret seed names")
         variables = {
             "openbao_seed_only_apps": ["ghost-app"],
-            "openbao_seeded_generated_app_secrets": _app_map(a=["a_key"]),
+            "openbao_seed_known_apps": ["a"],
         }
         conditions = task["ansible.builtin.assert"]["that"]
         self.assertFalse(_render(conditions[0], variables))

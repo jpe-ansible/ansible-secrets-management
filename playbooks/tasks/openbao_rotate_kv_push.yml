@@ -4,14 +4,21 @@
   vars:
     rotate_kv_push_poll_delay_sec: 5
   block:
-    - name: Resolve rows sharing this push key
+    - name: Resolve rows sharing this push
       ansible.builtin.set_fact:
         rotate_kv_push_rows: >-
           {{ rotate_kv_written_targets
-             | selectattr('push_key', 'equalto', rotate_kv_push_key) | list }}
-        rotate_kv_push_config: >-
-          {{ (rotate_kv_written_targets
-              | selectattr('push_key', 'equalto', rotate_kv_push_key) | first).push_config }}
+             | selectattr('pushes', 'contains', rotate_kv_push_config) | list
+             | default([rotate_kv_written_target | default({})], true) }}
+      no_log: true
+
+    - name: Require that no earlier push of these rows failed
+      ansible.builtin.assert:
+        that: >-
+          rotate_kv_push_rows | map(attribute='name')
+          | intersect(rotate_failed_kv_targets | default([]) | map(attribute='name')) | length == 0
+        fail_msg: An earlier push of a row that needs this one failed.
+        quiet: true
       no_log: true
 
     - name: Push the new value through Semaphore
@@ -182,10 +189,10 @@
           no_log: true
 
 
-    - name: Record the successful KV push key
+    - name: Record the successful KV push
       ansible.builtin.set_fact:
-        rotate_succeeded_kv_push_keys: >-
-          {{ (rotate_succeeded_kv_push_keys | default([])) + [rotate_kv_push_key] }}
+        rotate_succeeded_kv_pushes: >-
+          {{ (rotate_succeeded_kv_pushes | default([])) + [rotate_kv_push_config] }}
       no_log: true
   rescue:
     - name: Record every row whose shared KV push failed

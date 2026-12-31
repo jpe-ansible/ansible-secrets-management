@@ -1,5 +1,125 @@
 # Changelog
 
+## [0.256.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.255.0...v0.256.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** retire a rotated value through a job after every reader has the new one ([#1520](https://github.com/jpe-ansible/ansible-secrets-management/issues/1520)) ([19b4f16](https://github.com/jpe-ansible/ansible-secrets-management/commit/19b4f1628da1e784a38bd968937066b760e3f65b))
+
+## [0.255.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.254.0...v0.255.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** let a KV rotation row push to several consumers ([#1514](https://github.com/jpe-ansible/ansible-secrets-management/issues/1514)) ([3dad780](https://github.com/jpe-ansible/ansible-secrets-management/commit/3dad780303c1f473db36cb9eeaf84f3ab0c9434b))
+
+## [0.254.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.253.0...v0.254.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** let a KV rotation row declare a value prefix ([#1512](https://github.com/jpe-ansible/ansible-secrets-management/issues/1512)) ([fee8da3](https://github.com/jpe-ansible/ansible-secrets-management/commit/fee8da3f3554c5ec5221d9d295b62d3e5ba9a76a))
+
+## [0.253.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.252.0...v0.253.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** hold every secret to a maximum age of 43 days ([#1510](https://github.com/jpe-ansible/ansible-secrets-management/issues/1510)) ([0ef0a76](https://github.com/jpe-ansible/ansible-secrets-management/commit/0ef0a76a2ccfd53377ff5cf2d8832179a1fb53d8))
+
+## [0.252.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.251.0...v0.252.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** add the read-only session for the audit log archive ([#1502](https://github.com/jpe-ansible/ansible-secrets-management/issues/1502)) ([7ec0d7a](https://github.com/jpe-ansible/ansible-secrets-management/commit/7ec0d7ac835607d7bf01fafbfdad4cbb64681cae))
+
+## [0.251.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.250.0...v0.251.0) (2026-12-30)
+
+
+### Features
+
+* **openbao:** give phpIPAM's database passwords a store path ([#1485](https://github.com/jpe-ansible/ansible-secrets-management/issues/1485)) ([a622ee3](https://github.com/jpe-ansible/ansible-secrets-management/commit/a622ee308ff40ea60dd4569bb81579f0595e8076))
+
+## [0.250.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.2...v0.250.0) (2026-12-30)
+
+
+### Features
+
+* **openbao:** add a read-only identity for the model endpoint ([#1490](https://github.com/jpe-ansible/ansible-secrets-management/issues/1490)) ([6f72b5a](https://github.com/jpe-ansible/ansible-secrets-management/commit/6f72b5a12d019d56328b08449a62a0368aee3235))
+* **openbao:** let Semaphore publish the workstation connection profile ([#1493](https://github.com/jpe-ansible/ansible-secrets-management/issues/1493)) ([de9fb1c](https://github.com/jpe-ansible/ansible-secrets-management/commit/de9fb1cf883f50077a92a44b2e1087df7ca15dfc))
+
+## [0.249.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.1...v0.249.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **openbao:** run the Splunk MCP rotator on the active node only ([#1498](https://github.com/jpe-ansible/ansible-secrets-management/issues/1498)) ([10b7e5a](https://github.com/jpe-ansible/ansible-secrets-management/commit/10b7e5a4faa31201008af608b212e485cb739d1e))
+
+## [0.249.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.0...v0.249.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **openbao:** reach two tasks by tag and spare limited secret ids ([#1494](https://github.com/jpe-ansible/ansible-secrets-management/issues/1494)) ([8da89d3](https://github.com/jpe-ansible/ansible-secrets-management/commit/8da89d3d3d1490a8791c3546972e1c95bcda7aed))
+
+## [0.249.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.2...v0.249.0) (2026-12-29)
+
+
+### Features
+
+* **openbao:** add scoped profile token grants ([#1489](https://github.com/jpe-ansible/ansible-secrets-management/issues/1489)) ([dbc5c92](https://github.com/jpe-ansible/ansible-secrets-management/commit/dbc5c926c3905315a907595275c0cab9630da4d9))
+
+## [0.248.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.1...v0.248.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **openbao:** apply the seed name filter to every seed step ([#1486](https://github.com/jpe-ansible/ansible-secrets-management/issues/1486)) ([4ea918b](https://github.com/jpe-ansible/ansible-secrets-management/commit/4ea918bb6b0814c2c908b267172c183bd8d9c674))
+
+## [0.248.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.248.0...v0.248.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **openbao:** rotate one reader only when it is named ([#1479](https://github.com/jpe-ansible/ansible-secrets-management/issues/1479)) ([e1c05ec](https://github.com/jpe-ansible/ansible-secrets-management/commit/e1c05ec89e4795eef0ad273010cfd4511d108d7e))
+
+## [0.248.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.2...v0.248.0) (2026-12-29)
+
+
+### Features
+
+* **openbao:** generate the n8n owner login ([#1476](https://github.com/jpe-ansible/ansible-secrets-management/issues/1476)) ([4fac43f](https://github.com/jpe-ansible/ansible-secrets-management/commit/4fac43fe0f6c4523881127ad77d6597c549d4e48))
+
+## [0.247.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.1...v0.247.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **openbao:** keep SSH critical options with the signing role ([#1472](https://github.com/jpe-ansible/ansible-secrets-management/issues/1472)) ([ee841c9](https://github.com/jpe-ansible/ansible-secrets-management/commit/ee841c9d66add09bbbd87eba78ae004650a2ac29))
+
+## [0.247.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.247.0...v0.247.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **openbao:** generate the Nexus admin password ([#1466](https://github.com/jpe-ansible/ansible-secrets-management/issues/1466)) ([d5b30cd](https://github.com/jpe-ansible/ansible-secrets-management/commit/d5b30cd00314dbd5a602090810e538d90c80b433))
+
+## [0.247.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.246.1...v0.247.0) (2026-12-28)
+
+
+### Features
+
+* **openbao:** grant the e2e Splunk search secret to its writer and reader ([#1464](https://github.com/jpe-ansible/ansible-secrets-management/issues/1464)) ([bc95bc0](https://github.com/jpe-ansible/ansible-secrets-management/commit/bc95bc03299c19f0cc2a647ba799c4e931c922e5))
+
+## [0.246.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.246.0...v0.246.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* private application names out ([#1461](https://github.com/jpe-ansible/ansible-secrets-management/issues/1461)) ([c06b02b](https://github.com/jpe-ansible/ansible-secrets-management/commit/c06b02bdd9f0bd02740a057c24f04565e0b29cd0))
+
 ## [0.246.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.245.3...v0.246.0) (2026-12-28)
 
 

@@ -24,9 +24,10 @@
     _admin_credential: >-
       {{ _generate.get('admin_credential', {})
          if _generate.get('admin_credential', {}) is mapping else {} }}
-    _push: >-
-      {{ rotate_kv_target.get('push', {})
-         if rotate_kv_target.get('push', {}) is mapping else {} }}
+    _pushes: "{{ [rotate_kv_target.get('push')] | flatten | select('mapping') | list }}"
+    _push_kinds: "{{ _pushes | map(attribute='kind', default='') | list }}"
+    _semaphore_pushes: "{{ [_pushes, _invalidate] | flatten | selectattr('kind', 'equalto', 'semaphore') | list }}"
+    _terrakube_pushes: "{{ _pushes | selectattr('kind', 'equalto', 'terrakube') | list }}"
     _probe: >-
       {{ rotate_kv_target.get('probe', {})
          if rotate_kv_target.get('probe', {}) is mapping else {} }}
@@ -74,6 +75,9 @@
         _generate.get('kind') != 'random'
         or (_generate.get('length', 40) is integer and (_generate.get('length', 40) | int) > 0)
       - >-
+        _generate.get('prefix', '') is string
+        and _generate.get('prefix', '') is match('^[A-Za-z0-9._-]*$')
+      - >-
         _generate.get('kind') != 'vendor_roll'
         or (
           _generate.get('url', '') is string
@@ -96,35 +100,24 @@
         or '__ADMIN_CREDENTIAL__' in (_generate.get('url', '') | string)
         or '__ADMIN_CREDENTIAL__' in (_generate.get('headers', {}) | to_json)
         or '__ADMIN_CREDENTIAL__' in (_generate.get('body', {}) | to_json)
-      - rotate_kv_target.get('push') is mapping
-      - _push.get('kind', '') in ['none', 'semaphore', 'terrakube']
+      - _pushes | length > 0
+      - _pushes | length == [rotate_kv_target.get('push')] | flatten | length
+      - _push_kinds | difference(['none', 'semaphore', 'terrakube']) | length == 0
+      - _pushes | length == 1 or 'none' not in _push_kinds
       - >-
-        _push.get('kind') != 'semaphore'
-        or (
-          (
-            (_push.get('project_id') is integer
-             and _push.get('project_id') is not boolean
-             and _push.get('project_id') > 0)
-            or (_push.get('project_id') is string
-                and _push.get('project_id') is match('^[0-9]+$')
-                and (_push.get('project_id') | int) > 0)
-          )
-          and (
-            (_push.get('template_id') is integer
-             and _push.get('template_id') is not boolean
-             and _push.get('template_id') > 0)
-            or (_push.get('template_id') is string
-                and _push.get('template_id') is match('^[0-9]+$')
-                and (_push.get('template_id') | int) > 0)
-          )
-        )
+        ((_semaphore_pushes | map(attribute='project_id', default='') | list)
+         + (_semaphore_pushes | map(attribute='template_id', default='') | list))
+        | map('string') | reject('match', '^0*[1-9][0-9]*$') | list | length == 0
       - >-
-        _push.get('kind') != 'terrakube'
-        or (_push.get('organization_id', '') | length > 0 and _push.get('workspace_id', '') | length > 0)
+        _semaphore_pushes | map(attribute='extra_args', default='')
+        | reject('string') | list | length == 0
       - >-
-        _push.get('kind') != 'semaphore'
-        or _push.get('extra_args', '') is string
-      - _push.get('consumer_reads_openbao', false) is boolean
+        ((_terrakube_pushes | map(attribute='organization_id', default='') | list)
+         + (_terrakube_pushes | map(attribute='workspace_id', default='') | list))
+        | select('equalto', '') | list | length == 0
+      - >-
+        _pushes | map(attribute='consumer_reads_openbao', default=false)
+        | reject('boolean') | list | length == 0
       - rotate_kv_target.get('probe') is mapping
       - _probe.get('url', '') is string and _probe.get('url', '') | length > 0
       - _probe.get('method', '') | length > 0
@@ -153,7 +146,7 @@
           | length == 0
         )
       - rotate_kv_target.get('invalidate') is mapping
-      - _invalidate.get('kind', '') in ['none', 'http']
+      - _invalidate.get('kind', '') in ['none', 'http', 'semaphore']
       - >-
         _invalidate.get('kind') != 'http'
         or (
@@ -171,19 +164,19 @@
         and (_old_dead_status | select('gt', 599) | list | length) == 0
       - >-
         (_old_dead_status_length > 0
-        or (_invalidate.get('kind') == 'none' and _push.get('kind') != 'none')
+        or (_invalidate.get('kind') == 'none' and 'none' not in _push_kinds)
         )
       - >-
         _invalidate.get('kind') != 'none'
-        or _push.get('kind') != 'none'
+        or 'none' not in _push_kinds
         or (
           _old_dead_status is sequence
           and _old_dead_status is not string
           and _old_dead_status_length == 0
         )
       - >-
-        not (_invalidate.get('kind') == 'http' and _push.get('kind') == 'none')
-        or _push.get('consumer_reads_openbao', false) is sameas true
+        not (_invalidate.get('kind') != 'none' and 'none' in _push_kinds)
+        or _pushes[0].get('consumer_reads_openbao', false) is sameas true
       - >-
         rotate_kv_target.get('secret_in_url', false) is boolean
         and (
@@ -214,7 +207,8 @@
   vars:
     _token_path: "{{ openbao_kv_rotation_semaphore_token if openbao_kv_rotation_semaphore_token is mapping else {} }}"
     _target_names: >-
-      {{ openbao_kv_rotation_targets | selectattr('push.kind', 'equalto', 'semaphore')
+      {{ openbao_kv_rotation_targets | selectattr('push', 'defined')
+         | selectattr('push', 'search', 'semaphore')
          | map(attribute='name', default='unnamed') | list | join(', ')
          | default('none declared', true) }}
   ansible.builtin.assert:
@@ -241,7 +235,8 @@
   vars:
     _token_path: "{{ openbao_kv_rotation_terrakube_token if openbao_kv_rotation_terrakube_token is mapping else {} }}"
     _target_names: >-
-      {{ openbao_kv_rotation_targets | selectattr('push.kind', 'equalto', 'terrakube')
+      {{ openbao_kv_rotation_targets | selectattr('push', 'defined')
+         | selectattr('push', 'search', 'terrakube')
          | map(attribute='name', default='unnamed') | list | join(', ')
          | default('none declared', true) }}
   ansible.builtin.assert:

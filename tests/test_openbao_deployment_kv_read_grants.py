@@ -189,6 +189,7 @@ def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_
     assert naming_it == {
         "terrakube-tf-hermes",
         "terrakube-tf-homelab-apps-biz-docker",
+        "terrakube-tf-proxmox-ai",
         "terrakube-tofu-proxmox",
     }
 

@@ -45,3 +45,13 @@ path "ext-critical/data/github/enterprise/wo" {
 path "ext-critical/metadata/github/enterprise/wo" {
   capabilities = ["read"]
 }
+
+# The search-only Splunk login of the end-to-end tests: one secret, read only.
+# Reading the metadata makes an absent secret a 404 instead of a 403.
+path "{{ openbao_kv_mount }}/data/apps/e2e-splunk" {
+  capabilities = ["read"]
+}
+
+path "{{ openbao_kv_mount }}/metadata/apps/e2e-splunk" {
+  capabilities = ["read"]
+}

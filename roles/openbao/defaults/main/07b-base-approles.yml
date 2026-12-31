@@ -88,6 +88,7 @@ openbao_base_approles_core:
   - name: "{{ openbao_apps_approle_name }}"
     token_policies:
       - "{{ openbao_apps_policy_name }}"
+      - "{{ openbao_homelab_check_splunk_search_read_policy_name }}"
       - "{{ openbao_bao_elevate_client_policy_name }}"
     secret_id_num_uses: 0
   # local-llm additionally attaches the exact external provider-key leaves.
