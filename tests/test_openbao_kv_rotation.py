@@ -551,10 +551,12 @@ def test_basic_auth_probes_pass_new_value_and_prove_old_value_dead():
             }
             if self.headers.get("Authorization") in accepted_headers:
                 self.send_response(200)
+                self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
 
             self.send_response(401)
+            self.send_header("Content-Length", "0")
             self.send_header("WWW-Authenticate", 'Basic realm="rotation-probe"')
             self.end_headers()
 
