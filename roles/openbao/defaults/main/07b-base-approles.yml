@@ -257,13 +257,6 @@ openbao_base_approles_core:
     secret_id_bound_cidrs: "{{ openbao_open_llm_secret_id_cidr }}"
     token_ttl: 15m
     token_max_ttl: 60m
-  # git-mirror: the Git mirror guest's token identity. It stays on the default
-  # machine class (08b) and is rotated with the openbao_secrets domain identities
-  # (05c), so its env-document pair is republished on each rotation.
-  - name: "{{ openbao_github_git_mirror_approle_name }}"
-    policy: "{{ openbao_github_git_mirror_policy_name }}"
-    token_ttl: 15m
-    token_max_ttl: 60m
   - name: "{{ openbao_git_gate_approle_name }}"
     policy: "{{ openbao_git_gate_policy_name }}"
     token_ttl: 15m
