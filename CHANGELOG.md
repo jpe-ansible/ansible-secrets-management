@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.253.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.252.0...v0.253.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** hold every secret to a maximum age of 43 days ([#1510](https://github.com/jpe-ansible/ansible-secrets-management/issues/1510)) ([0ef0a76](https://github.com/jpe-ansible/ansible-secrets-management/commit/0ef0a76a2ccfd53377ff5cf2d8832179a1fb53d8))
+
 ## [0.252.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.251.0...v0.252.0) (2026-12-31)
 
 
