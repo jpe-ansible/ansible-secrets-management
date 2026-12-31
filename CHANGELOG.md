@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.251.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.250.0...v0.251.0) (2026-12-30)
+
+
+### Features
+
+* **openbao:** give phpIPAM's database passwords a store path ([#1485](https://github.com/jpe-ansible/ansible-secrets-management/issues/1485)) ([a622ee3](https://github.com/jpe-ansible/ansible-secrets-management/commit/a622ee308ff40ea60dd4569bb81579f0595e8076))
+
 ## [0.250.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.249.2...v0.250.0) (2026-12-30)
 
 
