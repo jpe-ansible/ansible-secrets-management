@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.256.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.255.0...v0.256.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** retire a rotated value through a job after every reader has the new one ([#1520](https://github.com/jpe-ansible/ansible-secrets-management/issues/1520)) ([19b4f16](https://github.com/jpe-ansible/ansible-secrets-management/commit/19b4f1628da1e784a38bd968937066b760e3f65b))
+
 ## [0.255.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.254.0...v0.255.0) (2026-12-31)
 
 
