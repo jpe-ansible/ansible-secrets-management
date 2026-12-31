@@ -12,6 +12,7 @@ openbao_splunk_mount: splunk
 # Catalog name the plugin is registered under, matching the upstream build
 # (`bao secrets enable` resolves to it).
 openbao_splunk_plugin_name: vault-plugin-splunk
+# renovate: datasource=github-releases depName=splunk/vault-plugin-splunk
 openbao_splunk_plugin_version: "0.7.0"
 openbao_splunk_plugin_catalog_version: "v{{ openbao_splunk_plugin_version }}"
 openbao_splunk_plugin_release_base_url: >-
