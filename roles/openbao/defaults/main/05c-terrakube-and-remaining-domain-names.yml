@@ -138,7 +138,7 @@ openbao_terrakube_workspaces:
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox, aws/sts/cold-archive-deployer]
   - name: tofu-proxmox-servarr-config
-    kv_read: [apps/media, sonarr/main/rw, radarr/main/rw]
+    kv_read: [apps/media, apps/media/sonarr, apps/media/radarr, sonarr/main/rw, radarr/main/rw]
   # Smart-home firewall and guests: the UniFi provider credential and the
   # object-store credential that reads its private desired-state document.
   - name: tf-smarthome
