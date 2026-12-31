@@ -2,6 +2,12 @@
 - name: Load infrastructure inventory
   ansible.builtin.import_playbook: ../inventory/load_tofu.yml
 
+- name: Configure the OpenBao and Authelia guest baseline
+  ansible.builtin.import_playbook: jacobpevans.platform.baseline
+  vars:
+    baseline_hosts: openbao_group:authelia_group
+    baseline_monitoring_only: true
+
 - name: Read the platform env document
   ansible.builtin.import_playbook: site/00-platform-env.yml
 
