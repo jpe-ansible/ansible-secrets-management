@@ -223,7 +223,7 @@
         rotate_kv_due_target_names: []
         rotate_kv_metadata_updated_time_by_path: {}
         rotate_kv_written_targets: []
-        rotate_succeeded_kv_push_keys: []
+        rotate_succeeded_kv_pushes: []
 
     - name: Refuse an invalid KV target selection
       ansible.builtin.assert:
@@ -450,11 +450,10 @@
     - name: Push each distinct KV consumer configuration once
       ansible.builtin.include_tasks: tasks/openbao_rotate_kv_push.yml
       loop: >-
-        {{ rotate_kv_written_targets | map(attribute='push_key')
-           | reject('equalto', '') | unique | list }}
+        {{ rotate_kv_written_targets | map(attribute='pushes') | flatten | unique | list }}
       loop_control:
-        loop_var: rotate_kv_push_key
-        label: "{{ rotate_kv_push_key }}"
+        loop_var: rotate_kv_push_config
+        label: "{{ rotate_kv_push_config }}"
       no_log: true
       when:
         - not (bootstrap_seed_only | bool)

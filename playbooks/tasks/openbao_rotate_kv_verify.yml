@@ -1,11 +1,9 @@
 ---
-# Verify a written row only after its shared push succeeds.
+# Verify a written row only after every one of its pushes succeeds.
 - name: Verify one rotated KV target
-  when:
-    - >-
-      rotate_kv_written_target.push_kind == 'none'
-      or rotate_kv_written_target.push_key
-         in (rotate_succeeded_kv_push_keys | default([]))
+  when: >-
+    rotate_kv_written_target.pushes
+    | difference(rotate_succeeded_kv_pushes | default([])) | length == 0
   block:
     - name: Prepare the new-value probe request
       ansible.builtin.set_fact:
