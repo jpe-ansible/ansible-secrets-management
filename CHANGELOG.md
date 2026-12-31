@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.254.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.253.0...v0.254.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** let a KV rotation row declare a value prefix ([#1512](https://github.com/jpe-ansible/ansible-secrets-management/issues/1512)) ([fee8da3](https://github.com/jpe-ansible/ansible-secrets-management/commit/fee8da3f3554c5ec5221d9d295b62d3e5ba9a76a))
+
 ## [0.253.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.252.0...v0.253.0) (2026-12-31)
 
 
