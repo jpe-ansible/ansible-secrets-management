@@ -578,7 +578,7 @@ openbao_github_base_permission_sets:
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
   - name: personal-full-automation
     tier: admin
-    installation_id: "{{ openbao_github_personal_installation_id }}"
+    installation_id: "{{ openbao_github_admin_personal_installation_id }}"
   # repo-create: administration:write ONLY — narrow enough to call
   # `POST /orgs/<organization>/repos` and nothing else (no contents, no pull_requests,
   # so this token cannot push). No `repositories` key: administration at the

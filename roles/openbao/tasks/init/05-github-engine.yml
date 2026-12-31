@@ -268,7 +268,7 @@
   ansible.builtin.assert:
     that:
       - openbao_github_dryvist_installation_id | int > 0
-      - openbao_github_personal_installation_id | int > 0
+      - openbao_github_admin_personal_installation_id | int > 0
     fail_msg: >-
       Add OPENBAO_GITHUB_ADMIN_DRYVIST_INSTALLATION_ID and
       OPENBAO_GITHUB_ADMIN_PERSONAL_INSTALLATION_ID to the env document
