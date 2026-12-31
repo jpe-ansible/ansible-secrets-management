@@ -29,47 +29,33 @@
         _empty_ttl_overrides: "{{ openbao_approle_secret_id_ttl_overrides }}"
         _empty_cidr_class_map: "{{ openbao_approle_cidr_class_map }}"
 
-    - name: Assert an empty roster preserves the develop rotation values
+    - name: Load the expected rotation inputs for the empty roster
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../fixtures/hermes_agent_roster_golden.json"
+        name: _roster_golden
+
+    - name: Assert an empty roster preserves the scheduled rotation inputs
       vars:
-        _develop_rotation_names:
-          - observability
-          - local-cloud
-          - monitoring
-          - media
-          - ntfy
-          - apps
-          - local-llm
-          - clickhouse
-          - local-llm-workstation
-          - cribl-edge-mac-a
-          - cribl-edge-mac-b
-          - agent-ssh-sign
-          - agent-workstation
-          - herdr-hail
-          - claude-code-router-key
-          - bao-elevate-client
-          - hermes
-          - ai-donna
-          - open-llm
-          - ci-resolver
-          - openhands
-        _develop_cidr_class_map: >-
+        _expected_cidr_class_map: >-
           {{ dict(openbao_approles | map(attribute='name') | list
                   | zip(openbao_approles | map(attribute='name')
                         | map('regex_replace', '^.*$', openbao_approle_default_cidr_class)
                         | list))
              | combine(openbao_approle_cidr_class_overrides)
              | combine(openbao_github_write_scope_cidr_classes)
-             | combine(openbao_roster_key_reader_cidr_classes) }}
+             | combine(openbao_roster_key_reader_cidr_classes)
+             | combine(openbao_ai_apply_cidr_classes)
+             | combine(openbao_app_agent_tier_cidr_classes)
+             | combine(openbao_window_service_cidr_classes) }}
       ansible.builtin.assert:
         that:
           - openbao_ai_agents == {}
-          - _empty_rotation_names == _develop_rotation_names
-          - _empty_ttl_overrides == openbao_approle_secret_id_ttl_overrides_base
-          - _empty_cidr_class_map == _develop_cidr_class_map
+          - _empty_rotation_names == _roster_golden.no_cidrs.secrets_domain_approle_names
+          - _empty_ttl_overrides == _roster_golden.no_cidrs.ttl_overrides
+          - _empty_cidr_class_map == _expected_cidr_class_map
           - openbao_roster_agent_cidr_classes == {}
           - openbao_roster_key_reader_cidr_classes == {}
-        fail_msg: An empty roster must preserve the scheduled rotation inputs from develop.
+        fail_msg: An empty roster must preserve the scheduled rotation inputs.
         quiet: true
 
     - name: Inject one roster agent into the published inventory fixture
@@ -106,7 +92,7 @@
           - openbao_roster_key_reader_approles | map(attribute='secret_id_num_uses') | map('int') | list == [0, 0]
           - >-
             openbao_secrets_domain_approle_names
-            == _empty_rotation_names[:11] + _roster_rotation_names + _empty_rotation_names[11:]
+            == _empty_rotation_names[:14] + _roster_rotation_names + _empty_rotation_names[14:]
           - >-
             _roster_rotation_names
             | reject('in', openbao_secrets_domain_approle_names) | list == []

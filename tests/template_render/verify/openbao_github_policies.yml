@@ -39,6 +39,10 @@
       {{ openbao_github_mount }}/token/dryvist-repo-create
     _org_admin_path: >-
       {{ openbao_github_mount }}/token/dryvist-org-admin
+    _zai_paths:
+      - secrets-external/data/ai/saas/zai
+      - ext-ai/data/zai/main/rw
+      - config/data/zai/main
 
   tasks:
     - name: Verify runner and mount configuration boundaries

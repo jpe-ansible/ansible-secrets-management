@@ -20,9 +20,9 @@
       - >-
         (_open_llm_unset_raw.content | b64decode) | regex_findall('(?m)^path "([^"]+)"')
         == [openbao_kv_mount ~ '/data/apps/open-llm',
-            openbao_kv_mount ~ '/metadata/apps/open-llm',
-            'secrets-external/data/ai/saas/zai',
-            'auth/approle/role/' ~ openbao_sandbox_agent_read_approle_name ~ '/role-id',
+            openbao_kv_mount ~ '/metadata/apps/open-llm']
+           + _zai_paths
+           + ['auth/approle/role/' ~ openbao_sandbox_agent_read_approle_name ~ '/role-id',
             'auth/approle/role/' ~ openbao_sandbox_agent_read_approle_name ~ '/secret-id',
             'auth/approle/role/' ~ openbao_sandbox_agent_write_approle_name ~ '/role-id',
             'auth/approle/role/' ~ openbao_sandbox_agent_write_approle_name ~ '/secret-id',

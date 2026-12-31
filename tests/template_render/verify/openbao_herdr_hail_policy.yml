@@ -3,6 +3,8 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars_files:
+    - ../../../roles/openbao/defaults/main/04-oauth-engine.yml
 
   vars:
     ansible_become: false
@@ -22,14 +24,19 @@
         src: "{{ _fixture_dir }}/herdr-hail-policy.hcl"
       register: _herdr_hail_policy_raw
 
-    - name: Assert the policy grants read on exactly the Hail credential document
+    - name: Assert the policy reads only the Hail document and its two Slack tokens
       vars:
         _policy: "{{ _herdr_hail_policy_raw.content | b64decode }}"
       ansible.builtin.assert:
         that:
-          - _policy | regex_findall('(?m)^path "([^"]+)"') == ['secrets-external/data/platform/herdr-hail']
+          - >-
+            _policy | regex_findall('(?m)^path "([^"]+)"')
+            == ['secrets-external/data/platform/herdr-hail',
+                'oauthapp/creds/slack-herdr-hail-bot',
+                'oauthapp/creds/slack-herdr-hail-app']
+          - _policy | regex_findall('capabilities = (.*)') == ['["read"]'] * 3
           - >-
             _policy is search('path "secrets-external/data/platform/herdr-hail" \{\s*'
                               ~ 'capabilities = \["read"\]\s*\}')
-        fail_msg: The herdr-hail policy must be read-only on one exact KV document.
+        fail_msg: The herdr-hail policy must read only its KV document and its Slack bot and app tokens.
         quiet: true
