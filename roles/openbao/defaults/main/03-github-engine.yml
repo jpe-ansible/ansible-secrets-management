@@ -8,6 +8,7 @@ openbao_github_engine_enabled: true
 # `github` mount (03b-github-app-mounts.yml), backed by a different App.
 openbao_github_mount: github-admin
 openbao_github_plugin_name: vault-plugin-secrets-github
+# renovate: datasource=github-releases depName=martinbaillie/vault-plugin-secrets-github
 openbao_github_plugin_version: "2.3.2"
 openbao_github_plugin_catalog_version: "v{{ openbao_github_plugin_version }}"
 openbao_github_plugin_release_base_url: >-

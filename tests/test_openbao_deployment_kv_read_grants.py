@@ -107,7 +107,7 @@ def test_policy_path_matching_covers_globs():
     assert not _covers("secret/data/platform/object-storage/*", OBJECT_STORAGE_LEAF)
 
 
-def test_semaphore_workspace_reads_exactly_its_token_and_the_object_store(rendered_defaults):
+def test_semaphore_workspace_reads_exactly_its_token_catalog_and_the_object_store(rendered_defaults):
     rendered = _workspace_renders(rendered_defaults)["terrakube-iac-platform-semaphore"]
     secret_stanzas = {
         path: _capabilities(body)
@@ -116,6 +116,7 @@ def test_semaphore_workspace_reads_exactly_its_token_and_the_object_store(render
     }
     assert secret_stanzas == {
         "secret/data/apps/semaphore": ["read"],
+        "secret/data/apps/semaphore-catalog": ["read"],
         OBJECT_STORAGE_LEAF: ["read"],
     }
 

@@ -3,32 +3,30 @@
   "extends": [
     "github>JacobPEvans/.github"
   ],
-  "customManagers": [
+  "packageRules": [
     {
-      "customType": "regex",
-      "description": "Track the OpenBao server version pin in the openbao role defaults against OpenBao release tags.",
-      "managerFilePatterns": [
-        "/^roles/openbao/defaults/main/.+\\.ya?ml$/"
+      "description": "OpenBao plugin updates get their own pull request and are read before they merge. A pinned digest beside the version changes with it.",
+      "matchDatasources": ["github-releases"],
+      "matchPackageNames": [
+        "martinbaillie/vault-plugin-secrets-github",
+        "openbao/openbao-plugin-secrets-oauthapp",
+        "openbao/openbao-plugins",
+        "splunk/vault-plugin-splunk"
       ],
-      "matchStrings": [
-        "openbao_version:\\s*\"(?<currentValue>[0-9.]+)\""
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "openbao/openbao"
+      "groupName": "OpenBao plugins",
+      "automerge": false
     },
     {
-      "customType": "regex",
-      "description": "Track the Azure plugin release pin in the openbao role defaults.",
-      "managerFilePatterns": [
-        "/^roles/openbao/defaults/main/02b-azure-engine\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "# renovate: datasource=github-releases depName=openbao/openbao-plugins\\s+openbao_azure_plugin_version:\\s*\\\"(?<currentValue>[0-9.]+)\\\""
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "openbao/openbao-plugins",
-      "extractVersionTemplate": "^secrets-azure-v(?<version>.*)$",
-      "versioningTemplate": "semver"
+      "description": "Release tags of the AWS plugin have the form secrets-aws-v1.2.3.",
+      "matchPackageNames": ["openbao/openbao-plugins"],
+      "matchFileNames": ["roles/openbao/defaults/main/02-aws-and-plugins.yml"],
+      "extractVersion": "^secrets-aws-v(?<version>.+)$"
+    },
+    {
+      "description": "Release tags of the Azure plugin have the form secrets-azure-v1.2.3.",
+      "matchPackageNames": ["openbao/openbao-plugins"],
+      "matchFileNames": ["roles/openbao/defaults/main/02b-azure-engine.yml"],
+      "extractVersion": "^secrets-azure-v(?<version>.+)$"
     }
   ]
 }

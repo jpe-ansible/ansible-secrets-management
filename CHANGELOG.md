@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.257.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.256.0...v0.257.0) (2026-12-31)
+
+
+### Features
+
+* **baseline:** give the store guests time, metrics and log forwarding ([#1497](https://github.com/jpe-ansible/ansible-secrets-management/issues/1497)) ([98feb48](https://github.com/jpe-ansible/ansible-secrets-management/commit/98feb484e1ae1b85db1db7abb1cbbebc92ad1b0a))
+* **openbao:** add a signing role for the model copy ([#1471](https://github.com/jpe-ansible/ansible-secrets-management/issues/1471)) ([be4a43c](https://github.com/jpe-ansible/ansible-secrets-management/commit/be4a43c3b7e93f3a38276855133bf85a643dc1ff))
+* **openbao:** generate the passwords of two Splunk logins ([#1515](https://github.com/jpe-ansible/ansible-secrets-management/issues/1515)) ([24dfcda](https://github.com/jpe-ansible/ansible-secrets-management/commit/24dfcda8f443a2974017a19d320a08e064091e49))
+* **openbao:** issue batch tokens for the github-read login ([#1475](https://github.com/jpe-ansible/ansible-secrets-management/issues/1475)) ([1684f60](https://github.com/jpe-ansible/ansible-secrets-management/commit/1684f60cc8621540f779b306198b6f3a7b6146cc))
+* **openbao:** let the media workspace read the entry of each app ([#1521](https://github.com/jpe-ansible/ansible-secrets-management/issues/1521)) ([2f61cf6](https://github.com/jpe-ansible/ansible-secrets-management/commit/2f61cf672fb5189ff13a2ab8437070ceb6d21acf))
+* **openbao:** let the Semaphore workspace read its catalog document ([#1470](https://github.com/jpe-ansible/ansible-secrets-management/issues/1470)) ([3a676ad](https://github.com/jpe-ansible/ansible-secrets-management/commit/3a676ad039b6cc7fea0ea47d270411f0349a2f6b))
+
+
+### Bug Fixes
+
+* **renovate:** track every OpenBao plugin version ([#1526](https://github.com/jpe-ansible/ansible-secrets-management/issues/1526)) ([5d77a18](https://github.com/jpe-ansible/ansible-secrets-management/commit/5d77a18971b215cdf5a73f5f15841fa5be23c653))
+
 ## [0.256.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.255.0...v0.256.0) (2026-12-31)
 
 

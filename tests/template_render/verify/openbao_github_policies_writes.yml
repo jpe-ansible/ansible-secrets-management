@@ -223,6 +223,7 @@
           'secrets-external/data/slack/pepper/rw',
           'secrets-external/metadata/slack/pepper/rw',
           openbao_kv_mount ~ '/data/apps/pepper',
+          openbao_kv_mount ~ '/data/apps/pepper-gw',
           'oauthapp/creds/slack-pepper-bot',
           'oauthapp/creds/slack-pepper-app'
         ]

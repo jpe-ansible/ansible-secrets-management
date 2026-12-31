@@ -67,6 +67,12 @@ openbao_ssh_roles:
     principal: ai-diag
     ttl: 900
     extensions: {}
+  # Reads the model folder of a workstation: the host ties this principal to one
+  # read-only command.
+  - name: automation-model-backup
+    principal: model-backup
+    ttl: 900
+    extensions: {}
   # HOST certificates for estate guests, signed under the same CA keypair as
   # the user-cert roles above. cert_type distinguishes the two shapes the
   # role-reconcile task renders (init/07-ssh-ca-engine.yml) — this entry has

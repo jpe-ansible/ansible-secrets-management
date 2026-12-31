@@ -1,7 +1,7 @@
 ---
 namespace: dryvist
 name: secrets_management
-version: 0.256.0  # x-release-please-version
+version: 0.257.0  # x-release-please-version
 readme: README.md
 authors:
   - dryvist
@@ -15,6 +15,9 @@ tags:
   - secrets
   - vault
   - infrastructure
+dependencies:
+  # playbooks/site.yml imports its guest baseline.
+  jacobpevans.platform: ">=0.30.0"
 repository: https://github.com/jpe-ansible/ansible-secrets-management
 issues: https://github.com/jpe-ansible/ansible-secrets-management/issues
 build_ignore:

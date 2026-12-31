@@ -7,6 +7,7 @@
 openbao_oauthapp_engine_enabled: true
 openbao_oauthapp_mount: oauthapp
 openbao_oauthapp_plugin_name: oauthapp
+# renovate: datasource=github-releases depName=openbao/openbao-plugin-secrets-oauthapp
 openbao_oauthapp_plugin_version: "3.3.0"
 openbao_oauthapp_plugin_catalog_version: "v{{ openbao_oauthapp_plugin_version }}"
 openbao_oauthapp_plugin_release_base_url: >-

@@ -138,7 +138,7 @@ openbao_terrakube_workspaces:
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox, aws/sts/cold-archive-deployer]
   - name: tofu-proxmox-servarr-config
-    kv_read: [apps/media, sonarr/main/rw, radarr/main/rw]
+    kv_read: [apps/media, apps/media/sonarr, apps/media/radarr, sonarr/main/rw, radarr/main/rw]
   # Smart-home firewall and guests: the UniFi provider credential and the
   # object-store credential that reads its private desired-state document.
   - name: tf-smarthome
@@ -163,7 +163,9 @@ openbao_terrakube_workspaces:
     #     to CREATE cannot live in a subtree the model deliberately keeps
     #     read-only — siting it there turns a routine mint into a request to
     #     widen the access model.
-    kv_read: [apps/semaphore, platform/object-storage]
+    #
+    # apps/semaphore-catalog holds template and repository entries, no credential.
+    kv_read: [apps/semaphore, apps/semaphore-catalog, platform/object-storage]
   - name: slack-apps
     # Manages Slack app manifests as code. Reads the Slack app-configuration
     # token (the scheduled slack-admin rotator owns rotation) and the per-app
