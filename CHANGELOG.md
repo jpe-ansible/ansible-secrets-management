@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.252.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.251.0...v0.252.0) (2026-12-31)
+
+
+### Features
+
+* **openbao:** add the read-only session for the audit log archive ([#1502](https://github.com/jpe-ansible/ansible-secrets-management/issues/1502)) ([7ec0d7a](https://github.com/jpe-ansible/ansible-secrets-management/commit/7ec0d7ac835607d7bf01fafbfdad4cbb64681cae))
+
 ## [0.251.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.250.0...v0.251.0) (2026-12-30)
 
 
