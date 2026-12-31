@@ -32,7 +32,8 @@ The rotator reads private JSON rows from `OPENBAO_KV_ROTATION_TARGETS`. A row ha
 `mount`, `path`, and `field`; `generate` is `{kind: random, length, prefix?}` or
 `{kind: vendor_roll, url, method, headers, body?, value_from, admin_credential}`; `push` is
 `{kind: none}`, `{kind: semaphore, project_id, template_id, extra_args?}`, or
-`{kind: terrakube, organization_id, workspace_id}`. `probe` supplies `url`, `method`,
+`{kind: terrakube, organization_id, workspace_id}`, or a list of the last two kinds when
+several consumers need the value. `probe` supplies `url`, `method`,
 `headers`, optional `basic_auth_username`, optional `body`, and `expect_status`;
 `invalidate` is `none` or an HTTP request
 with `url`, `method`, `headers`, optional `body`, and `expect_status`. `old_dead_status`
