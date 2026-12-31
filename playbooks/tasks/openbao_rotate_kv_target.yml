@@ -124,7 +124,8 @@
         - name: Generate a random KV replacement
           ansible.builtin.set_fact:
             rotate_kv_new_value: >-
-              {{ lookup('community.general.random_string',
+              {{ rotate_kv_target.generate.prefix | default('')
+                 ~ lookup('community.general.random_string',
                  length=rotate_kv_target.generate.length | default(40) | int,
                  upper=true, numbers=true, special=false) }}
           when: rotate_kv_target.generate.kind == 'random'
