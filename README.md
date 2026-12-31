@@ -35,11 +35,11 @@ The rotator reads private JSON rows from `OPENBAO_KV_ROTATION_TARGETS`. A row ha
 `{kind: terrakube, organization_id, workspace_id}`, or a list of the last two kinds when
 several consumers need the value. `probe` supplies `url`, `method`,
 `headers`, optional `basic_auth_username`, optional `body`, and `expect_status`;
-`invalidate` is `none` or an HTTP request
+`invalidate` is `none`, a Semaphore job with the keys of a `semaphore` push, or an HTTP request
 with `url`, `method`, `headers`, optional `body`, and `expect_status`. `old_dead_status`
 lists HTTP statuses that prove the old value is dead. Credential references use
 `{mount, path, field}` objects. Secret placeholders in request URLs require row key
-`secret_in_url: true`; substitutions are URL-encoded. When HTTP invalidation is used with
+`secret_in_url: true`; substitutions are URL-encoded. When an invalidation is used with
 `push: {kind: none}`, set `push.consumer_reads_openbao: true` to confirm that consumers read
 the leaf from OpenBao at use time. Keep row data and values out of this public collection.
 Setting `basic_auth_username` sends both probe values through HTTP basic
@@ -54,8 +54,10 @@ Ungrouped rows rotate only when `rotate_kv_groups` is empty.
 
 A run writes every due selected row before starting consumer pushes. It starts one push for each
 distinct configuration: project, template, and arguments for Semaphore, or organization and workspace
-for Terrakube. It then probes each row's new value, invalidates the old value when configured, and
-checks the old value's death when configured. A non-empty `old_dead_status` works with
+for Terrakube. The first pushes of all rows run first, then the second ones; a push that several rows
+share runs at its last place. After a failed push, the later pushes of its rows do not start. The run
+then probes each row's new value, invalidates the old value when configured, and checks the old value's
+death when configured. A non-empty `old_dead_status` works with
 `invalidate.kind: none` when Semaphore or Terrakube completes the consumer push, because that push
 retires the old value. A `push.kind: none` row cannot use this rule.
 

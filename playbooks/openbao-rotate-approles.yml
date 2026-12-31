@@ -449,8 +449,10 @@
 
     - name: Push each distinct KV consumer configuration once
       ansible.builtin.include_tasks: tasks/openbao_rotate_kv_push.yml
+      # First the first push of every row, then the second ones. A push that several rows share runs at its last place.
       loop: >-
-        {{ rotate_kv_written_targets | map(attribute='pushes') | flatten | unique | list }}
+        {{ [] | zip_longest(*(rotate_kv_written_targets | map(attribute='pushes'))) | flatten
+           | reverse | unique | reverse | list }}
       loop_control:
         loop_var: rotate_kv_push_config
         label: "{{ rotate_kv_push_config }}"

@@ -26,7 +26,7 @@
          if _generate.get('admin_credential', {}) is mapping else {} }}
     _pushes: "{{ [rotate_kv_target.get('push')] | flatten | select('mapping') | list }}"
     _push_kinds: "{{ _pushes | map(attribute='kind', default='') | list }}"
-    _semaphore_pushes: "{{ _pushes | selectattr('kind', 'equalto', 'semaphore') | list }}"
+    _semaphore_pushes: "{{ [_pushes, _invalidate] | flatten | selectattr('kind', 'equalto', 'semaphore') | list }}"
     _terrakube_pushes: "{{ _pushes | selectattr('kind', 'equalto', 'terrakube') | list }}"
     _probe: >-
       {{ rotate_kv_target.get('probe', {})
@@ -146,7 +146,7 @@
           | length == 0
         )
       - rotate_kv_target.get('invalidate') is mapping
-      - _invalidate.get('kind', '') in ['none', 'http']
+      - _invalidate.get('kind', '') in ['none', 'http', 'semaphore']
       - >-
         _invalidate.get('kind') != 'http'
         or (
@@ -175,7 +175,7 @@
           and _old_dead_status_length == 0
         )
       - >-
-        not (_invalidate.get('kind') == 'http' and 'none' in _push_kinds)
+        not (_invalidate.get('kind') != 'none' and 'none' in _push_kinds)
         or _pushes[0].get('consumer_reads_openbao', false) is sameas true
       - >-
         rotate_kv_target.get('secret_in_url', false) is boolean

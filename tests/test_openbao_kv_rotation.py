@@ -27,6 +27,12 @@ VALIDATION_PLAY = ROOT / "tests/openbao_kv_rotation/verify_target_validation.yml
 ROTATION_TASKS = ROOT / "playbooks/tasks/openbao_rotate_kv_target.yml"
 PUSH_TASKS = ROOT / "playbooks/tasks/openbao_rotate_kv_push.yml"
 VERIFY_TASKS = ROOT / "playbooks/tasks/openbao_rotate_kv_verify.yml"
+PUSH_LOOP = next(
+    task["loop"]
+    for play in yaml.safe_load((ROOT / "playbooks/openbao-rotate-approles.yml").read_text(encoding="utf-8"))
+    for task in play.get("tasks", [])
+    if task["name"] == "Push each distinct KV consumer configuration once"
+)
 
 
 _SEMAPHORE_PUSH = {"kind": "semaphore", "project_id": 1, "template_id": 2}
@@ -235,6 +241,9 @@ def test_target_schema_assertions_accept_valid_row_and_reject_bad_rows(subtests)
     with subtests.test(case="two pushes"):
         assert _run_validation([dict(valid, push=[_SEMAPHORE_PUSH, _TERRAKUBE_PUSH])]).returncode == 0
 
+    with subtests.test(case="invalidation through a job"):
+        assert _run_validation([dict(valid, invalidate=_SEMAPHORE_PUSH)]).returncode == 0
+
     missing_field = dict(valid)
     missing_field.pop("field")
     _assert_invalid_targets(subtests, {
@@ -242,6 +251,7 @@ def test_target_schema_assertions_accept_valid_row_and_reject_bad_rows(subtests)
         "unknown generator": dict(valid, generate={"kind": "other"}),
         "empty push list": dict(valid, push=[]),
         "push list with none": dict(valid, push=[{"kind": "none"}, _SEMAPHORE_PUSH]),
+        "invalidation without a job": dict(valid, invalidate={"kind": "semaphore", "project_id": 1}),
         "unsafe prefix": dict(valid, generate={"kind": "random", "prefix": "a b"}),
         "skipped old probe": dict(valid, push={"kind": "none"}, invalidate={"kind": "none"}, old_dead_status=[]),
     })
@@ -698,7 +708,7 @@ def test_push_poll_retries_are_timeout_divided_by_the_shared_delay():
 
 
 def _run_batched_push_and_verify_tasks(
-    template_ids: tuple[int | list[int], ...], task_status: str
+    template_ids: tuple[int | list[int], ...], task_status: str, invalidate: dict | None = None
 ) -> tuple[subprocess.CompletedProcess[str], list[tuple[str, str, bytes]]]:
     class RotationHandler(BaseHTTPRequestHandler):
         def _reply(self, status: int, body: dict | None = None):
@@ -752,6 +762,7 @@ def _run_batched_push_and_verify_tasks(
         ]
         row["probe"]["url"] = f"{base_url}/probe?token=__VALUE__"
         row["invalidate"]["url"] = f"{base_url}/invalidate?old=__OLD__&new=__NEW__"
+        row["invalidate"] = invalidate or row["invalidate"]
         targets.append(row)
         written_targets.append(
             {
@@ -787,7 +798,7 @@ def _run_batched_push_and_verify_tasks(
                 {
                     "name": "Push each distinct test configuration",
                     "ansible.builtin.include_tasks": str(PUSH_TASKS),
-                    "loop": "{{ rotate_kv_written_targets | map(attribute='pushes') | flatten | unique | list }}",
+                    "loop": PUSH_LOOP,
                     "loop_control": {"loop_var": "rotate_kv_push_config"},
                     "no_log": True,
                 },
@@ -862,6 +873,34 @@ def test_row_with_two_pushes_is_verified_after_both():
     probe_requests = [request for request in requests if request[1].startswith("/probe?")]
     assert len(probe_requests) == 4, requests
     assert requests.index(starts[1]) < requests.index(probe_requests[0]), requests
+
+
+def _started_templates(requests):
+    return [json.loads(body)["template_id"] for method, path, body in requests if path == "/api/project/1/tasks"]
+
+
+def test_first_pushes_of_all_rows_run_before_a_shared_later_push():
+    result, requests = _run_batched_push_and_verify_tasks((9, [2, 9], [3, 9]), "success")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _started_templates(requests) == [2, 3, 9]
+
+
+def test_failed_push_stops_the_later_pushes_of_its_row():
+    result, requests = _run_batched_push_and_verify_tasks(([2, 3],), "error")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _started_templates(requests) == [2]
+
+
+def test_semaphore_invalidation_runs_between_the_two_probes():
+    invalidate = {"kind": "semaphore", "project_id": 1, "template_id": 5}
+    result, requests = _run_batched_push_and_verify_tasks((2,), "success", invalidate)
+    assert result.returncode == 0, result.stdout + result.stderr
+    steps = [
+        path if path.startswith("/probe") else json.loads(body)["template_id"]
+        for method, path, body in requests
+        if path.startswith("/probe") or method == "POST"
+    ]
+    assert steps == [2, "/probe?token=new-svc-1", 5, "/probe?token=old-svc-1"]
 
 
 def test_failed_shared_push_records_every_row_and_skips_invalidation_and_probes():
