@@ -1,12 +1,11 @@
 """OpenBao init probes run during check mode without forcing any writes."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
-
 
 ROOT = Path(__file__).resolve().parents[1]
 INIT = ROOT / "roles" / "openbao" / "tasks" / "init"
@@ -47,8 +46,7 @@ def _tasks():
 
 
 def from_yaml(path):
-    for task in _walk_tasks(yaml.safe_load(path.read_text(encoding="utf-8")) or []):
-        yield task
+    yield from _walk_tasks(yaml.safe_load(path.read_text(encoding="utf-8")) or [])
 
 
 def _command(task):
