@@ -180,12 +180,11 @@
 - name: Add the generated seed paths used by the reconcile policy
   ansible.builtin.set_fact:
     openbao_reconcile_kv_policy_keys: >-
-      {{ openbao_reconcile_kv_policy_keys
-         + [(openbao_generated_app_secret_paths | default({})).get(
-             item.key, 'apps/' ~ item.key)] }}
-  loop: "{{ (openbao_seeded_generated_app_secrets | default({})) | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
+      {%- set keys = openbao_reconcile_kv_policy_keys | list -%}
+      {%- for name in openbao_seeded_generated_app_secrets | default({}) -%}
+      {%- set _ = keys.append((openbao_generated_app_secret_paths | default({})).get(name, 'apps/' ~ name)) -%}
+      {%- endfor -%}
+      {{ keys }}
   when:
     - openbao_bootstrap_token is defined
     - openbao_bounded_rbac_mode | default(false) | bool
@@ -227,15 +226,16 @@
 - name: Assert reconcile KV grant keys are literal path components
   ansible.builtin.assert:
     that:
-      - item is match('^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$')
-      - "'..' not in item"
+      - _invalid | length == 0
     fail_msg: >-
-      Reconcile policy KV grant key '{{ item }}' contains an ACL path character
-      or syntax sequence; keys must be literal nested components using only
+      Reconcile policy KV grant keys {{ _invalid | join(', ') }} contain an ACL path
+      character or syntax sequence; keys must be literal nested components using only
       letters, digits, dots, underscores, and hyphens.
-  loop: "{{ openbao_reconcile_kv_policy_keys | default([]) }}"
-  loop_control:
-    label: "{{ item }}"
+  vars:
+    _keys: "{{ openbao_reconcile_kv_policy_keys | default([]) }}"
+    _invalid: >-
+      {{ (_keys | reject('match', '^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$') | list)
+         + (_keys | select('search', '[.][.]') | list) }}
   when:
     - openbao_bootstrap_token is defined
     - openbao_bounded_rbac_mode | default(false) | bool
