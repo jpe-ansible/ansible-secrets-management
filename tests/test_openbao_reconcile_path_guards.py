@@ -31,14 +31,13 @@ def test_kv_path_assert_accepts_only_literal_nested_components(key, valid):
         task for task in tasks
         if task.get("name") == "Assert reconcile KV grant keys are literal path components"
     )
-    conditions = guard["ansible.builtin.assert"]["that"]
-    templar = _templar(_trust({"item": key}))
+    templar = _templar(_trust({
+        "openbao_reconcile_kv_policy_keys": ["apps/other", key], **guard["vars"],
+    }))
 
-    results = [
-        templar.template(trust_as_template("{{ " + condition + " }}"))
-        for condition in conditions
-    ]
-    assert all(result is True or result == "True" for result in results) is valid
+    invalid = templar.template(trust_as_template("{{ _invalid }}"))
+    assert invalid == ([] if valid else [key])
+    assert guard["ansible.builtin.assert"]["that"] == ["_invalid | length == 0"]
 
 def test_path_guard_covers_template_sources_and_precedes_policy_write():
     tasks = yaml.safe_load(POLICY_SYNC.read_text(encoding="utf-8"))

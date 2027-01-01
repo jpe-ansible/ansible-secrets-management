@@ -16,6 +16,7 @@
     BAO_ADDR: "{{ openbao_write_addr }}"
     BAO_TOKEN: "{{ openbao_bootstrap_token }}"
   register: openbao_disclosure_denylist_current
+  check_mode: false
   # A DENIED read is not an ABSENT path -- see the openbao_absent_stderr_marker
   # doc (01-kv-hierarchy-and-rbac.yml). Absence is fine -- the declaration
   # below creates the entry's metadata with `put` before any data version
@@ -36,6 +37,7 @@
     BAO_ADDR: "{{ openbao_write_addr }}"
     BAO_TOKEN: "{{ openbao_bootstrap_token }}"
   register: openbao_disclosure_denylist_capabilities
+  check_mode: false
   changed_when: false
   no_log: true
 

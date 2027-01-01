@@ -9,9 +9,13 @@
       Supported kinds: {{ openbao_select_profiles.keys() | sort | join(', ') }}.
     quiet: true
 
+# Without a selection every kind keeps all its candidates, so one step does it.
 - name: Start a fresh OpenBao selection
   ansible.builtin.set_fact:
-    openbao_selected_objects: {}
+    openbao_selected_objects: >-
+      {{ {} if openbao_select | default({}) | length > 0
+         else dict(openbao_select_profiles.keys()
+                   | zip(openbao_select_profiles.values() | map(attribute='candidates'))) }}
 
 - name: Resolve every OpenBao kind before phase writes
   ansible.builtin.include_tasks:
@@ -22,7 +26,7 @@
     openbao_select_kind: "{{ openbao_kind.key }}"
     openbao_select_candidates: "{{ openbao_kind.value.candidates }}"
     openbao_select_declared_candidates: "{{ openbao_kind.value.declared | default(openbao_kind.value.candidates) }}"
-  loop: "{{ openbao_select_profiles | dict2items }}"
+  loop: "{{ openbao_select_profiles | dict2items if openbao_select | default({}) | length > 0 else [] }}"
   loop_control:
     loop_var: openbao_kind
     label: "{{ openbao_kind.key }}"

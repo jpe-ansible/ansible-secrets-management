@@ -395,8 +395,12 @@
     quiet: true
   when: openbao_ai_admin_window_mode | default(false) | bool
 
+# Included, not imported: an import would render every candidate list before its tasks are skipped.
 - name: Resolve ai-admin-session selections and grants before policy-sync
-  ansible.builtin.import_tasks: selection-preflight.yml
+  ansible.builtin.include_tasks:
+    file: selection-preflight.yml
+    apply:
+      tags: always
   when: openbao_ai_admin_window_mode | default(false) | bool
 
 # Resolves openbao_write_addr (the Raft leader) and runs the policy-sync
