@@ -180,11 +180,11 @@
 - name: Add the generated seed paths used by the reconcile policy
   ansible.builtin.set_fact:
     openbao_reconcile_kv_policy_keys: >-
-      {%- set keys = openbao_reconcile_kv_policy_keys | list -%}
-      {%- for name in openbao_seeded_generated_app_secrets | default({}) -%}
-      {%- set _ = keys.append((openbao_generated_app_secret_paths | default({})).get(name, 'apps/' ~ name)) -%}
-      {%- endfor -%}
-      {{ keys }}
+      {{ openbao_reconcile_kv_policy_keys + (_names | map('extract', _default_paths
+         | combine(openbao_generated_app_secret_paths | default({}))) | list) }}
+  vars:
+    _names: "{{ openbao_seeded_generated_app_secrets | default({}) | list }}"
+    _default_paths: "{{ dict(_names | zip(_names | map('regex_replace', '^', 'apps/'))) }}"
   when:
     - openbao_bootstrap_token is defined
     - openbao_bounded_rbac_mode | default(false) | bool
