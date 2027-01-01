@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.257.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.257.0...v0.257.1) (2027-01-01)
+
+
+### Performance
+
+* **openbao:** handle the full object lists once per run ([#1531](https://github.com/jpe-ansible/ansible-secrets-management/issues/1531)) ([e982ad0](https://github.com/jpe-ansible/ansible-secrets-management/commit/e982ad0f18838345c3f0fcf0ef8f0c3395f68a41))
+
 ## [0.257.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.256.0...v0.257.0) (2026-12-31)
 
 
