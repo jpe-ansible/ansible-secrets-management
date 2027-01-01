@@ -128,13 +128,16 @@ openbao_terrakube_workspaces:
   - name: tf-proxmox-ai
     kv_read: [infrastructure/proxmox, platform/object-storage]
     kv_read_config: ["{{ openbao_deployment_kv_path }}"]
-    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-ai'] }}"
-    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-ai'] }}"
   - name: tf-proxmox-infrastructure
     kv_read: [infrastructure/proxmox, platform/object-storage]
     kv_read_config: ["{{ openbao_deployment_kv_path }}"]
     kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-infrastructure'] }}"
     kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-infrastructure'] }}"
+  - name: tf-proxmox-llm
+    kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-llm'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-llm'] }}"
   # The shared firewall, no guests.
   - name: tf-proxmox-firewall
     kv_read: [infrastructure/proxmox, platform/object-storage]
@@ -215,7 +218,7 @@ openbao_proxmox_inventory_parts:
     - "{{ openbao_proxmox_inventory_kv_path }}/proxmox"
     - "{{ openbao_proxmox_inventory_kv_path }}/security"
     - "{{ openbao_proxmox_inventory_kv_path }}/storage"
-  tf-proxmox-ai:
+  tf-proxmox-llm:
     - "{{ openbao_proxmox_inventory_kv_path }}/agents"
     - "{{ openbao_proxmox_inventory_kv_path }}/hermes"
     - "{{ openbao_proxmox_inventory_kv_path }}/llm"

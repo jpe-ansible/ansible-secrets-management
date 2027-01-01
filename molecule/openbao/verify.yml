@@ -27,6 +27,7 @@
       - tf-proxmox-media
       - tf-proxmox-ai
       - tf-proxmox-infrastructure
+      - tf-proxmox-llm
       - tf-proxmox-firewall
       - tf-homelab-apps-biz-docker
 

@@ -27,7 +27,7 @@ GUEST_UNIT_GROUPS = {
     "logging": ["observability"],
     "media": ["automation", "media", "productivity", "smarthome", "workstation"],
     "infrastructure": ["cicd", "database", "networking", "proxmox", "security", "storage"],
-    "ai": ["agents", "hermes", "llm"],
+    "llm": ["agents", "hermes", "llm"],
 }
 
 
@@ -63,6 +63,7 @@ OBJECT_STORAGE_GRANTS = {
         "terrakube-tf-proxmox-media",
         "terrakube-tf-proxmox-ai",
         "terrakube-tf-proxmox-infrastructure",
+        "terrakube-tf-proxmox-llm",
         "terrakube-tf-proxmox-firewall",
         "terrakube-tf-homelab-apps-biz-docker",
         "terrakube-tf-homelab-apps-biz-nexus",
@@ -167,7 +168,7 @@ def test_tofu_proxmox_has_exact_deployment_and_inventory_config_grants(rendered_
 
 def test_a_guest_state_writes_only_the_inventory_parts_of_its_groups(rendered_defaults):
     renders = _workspace_renders(rendered_defaults)
-    for name, groups in (GUEST_UNIT_GROUPS | {"firewall": []}).items():
+    for name, groups in (GUEST_UNIT_GROUPS | {"ai": [], "firewall": []}).items():
         expected = {DATA_LEAF: ["read"]}
         for group in groups:
             expected[f"{PROXMOX_DATA_LEAF}/{group}"] = ["create", "read", "update"]
@@ -191,6 +192,7 @@ def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_
         "terrakube-tf-proxmox-ai",
         "terrakube-tf-proxmox-firewall",
         "terrakube-tf-proxmox-infrastructure",
+        "terrakube-tf-proxmox-llm",
         "terrakube-tf-proxmox-logging",
         "terrakube-tf-proxmox-media",
         "terrakube-tofu-proxmox",
