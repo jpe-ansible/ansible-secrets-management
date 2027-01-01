@@ -35,7 +35,7 @@ def test_kv_path_assert_accepts_only_literal_nested_components(key, valid):
         "openbao_reconcile_kv_policy_keys": ["apps/other", key], **guard["vars"],
     }))
 
-    invalid = templar.template(trust_as_template("{{ _invalid | unique }}"))
+    invalid = templar.template(trust_as_template("{{ _invalid }}"))
     assert invalid == ([] if valid else [key])
     assert guard["ansible.builtin.assert"]["that"] == ["_invalid | length == 0"]
 
