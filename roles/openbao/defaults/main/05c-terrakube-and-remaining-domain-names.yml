@@ -97,7 +97,8 @@ openbao_terrakube_workspaces:
     api_update: [aws/sts/tofu-runs-on]
   - name: tofu-proxmox
     kv_read: [infrastructure/proxmox, platform/object-storage]
-    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    # It publishes the whole inventory from the parts of the guest states.
+    kv_read_config: "{{ [openbao_deployment_kv_path] + (openbao_proxmox_inventory_parts.values() | flatten) }}"
     kv_write_config: ["{{ openbao_proxmox_inventory_kv_path }}"]
     kv_read_config_metadata:
       - "{{ openbao_deployment_kv_path }}"
@@ -112,18 +113,32 @@ openbao_terrakube_workspaces:
   - name: tf-cloudflare
     additional_policies: [terrakube-tf-cloudflare-ingress]
   # One state unit per guest tier: the guests of that tier only, no shared
-  # resources and no public ingress, so it reads the hypervisor and
-  # object-store credentials and nothing else. The AI tier also reads the
-  # desired-state document.
+  # resources and no public ingress. It reads the hypervisor and object-store
+  # credentials and the desired state, and writes the inventory parts of its groups.
   - name: tf-proxmox-logging
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-logging'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-logging'] }}"
   - name: tf-proxmox-media
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-media'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-media'] }}"
   - name: tf-proxmox-ai
     kv_read: [infrastructure/proxmox, platform/object-storage]
     kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-ai'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-ai'] }}"
   - name: tf-proxmox-infrastructure
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-infrastructure'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-infrastructure'] }}"
+  # The shared firewall, no guests.
+  - name: tf-proxmox-firewall
+    kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
   # The app deployment root reads the same provider credentials as the other
   # deployment workspaces and receives app secret grants through its
   # arrangement-derived identity policy.
@@ -183,6 +198,27 @@ openbao_terrakube_workspaces:
 openbao_deployment_kv_path: iac/deployment
 # The inventory document published by the tofu-proxmox workspace.
 openbao_proxmox_inventory_kv_path: iac/proxmox
+# The inventory part of each guest group, by the state unit that owns the group.
+openbao_proxmox_inventory_parts:
+  tf-proxmox-logging:
+    - "{{ openbao_proxmox_inventory_kv_path }}/observability"
+  tf-proxmox-media:
+    - "{{ openbao_proxmox_inventory_kv_path }}/automation"
+    - "{{ openbao_proxmox_inventory_kv_path }}/media"
+    - "{{ openbao_proxmox_inventory_kv_path }}/productivity"
+    - "{{ openbao_proxmox_inventory_kv_path }}/smarthome"
+    - "{{ openbao_proxmox_inventory_kv_path }}/workstation"
+  tf-proxmox-infrastructure:
+    - "{{ openbao_proxmox_inventory_kv_path }}/cicd"
+    - "{{ openbao_proxmox_inventory_kv_path }}/database"
+    - "{{ openbao_proxmox_inventory_kv_path }}/networking"
+    - "{{ openbao_proxmox_inventory_kv_path }}/proxmox"
+    - "{{ openbao_proxmox_inventory_kv_path }}/security"
+    - "{{ openbao_proxmox_inventory_kv_path }}/storage"
+  tf-proxmox-ai:
+    - "{{ openbao_proxmox_inventory_kv_path }}/agents"
+    - "{{ openbao_proxmox_inventory_kv_path }}/hermes"
+    - "{{ openbao_proxmox_inventory_kv_path }}/llm"
 openbao_ansible_converge_policy_name: ansible-converge
 openbao_ansible_converge_approle_name: ansible-converge
 # Seed plays use the same policy through a short-lived batch-token identity.
