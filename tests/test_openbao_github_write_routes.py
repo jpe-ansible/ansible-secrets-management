@@ -443,7 +443,7 @@ def test_gate_review_rejects_untrusted_workflow_paths(
 
 
 @pytest.mark.parametrize("key", ["fixture-only", ""])
-def test_merge_app_declares_its_mount_without_sets(write_route_defaults, monkeypatch, key):
+def test_merge_app_declares_its_mount_with_one_set_per_work_loop_repository(write_route_defaults, monkeypatch, key):
     # The key is needed only once, so a later run without it keeps the mount.
     _set_inputs(monkeypatch, OPENBAO_GITHUB_MERGE_APP_PRIVATE_KEY=key)
     platform = {"openbao_platform_env": {"OPENBAO_GITHUB_MERGE_APP_ID": "87654"}}
@@ -452,10 +452,11 @@ def test_merge_app_declares_its_mount_without_sets(write_route_defaults, monkeyp
         item for item in _write_route_values(write_route_defaults, **platform)["mounts"]
         if item["mount"] == "github-merge"
     ]
-    assert mounts == [{
-        "mount": "github-merge", "app_id": "87654",
-        "private_key": key, "permission_sets": [],
-    }]
+    (mount,) = mounts
+    sets = mount.pop("permission_sets")
+    assert mount == {"mount": "github-merge", "app_id": "87654", "private_key": key}
+    assert [f"{item['org_name']}/{item['repositories'][0]}" for item in sets] == defaults["openbao_github_work_loop_merge_repos"]
+    assert all(len(item["repositories"]) == 1 for item in sets)
     assert "github-merge" in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}", **platform)
 
 
