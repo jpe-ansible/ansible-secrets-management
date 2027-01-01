@@ -173,7 +173,10 @@ def test_a_guest_state_writes_only_the_inventory_parts_of_its_groups(rendered_de
         for group in groups:
             expected[f"{PROXMOX_DATA_LEAF}/{group}"] = ["create", "read", "update"]
             expected[f"{PROXMOX_METADATA_LEAF}/{group}"] = ["read", "update"]
-        assert _config_stanzas(renders[f"terrakube-tf-proxmox-{name}"]) == expected, name
+        rendered = renders[f"terrakube-tf-proxmox-{name}"]
+        assert _config_stanzas(rendered) == expected, name
+        refusing = {path for path, body in _stanzas(rendered) if 'denied_parameters = { "*" = [] }' in body}
+        assert refusing == {f"{PROXMOX_METADATA_LEAF}/{group}" for group in groups}, name
 
 
 def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_defaults):
