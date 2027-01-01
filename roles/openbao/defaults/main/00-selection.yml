@@ -2,13 +2,13 @@
 # Each kind declares its objects and the API paths its writes address.
 openbao_select_profiles:
   policies:
-    candidates: "{{ openbao_manageable_policies | default(openbao_policies) }}"
+    candidates: "{{ openbao_manageable_policies if openbao_manageable_policies is defined else openbao_policies }}"
     declared: "{{ openbao_policies }}"
     prefix: sys/policies/acl/
     suffixes: [""]
     capability: update
   approles:
-    candidates: "{{ openbao_manageable_approles | default(openbao_approles) }}"
+    candidates: "{{ openbao_manageable_approles if openbao_manageable_approles is defined else openbao_approles }}"
     declared: "{{ openbao_approles }}"
     prefix: auth/approle/role/
     suffixes: ["", /policies]
