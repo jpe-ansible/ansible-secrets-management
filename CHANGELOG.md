@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.258.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.257.1...v0.258.0) (2027-01-01)
+
+
+### Features
+
+* **openbao:** let the Proxmox guest states write their inventory parts ([#1532](https://github.com/jpe-ansible/ansible-secrets-management/issues/1532)) ([d1c0683](https://github.com/jpe-ansible/ansible-secrets-management/commit/d1c06834eb1e49d34b76a678f5fc08de7823a1af))
+
 ## [0.257.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.257.0...v0.257.1) (2027-01-01)
 
 
