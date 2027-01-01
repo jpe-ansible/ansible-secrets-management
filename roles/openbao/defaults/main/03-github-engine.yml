@@ -267,6 +267,12 @@ openbao_github_openhands_pilot_repos:
   - jpe-ansible/ansible-collection-llm-router
   - jpe-ansible/ansible-collection-observability
   - jpe-ansible/ansible-collection-platform
+  - jpe-ansible/ansible-collection-apps # applications and the wall
+  - jpe-ansible/ansible-collection-hermes # agents
+  - jpe-ansible/ansible-collection-proxmox # virtualization nodes
+  - jpe-ansible/ansible-networking # networking
+  - jpe-ansible/ansible-splunk # Splunk
+  - JacobPEvans/splunk-homelab-alerts # Splunk alerts
 openbao_github_openhands_permission_sets: >-
   {%- set _sets = [] -%}
   {%- if openbao_github_openhands_app_id | length > 0
@@ -501,6 +507,12 @@ openbao_github_role_eval_status_permission_sets:
 # so the token shows no private repository, not even its name. Like the pilot
 # sets, it exists only with the App that its mount needs.
 openbao_github_work_loop_read_set_name: work-loop-read
+# The loop merges what its coder proposed, with the merge App's token and never the coder's. One token covers one of
+# these repositories, and only these two permissions.
+openbao_github_work_loop_merge_repos: "{{ openbao_github_openhands_pilot_repos }}"
+openbao_github_work_loop_merge_permissions:
+  contents: write
+  pull_requests: write
 openbao_github_work_loop_read_permission_sets: >-
   {{ [{'name': openbao_github_work_loop_read_set_name, 'tier': 'agents', 'org_name': 'jpe-ansible',
        'repositories': ['ansible-collection-platform'], 'permissions': {'metadata': 'read'}}]

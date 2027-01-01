@@ -1,10 +1,27 @@
 {{ ansible_managed | comment }}
-# hatchet-work-loop mints the read-only GitHub set of the Hatchet work loop and reads the tokens of its own Slack app.
+# hatchet-work-loop mints the read-only GitHub set and the merge tokens of the Hatchet work loop and reads the tokens of its own Slack app.
 {% for permission_set in openbao_github_permission_sets | selectattr('name', 'equalto', openbao_github_work_loop_read_set_name) %}
 path "{{ permission_set.mount }}/token/{{ permission_set.name }}" {
   capabilities = ["create", "read", "update"]
 }
 {% endfor %}
+
+{% if openbao_github_work_loop_merge_repos | length > 0 %}
+# The merge App's raw token endpoint: one listed repository and the exact permissions for each token.
+path "{{ openbao_github_merge_mount }}/token" {
+  capabilities = ["create", "update"]
+  required_parameters = ["org_name", "permissions", "repositories"]
+  allowed_parameters = {
+    "org_name" = {{ openbao_github_work_loop_merge_repos | map('split', '/') | map('first') | unique | to_json }}
+    "permissions" = [{ {% for name, level in openbao_github_work_loop_merge_permissions | dictsort %}"{{ name }}" = "{{ level }}"{{ ", " if not loop.last else "" }}{% endfor %} }]
+    "repositories" = [{% for repo in openbao_github_work_loop_merge_repos %}["{{ repo.split('/') | last }}"]{{ ", " if not loop.last else "" }}{% endfor %}]
+  }
+  denied_parameters = {
+    "installation_id" = []
+    "repository_ids" = []
+  }
+}
+{% endif %}
 
 # work-loop Slack tokens, refreshed hourly by OAuthapp (openbao_oauthapp_slack_apps).
 {% for _kind in (openbao_oauthapp_slack_apps | selectattr('name', 'equalto', 'work-loop') | first).tokens %}
