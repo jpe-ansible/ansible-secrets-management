@@ -509,7 +509,6 @@ openbao_github_work_loop_read_permission_sets: >-
 openbao_github_work_loop_merge_repos:
   - JacobPEvans/splunk-homelab-alerts
   - jpe-ansible/ansible-collection-apps
-  - jpe-ansible/ansible-collection-observability
   - jpe-ansible/ansible-collection-platform
   - jpe-ansible/ansible-collection-proxmox
   - jpe-ansible/ansible-networking

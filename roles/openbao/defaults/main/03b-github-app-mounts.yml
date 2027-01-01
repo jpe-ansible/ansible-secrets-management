@@ -298,9 +298,9 @@ openbao_github_gate_review_enabled: >-
          | reject('match', '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$')
          | list | length == 0 }}
 # The App that merges and updates pull requests. A branch rule can name an App but
-# not a workflow, so this ID must belong to no other mount. It holds no sets: the
-# PR Reconcile policies pin owner and permissions on its raw token endpoint. The
-# private key is needed only for the first configuration.
+# not a workflow, so this ID must belong to no other mount. The PR Reconcile
+# policies pin owner and permissions on its raw token endpoint; the work loop has
+# one set per repository. The private key is needed only for the first configuration.
 openbao_github_merge_mount: github-merge
 openbao_github_merge_app_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_MERGE_APP_ID'] | default('', true) | string | trim }}
