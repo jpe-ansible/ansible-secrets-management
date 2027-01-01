@@ -9,12 +9,14 @@ from ansible.template import Templar, trust_as_template
 
 ROOT = Path(__file__).resolve().parents[1]
 INIT = ROOT / "roles" / "openbao" / "tasks" / "init"
+METADATA = [INIT.parent / f"{name}.yml" for name in ("tag_rotation_exempt", "declare_disclosure_denylist_metadata")]
 INSTALL = ROOT / "roles" / "openbao" / "tasks" / "main" / "install.yml"
 SEED = ROOT / "roles" / "openbao" / "tasks" / "seed_generated_app_secret.yml"
 HANDLERS = ROOT / "roles" / "openbao" / "handlers" / "main.yml"
 READ_COMMAND_PREFIXES = (
     "bao status",
     "bao kv get",
+    "bao kv metadata get",
     "bao read",
     "bao policy read",
     "bao list",
@@ -41,7 +43,7 @@ def _walk_tasks(node):
 
 
 def _tasks():
-    for path in sorted((*INIT.rglob("*.yml"), SEED)):
+    for path in sorted((*INIT.rglob("*.yml"), SEED, *METADATA)):
         yield path, from_yaml(path)
 
 
@@ -210,7 +212,7 @@ def test_capability_probes_run_during_check_mode():
         if CAPABILITY_PROBE in _command(task)
     ]
 
-    assert len(probes) == 4
+    assert len(probes) == 6
     for task in probes:
         assert task.get("changed_when") is False
         assert task.get("check_mode") is False
