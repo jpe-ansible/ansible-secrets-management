@@ -3,12 +3,20 @@
 import subprocess
 from pathlib import Path
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAYBOOK = ROOT / "tests/template_render/verify/openbao_platform_env_reads.yml"
+BASELINE_GUARD = "ansible_run_tags | difference(['baseline']) | length > 0"
 
 
 def test_platform_env_and_terrakube_reads_render_exactly_once(tmp_path):
+    platform_env = yaml.safe_load(
+        (ROOT / "playbooks/site/00-platform-env.yml").read_text(encoding="utf-8")
+    )[0]
+    assert all(task.get("when") == BASELINE_GUARD for task in platform_env["tasks"])
+
     result = subprocess.run(
         [
             "ansible-playbook",
