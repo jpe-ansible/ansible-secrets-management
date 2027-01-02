@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.265.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.2...v0.265.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** drop the router key path of the tracker reporter ([#1574](https://github.com/jpe-ansible/ansible-secrets-management/issues/1574)) ([bcf973e](https://github.com/jpe-ansible/ansible-secrets-management/commit/bcf973eb32c2b8e7156d9d54b4447a770c8d199e))
+
 ## [0.265.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.1...v0.265.2) (2027-01-02)
 
 
