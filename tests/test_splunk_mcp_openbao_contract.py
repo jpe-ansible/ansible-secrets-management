@@ -40,9 +40,8 @@ def test_hermes_can_read_own_bundle_and_shared_splunk_secret():
 
 
 def test_default_ai_policies_can_read_shared_splunk_secret():
-    # ai-readonly is now a composed actor role (#931): it attaches the read-ai
-    # capability leaf, which the kv-capability template renders as read on
-    # secret/data/ai/* — covering ai/mcp/splunk.
+    # The kv-capability template renders the read-ai leaf as read on
+    # secret/data/ai/*, which covers ai/mcp/splunk.
     defaults = _read_role_defaults("openbao")
     leaf = _read("roles/openbao/templates/kv-capability-policy.hcl.j2")
     local_llm = _read("roles/openbao/templates/local-llm-policy.hcl.j2")
