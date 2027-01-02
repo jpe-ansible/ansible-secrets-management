@@ -1,9 +1,8 @@
 """Terrakube config reads and writes are limited to exact KV v2 leaves.
 
-A Terrakube root without config-write that plans from it reads the data leaf.
+A Terrakube root that plans from the deployment leaf reads its data.
 The ansible converge identities read only the leaf's metadata, which carries the
-version. Roots that hold config-write already read the whole config mount, so
-they get no extra entry.
+version.
 """
 
 from pathlib import Path
@@ -215,6 +214,8 @@ def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_
         )
     }
     assert naming_it == {
+        # The network workspace, named by the fixture environment.
+        "terrakube-fixture-network",
         "terrakube-tf-hermes",
         "terrakube-tf-homelab-apps-biz-docker",
         "terrakube-tf-proxmox-ai",

@@ -186,9 +186,7 @@ path "auth/{{ openbao_terrakube_jwt_auth_path }}/role/{{ openbao_retired_terraku
 {% for ws in openbao_terrakube_workspaces
      | selectattr('name', 'in', openbao_reconcile_terrakube_role_names | default([])) %}
 {% set workspace_policy_names = (['terrakube-' ~ ws.name]
-    + (ws.additional_policies | default([]))
-    + ([openbao_config_write_policy_name]
-       if ws.name in openbao_config_write_terrakube_workspaces else []))
+    + (ws.additional_policies | default([])))
     | sort %}
 {% set workspace_subject = 'organization:' ~ openbao_terrakube_organization
                            ~ ':workspace:' ~ ws.name %}

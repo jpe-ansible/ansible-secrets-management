@@ -36,8 +36,6 @@ def _render_workspace_role_json(workspace_name, additional_policies=None):
         openbao_terrakube_jwt_audience="openbao.workload.identity",
         openbao_terrakube_organization="dryvist",
         openbao_terrakube_jwt_token_ttl="90m",
-        openbao_config_write_policy_name="config-write",
-        openbao_config_write_terrakube_workspaces=["tofu-github", "iac-platform"],
         terrakube_workspace={
             "name": workspace_name,
             "additional_policies": additional_policies or [],
@@ -136,7 +134,7 @@ def test_public_and_org_secrets_jwt_roles_bind_the_expected_workspace_names():
             },
             "user_claim": "sub",
             "bound_claims_type": "glob",
-            "policies": ["config-write", "terrakube-tofu-github"],
+            "policies": ["terrakube-tofu-github"],
             "token_ttl": "90m",
         }
     )

@@ -210,7 +210,7 @@
       on metadata/*), lost its mount isolation, or lost the patch grant that
       keeps three independent authors from clobbering each other.
 
-- name: Assert config-write is attached to all three IaC authors and nothing else
+- name: Assert config-write is attached to both IaC authors and nothing else
   vars:
     write_holders: >-
       {{ openbao_approles
@@ -226,17 +226,15 @@
       # ...and nothing else does.
       - (write_holders | sort) == ([openbao_ansible_converge_approle_name,
                                     openbao_terraform_apply_approle_name] | sort)
-      # Terrakube gets it through its JWT roles, not an AppRole — assert no
-      # standalone config-write AppRole was minted as a shortcut.
+      # No standalone config-write AppRole is minted as a shortcut.
       - openbao_config_write_policy_name
         not in (openbao_approles | map(attribute='name') | list)
-      - openbao_config_write_terrakube_workspaces | length > 0
       # config-read stays a pure reader: it must never hold the write policy.
       - openbao_config_read_approle_name not in write_holders
     fail_msg: >-
       config-write attachment drifted: it must be composed onto exactly
-      terraform-apply and ansible-converge, reach Terrakube via its JWT
-      roles, and never exist as a standalone AppRole or land on config-read.
+      terraform-apply and ansible-converge, and never exist as a standalone
+      AppRole or land on config-read.
 
 - name: Assert the declared KV mounts are distinct and the config mount is tuned
   ansible.builtin.assert:
