@@ -1,9 +1,7 @@
 """Converge may publish the Splunk platform search token at its single exact path, and nothing wider."""
 
-from pathlib import Path
 import re
-
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "roles/openbao/templates"
