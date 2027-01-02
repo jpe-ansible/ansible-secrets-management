@@ -64,6 +64,9 @@ def test_identity_is_a_rotated_host_login_with_a_short_token():
 
     assert role["secret_id_bound_cidrs"] == "{{ openbao_hatchet_work_loop_secret_id_cidr }}"
     assert role["token_ttl"] == "15m"
+    assert _render(role["token_policies"], {
+        "openbao_hatchet_work_loop_policy_name": NAME, "openbao_ssh_engine_enabled": True,
+    }) == [NAME, "ssh-sign-automation-work-loop"]
     assert ttls["openbao_approle_secret_id_ttl_overrides_base"][NAME] == (
         "{{ openbao_host_held_secret_id_ttl }}"
     )
