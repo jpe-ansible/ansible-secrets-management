@@ -37,17 +37,10 @@ openbao_github_app_private_key: >-
 openbao_github_app_key_rotate_mounts: []
 openbao_github_dryvist_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_DRYVIST_INSTALLATION_ID'] | default('', true) }}
-openbao_github_personal_installation_id: >-
-  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_PERSONAL_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jacobpevans_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JACOBPEVANS_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jacobpevans_ai_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JACOBPEVANS_AI_INSTALLATION_ID'] | default('', true) }}
-# The admin App's personal-account installation, under its own name.
-# openbao_github_personal_installation_id is also set in 03b-github-app-mounts.yml
-# for the user-owned App, and that later definition wins at load time.
-openbao_github_admin_personal_installation_id: >-
-  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_PERSONAL_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_ansible_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_ANSIBLE_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_cribl_installation_id: >-
@@ -262,11 +255,7 @@ openbao_github_openhands_permissions:
   contents: write
   metadata: read
   pull_requests: write
-openbao_github_openhands_pilot_repos:
-  - jpe-ansible/ansible-collection-llm-serving
-  - jpe-ansible/ansible-collection-llm-router
-  - jpe-ansible/ansible-collection-observability
-  - jpe-ansible/ansible-collection-platform
+openbao_github_openhands_pilot_repos: []
 openbao_github_openhands_permission_sets: >-
   {%- set _sets = [] -%}
   {%- if openbao_github_openhands_app_id | length > 0
@@ -539,9 +528,6 @@ openbao_github_base_permission_sets:
   - name: dryvist-full-automation
     tier: admin
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
-  - name: personal-full-automation
-    tier: admin
-    installation_id: "{{ openbao_github_personal_installation_id }}"
   # repo-create: administration:write ONLY — narrow enough to call
   # `POST /orgs/<organization>/repos` and nothing else (no contents, no pull_requests,
   # so this token cannot push). No `repositories` key: administration at the

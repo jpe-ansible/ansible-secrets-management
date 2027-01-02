@@ -138,6 +138,7 @@ def test_the_app_deployment_roots_read_exactly_their_declared_leaves(rendered_de
     for name, expected in {
         "biz-docker": provider_reads | {DATA_LEAF: ["read"]},
         "biz-nexus": provider_reads,
+        "biz-nexus-repositories": {"secret/data/apps/nexus": ["read"]},
     }.items():
         grants = {
             path: _capabilities(body)

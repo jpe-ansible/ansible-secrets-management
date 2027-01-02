@@ -121,7 +121,6 @@
   ansible.builtin.assert:
     that:
       - "'github-admin/token/dryvist-full-automation' not in (bao_ai_orchestrator_policy.content | b64decode)"
-      - "'github-admin/token/personal-full-automation' not in (bao_ai_orchestrator_policy.content | b64decode)"
       - "'github/token/*' not in (bao_ai_orchestrator_policy.content | b64decode)"
     fail_msg: "ai-orchestrator policy reaches an admin-tier GitHub set or a token wildcard"
 

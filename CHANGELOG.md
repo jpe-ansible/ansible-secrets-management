@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.263.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.262.1...v0.263.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** declare the login of the Nexus repositories workspace ([#1555](https://github.com/jpe-ansible/ansible-secrets-management/issues/1555)) ([e21f53b](https://github.com/jpe-ansible/ansible-secrets-management/commit/e21f53bd8cfe0ba0e9cd9dbf898601910103cf51))
+
+
+### Bug Fixes
+
+* **openbao:** declare no OpenHands pilot set ([#1550](https://github.com/jpe-ansible/ansible-secrets-management/issues/1550)) ([41b3d71](https://github.com/jpe-ansible/ansible-secrets-management/commit/41b3d71f0ed2f3b6f59023efa5fd2fbf12326bbc))
+
 ## [0.262.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.262.0...v0.262.1) (2027-01-02)
 
 
