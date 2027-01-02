@@ -58,10 +58,10 @@
           data+metadata for opencode/raycast/codex/cursor and nothing else
           under apps/.
 
-    - name: Assert hermes grants only its seven profiles, task webhook and gateway key under apps
+    - name: Assert hermes grants only its six profiles, task webhook and gateway key under apps
       ansible.builtin.assert:
         that:
-          - _hermes_apps_paths | length == 17
+          - _hermes_apps_paths | length == 15
           - openbao_kv_mount ~ '/data/apps/hermes-gw' in _hermes_apps_paths
           - openbao_kv_mount ~ '/data/apps/' ~ openbao_zammad_task_webhook_app in _hermes_apps_paths
           - openbao_kv_mount ~ '/metadata/apps/' ~ openbao_zammad_task_webhook_app in _hermes_apps_paths
@@ -69,7 +69,6 @@
           - _hermes_apps_paths | select('search', '/apps/hermes-splunk-admin$') | list | length == 2
           - _hermes_apps_paths | select('search', '/apps/hermes-homelab-admin$') | list | length == 2
           - _hermes_apps_paths | select('search', '/apps/hermes-github-maint$') | list | length == 2
-          - _hermes_apps_paths | select('search', '/apps/hermes-tracker-reporter$') | list | length == 2
           - _hermes_apps_paths | select('search', '/apps/hermes-vikunja-pm$') | list | length == 2
           - _hermes_apps_paths | select('search', '/apps/hermes-zammad-ops$') | list | length == 2
           - >-
@@ -78,5 +77,5 @@
             | list | length == 0
         fail_msg: >-
           hermes grants {{ _hermes_apps_paths }}. It must grant exactly
-          data and metadata for its seven operating profiles and task webhook,
+          data and metadata for its six operating profiles and task webhook,
           and data only for its gateway key under apps/.

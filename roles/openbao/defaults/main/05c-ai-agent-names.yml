@@ -19,7 +19,7 @@ openbao_approle_env_prefix_overrides:
     {{ openbao_hermes_agent_roster['hermes-private-agent'].env_prefix }}
   ai-donna: "{{ openbao_hermes_agent_roster.donna.env_prefix }}"
 # Router virtual keys for the Hermes operating profiles. Shared reader for
-# now (one AppRole, seven leaves); a per-profile split is a later follow-up.
+# now (one AppRole, six leaves); a per-profile split is a later follow-up.
 # One secret/apps/<name> leaf each, read only — see
 # openbao_generated_app_secrets.
 openbao_hermes_router_key_apps:
@@ -27,7 +27,6 @@ openbao_hermes_router_key_apps:
   - hermes-splunk-admin
   - hermes-homelab-admin
   - hermes-github-maint
-  - hermes-tracker-reporter
   - hermes-vikunja-pm
   - hermes-zammad-ops
 # Exact external Slack KV-v2 leaves read by the Hermes agent.
