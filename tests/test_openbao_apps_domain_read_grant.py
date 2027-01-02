@@ -514,9 +514,10 @@ def test_agent_tier_fields_stay_off_their_app_leaf():
     generated = _yaml(GENERATED_FILE)["openbao_generated_app_secrets"] | {"vikunja": _vikunja_fields({})}
     promoted = _yaml(PROMOTED_FILE)["openbao_promoted_app_secrets"]
     readers = agent_tier_values()["openbao_app_agent_tier_readers"]
+    app_by_tier = {row["tier"]: row["app"] for row in AGENT_APP_LOGINS}
 
     for reader in readers:
-        app = reader["legacy_app_path"].removeprefix("apps/")
+        app = app_by_tier[reader["tier"]]
         fields = reader.get("login_fields", []) + reader.get("generated_fields", [])
         assert not set(fields).intersection(generated.get(app, [])), reader["tier"]
         assert not set(fields).intersection(promoted.get(app, {})), reader["tier"]
