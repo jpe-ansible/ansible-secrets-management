@@ -49,7 +49,7 @@ def test_referenced_policies_include_oidc_and_approle_policies(defaults):
         for name in parameters["token_policies"].split(",")
         if name.strip()
     }
-    assert approle_policies <= set(referenced)
+    assert approle_policies - {"default"} <= set(referenced)
 
 
 def test_missing_policies_are_named(defaults):

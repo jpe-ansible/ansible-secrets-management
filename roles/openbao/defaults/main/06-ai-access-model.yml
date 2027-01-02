@@ -13,9 +13,8 @@
 #        path rules): read-all, read-write-all (derived below).
 #   3. ACTOR ROLES (`ai-*` AppRoles) that ATTACH the capabilities/rollups they are
 #        allowed, plus actor mechanics (TTLs, inert human-gated secret_id):
-#        ai-readonly    -> [read-all + ai-global-read]       (standing, ambient)
-#        ai-elevated    -> [read-all + ai-global-read + read-<extra>]
-#                                                           (standing, ambient)
+#        ai-readonly    -> [default]                     (standing, ambient)
+#        ai-elevated    -> [unifi-read, ssh-sign-automation-ai] (standing, ambient)
 #        ai-apply-<svc> -> [read-<svc>, write-<svc>, github-mint]  (per-window, 6h/12h)
 #        ai-apply-all   -> [read-write-all, github-mint]           (per-window, 1h/6h)
 #        ai-admin       -> [ai-admin]                    (full admin, 1h, alerted)
@@ -44,9 +43,8 @@
 # other edit needed. (Formerly openbao_ai_apply_domains; renamed because the list
 # now drives read capabilities and rollups too, not only the apply tier.)
 openbao_ai_domains: [ai, apps]
-# Read-only subtrees the ELEVATED actor may additionally read but which are NOT
-# writable/applyable (they get a read-<svc> leaf only — no write leaf, no apply
-# role). One entry = one extra read leaf, auto-attached to ai-elevated.
+# Read-only subtrees that are NOT writable/applyable (they get a read-<svc> leaf
+# only — no write leaf, no apply role). A role that needs one names it.
 openbao_ai_readonly_extra_subtrees: [platform]
 # Fail-closed guard: no AI capability leaf may ever be minted for the IaC kernel
 # or a control-plane mount. init.yml asserts the two lists above contain none of
