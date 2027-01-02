@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.265.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.0...v0.265.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** read the denylist metadata in the reconcile converge ([#1577](https://github.com/jpe-ansible/ansible-secrets-management/issues/1577)) ([beb9ff0](https://github.com/jpe-ansible/ansible-secrets-management/commit/beb9ff01b26ef328ccdc3a19860292709539fd2c))
+
 ## [0.265.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.264.2...v0.265.0) (2027-01-02)
 
 
