@@ -441,8 +441,6 @@ openbao_github_work_loop_read_permission_sets: >-
 # The work loop publishes and merges the changes of its coder through the merge App. Each repository has its own set.
 openbao_github_work_loop_merge_repos:
   - JacobPEvans/splunk-homelab-alerts
-  - jpe-ansible/.github
-  - jpe-ansible/ansible-cicd
   - jpe-ansible/ansible-collection-apps
   - jpe-ansible/ansible-collection-home-assistant
   - jpe-ansible/ansible-collection-observability

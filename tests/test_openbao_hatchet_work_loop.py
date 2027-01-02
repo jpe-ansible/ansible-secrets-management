@@ -45,8 +45,6 @@ def test_policy_mints_its_own_sets_and_reads_the_tokens_of_its_own_slack_app():
     assert re.findall(r'(?m)^path "([^"]+)"', policy) == [
         f"github-openhands/token/{set_name}",
         "github-merge/token/work-loop-merge-jacobpevans-splunk-homelab-alerts",
-        "github-merge/token/work-loop-merge-jpe-ansible-.github",
-        "github-merge/token/work-loop-merge-jpe-ansible-ansible-cicd",
         "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-apps",
         "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-home-assistant",
         "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-observability",
