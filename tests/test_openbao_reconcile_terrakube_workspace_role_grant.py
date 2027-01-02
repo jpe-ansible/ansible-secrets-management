@@ -44,7 +44,10 @@ EXPECTED_ROLE_POLICIES = {
     "tf-homelab-apps-biz-nexus-repositories": ["terrakube-tf-homelab-apps-biz-nexus-repositories"],
     "tf-proxmox-ai": ["terrakube-tf-proxmox-ai"],
     "tf-proxmox-firewall": ["terrakube-tf-proxmox-firewall"],
+    "tf-proxmox-infrastructure": ["terrakube-tf-proxmox-infrastructure"],
     "tf-proxmox-llm": ["terrakube-tf-proxmox-llm"],
+    "tf-proxmox-logging": ["terrakube-tf-proxmox-logging"],
+    "tf-proxmox-media": ["terrakube-tf-proxmox-media"],
     "tf-smarthome": ["terrakube-tf-smarthome"],
 }
 
