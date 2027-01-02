@@ -505,6 +505,24 @@ openbao_github_work_loop_read_permission_sets: >-
   {{ [{'name': openbao_github_work_loop_read_set_name, 'tier': 'agents', 'org_name': 'jpe-ansible',
        'repositories': ['ansible-collection-platform'], 'permissions': {'metadata': 'read'}}]
      if openbao_github_openhands_app_id | length > 0 else [] }}
+# The work loop publishes and merges the changes of its coder through the merge App. Each repository has its own set.
+openbao_github_work_loop_merge_repos:
+  - JacobPEvans/splunk-homelab-alerts
+  - jpe-ansible/ansible-collection-apps
+  - jpe-ansible/ansible-collection-platform
+  - jpe-ansible/ansible-collection-proxmox
+  - jpe-ansible/ansible-networking
+  - jpe-ansible/homelab-contracts
+  - jpe-siem-observability/prometheus-homelab-rules
+openbao_github_work_loop_merge_permission_sets: >-
+  {%- set _sets = [] -%}
+  {%- for _repo in openbao_github_work_loop_merge_repos if openbao_github_merge_enabled | bool -%}
+  {%- set _ = _sets.append({'name': 'work-loop-merge-' ~ (_repo | lower | replace('/', '-')),
+      'tier': 'work-loop-merge', 'org_name': _repo.split('/') | first,
+      'repositories': [_repo.split('/') | last],
+      'permissions': {'contents': 'write', 'pull_requests': 'write'}}) -%}
+  {%- endfor -%}
+  {{ _sets }}
 # PR-automation workflow files: contents, pull requests and workflows write,
 # nothing else, one set per Enterprise installation in
 # openbao_github_org_secrets_installations (named <org>-workflows-write). Tier
@@ -728,6 +746,8 @@ openbao_github_permission_sets: >-
         | map('combine', {'mount': openbao_github_personal_mount}) | list)
      + ((openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets)
         | map('combine', {'mount': openbao_github_openhands_mount}) | list)
+     + (openbao_github_work_loop_merge_permission_sets
+        | map('combine', {'mount': openbao_github_merge_mount}) | list)
      + openbao_github_write_permission_sets_with_mounts
      + (openbao_github_pepper_permission_sets
         | map('combine', {'mount': openbao_github_pepper_mount}) | list) }}

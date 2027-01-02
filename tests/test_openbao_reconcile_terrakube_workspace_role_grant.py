@@ -40,6 +40,8 @@ EXPECTED_ROLE_POLICIES = {
         "terrakube-tf-homelab-apps-biz-docker",
     ],
     "tf-homelab-apps-biz-nexus": ["terrakube-tf-homelab-apps-biz-nexus"],
+    "tf-proxmox-firewall": ["terrakube-tf-proxmox-firewall"],
+    "tf-proxmox-llm": ["terrakube-tf-proxmox-llm"],
     "tf-smarthome": ["config-write", "terrakube-tf-smarthome"],
 }
 
