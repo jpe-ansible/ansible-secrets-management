@@ -36,6 +36,8 @@ openbao_terrakube_workspaces:
     # Authelia's role only ever writes the pbkdf2 digest into its own config,
     # never the plaintext, so the consumer reads it back from OpenBao directly.
     kv_read: [platform/terrakube/main, apps/authelia]
+    # The inputs of the workspace definitions.
+    kv_read_config: [terrakube/workspace-variables, terrakube/local-workspaces, github/orgs]
     # The team tokens this workspace creates go to leaves granted in the secrets arrangement.
     additional_policies:
       - "{{ openbao_arrangement_policy_prefix }}iac-platform"
@@ -82,6 +84,7 @@ openbao_terrakube_workspaces:
     # unifi/main/terrakube: the workspace's own UniFi controller credential on
     # its exact leaf, kept alongside infrastructure/unifi until a later cutover retires it.
     kv_read: [infrastructure/unifi, platform/object-storage, unifi/main/terrakube]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
   - name: "{{ openbao_terrakube_aws_workspace }}"
     api_update: ["aws/sts/{{ openbao_terrakube_aws_workspace }}"]
     # The webhook HMAC and Function URL use separate exposure-specific mounts.
@@ -511,31 +514,11 @@ openbao_config_read_approle_name: config-read
 # read + list only, no write/create/delete/sudo anywhere.
 openbao_approle_audit_policy_name: approle-audit
 openbao_approle_audit_approle_name: approle-audit
-# config-write: a capability policy ATTACHED to the three IaC systems that
-# author config (OpenTofu / Ansible / Terrakube), never a standalone AppRole —
-# see the template header for why a fourth credential would be the wrong shape.
+# config-write: a capability policy ATTACHED to the IaC systems that author
+# config (OpenTofu / Ansible), never a standalone AppRole — see the template
+# header for why a separate credential would be the wrong shape. A Terrakube
+# workspace declares its exact paths in kv_read_config and kv_write_config.
 openbao_config_write_policy_name: config-write
-# Terrakube workspaces whose JWT role also carries config-write. The webhook
-# producer and consumer use path-scoped config grants instead; the org-secrets
-# workspace has no config access. slack-apps and tf-agents have read-only grants.
-# tf-cloudflare has one read grant and one scoped write grant on its own mount.
-# The per-tier Proxmox state units (tf-proxmox-*) and the app deployment roots
-# (tf-homelab-apps-*) write no values to the general config mount. tofu-proxmox
-# and tf-hermes use exact path grants there rather than the mount-wide config-write policy.
-openbao_config_write_terrakube_workspaces: >-
-  {{ openbao_terrakube_workspaces
-     | rejectattr('name', 'equalto', openbao_terrakube_org_secrets_workspace_name)
-     | rejectattr('name', 'equalto', 'tofu-github')
-     | rejectattr('name', 'equalto', 'aws-github-events')
-     | rejectattr('name', 'equalto', 'slack-apps')
-     | rejectattr('name', 'equalto', 'tf-agents')
-     | rejectattr('name', 'equalto', 'tf-cloudflare')
-     | rejectattr('name', 'equalto', 'tofu-proxmox')
-     | rejectattr('name', 'equalto', 'tf-hermes')
-     | rejectattr('name', 'match', '^tf-proxmox-')
-     | rejectattr('name', 'match', '^tf-homelab-apps-')
-     | rejectattr('name', 'equalto', openbao_terrakube_aws_workspace | default('', true))
-     | map(attribute='name') | list }}
 # ai-public: the fabric-brain runtime domain (secret/ai/public/*, field
 # active_model). Its OWN narrow read-only credential — NOT local-llm's broader
 # ai/* read — held by the hermes_agent / open_webui brain-sync timers to

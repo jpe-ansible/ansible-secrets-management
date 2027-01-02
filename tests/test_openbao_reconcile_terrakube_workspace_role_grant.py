@@ -45,7 +45,7 @@ EXPECTED_ROLE_POLICIES = {
     "tf-proxmox-ai": ["terrakube-tf-proxmox-ai"],
     "tf-proxmox-firewall": ["terrakube-tf-proxmox-firewall"],
     "tf-proxmox-llm": ["terrakube-tf-proxmox-llm"],
-    "tf-smarthome": ["config-write", "terrakube-tf-smarthome"],
+    "tf-smarthome": ["terrakube-tf-smarthome"],
 }
 
 

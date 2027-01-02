@@ -101,41 +101,33 @@ def test_network_workspace_reads_the_unifi_terrakube_leaf(rendered_defaults):
     assert stanzas["secret/data/unifi/main/terrakube"] == ["read"]
 
 
-def test_exactly_scoped_workspaces_are_not_in_config_write_workspaces(rendered_defaults):
-    values, _, _ = rendered_defaults
-    config_write_workspaces = _render_value(
-        values, values["openbao_config_write_terrakube_workspaces"]
-    )
-    assert not {"slack-apps", "tf-agents", "tf-hermes"} & set(config_write_workspaces)
-
-
-def test_tf_cloudflare_is_not_in_config_write_workspaces(rendered_defaults):
-    values, _, _ = rendered_defaults
-    assert "tf-cloudflare" not in _render_value(
-        values, values["openbao_config_write_terrakube_workspaces"]
-    )
-
-
-def test_tofu_proxmox_is_not_granted_broad_config_write(rendered_defaults):
+def test_no_workspace_role_carries_config_write(rendered_defaults):
     values, _, policies = rendered_defaults
-    workspace = next(
-        policy["workspace"] for policy in policies
-        if policy["name"] == "terrakube-tofu-proxmox"
-    )
-    config_write_workspaces = _render_value(
-        values, values["openbao_config_write_terrakube_workspaces"]
-    )
-
-    assert workspace["name"] not in config_write_workspaces
-    role = json.loads(
-        _render(
+    for policy in policies:
+        if policy["template"] != "terrakube-workspace-policy.hcl.j2":
+            continue
+        role = json.loads(_render(
             TEMPLATES / "terrakube-workspace-jwt-role.json.j2",
-            dict(values, terrakube_workspace=workspace),
-        )
-    )
-    assert role["policies"] == sorted(
-        ["terrakube-tofu-proxmox", *workspace.get("additional_policies", [])]
-    )
+            dict(values, terrakube_workspace=policy["workspace"]),
+        ))
+        assert values["openbao_config_write_policy_name"] not in role["policies"], policy["name"]
+
+
+def test_definition_readers_get_exactly_their_config_leaves(rendered_defaults):
+    values, _, policies = rendered_defaults
+    network = _render_value(values, values["openbao_terrakube_network_workspace"])
+    expected = {
+        "iac-platform": ["terrakube/workspace-variables", "terrakube/local-workspaces", "github/orgs"],
+        network: ["iac/deployment"],
+    }
+    for name, leaves in expected.items():
+        policy = next(p for p in policies if p["name"] == "terrakube-" + name)
+        config_stanzas = {
+            path: _capabilities(body)
+            for path, body in _stanzas(render_policy_pairs([policy])[0]["value"])
+            if path.startswith("config/")
+        }
+        assert config_stanzas == {f"config/data/{leaf}": ["read"] for leaf in leaves}, name
 
 
 def test_tf_cloudflare_jwt_role_has_exactly_its_two_policies(rendered_defaults):
@@ -209,9 +201,6 @@ def test_homelab_apps_workspace_gets_provider_reads_and_arrangement_secret_grant
 
     assert workspace["kv_read"] == ["infrastructure/proxmox", "platform/object-storage"]
     assert workspace["additional_policies"] == [arrangement_policy_name]
-    assert workspace_name not in _render_value(
-        values, values["openbao_config_write_terrakube_workspaces"]
-    )
 
     role = json.loads(
         _render(
