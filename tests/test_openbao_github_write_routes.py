@@ -480,7 +480,7 @@ def test_merge_app_needs_an_id_of_its_own(
     platform = {"openbao_platform_env": {"OPENBAO_GITHUB_MERGE_APP_ID": app_id}}
     defaults, _approles, _policies = write_route_defaults
     output = _write_route_values(write_route_defaults, **platform)
-    assert not any(item["mount"] == "github-merge" for item in output["mounts"])
+    assert not any(item["mount"] == "github-merge" for item in output["mounts"] + output["permission_sets"])
     assert "github-merge" not in _rendered(defaults, "{{ openbao_github_app_mount_names_declared }}", **platform)
 
 

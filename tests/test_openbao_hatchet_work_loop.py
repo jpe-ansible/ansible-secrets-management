@@ -1,4 +1,4 @@
-"""The Hatchet work loop mints one read-only GitHub set and reads its Slack app, from its worker hosts only."""
+"""The Hatchet work loop mints its own GitHub sets and reads its Slack app, from its worker hosts only."""
 
 import re
 
@@ -14,6 +14,7 @@ BIND_TASK = "Assert the hatchet-work-loop bind, when supplied, lists single addr
 def test_policy_mints_its_own_sets_and_reads_the_tokens_of_its_own_slack_app():
     github = _defaults("03-github-engine.yml")
     slack = _defaults("04-oauth-engine.yml")
+    repos = github["openbao_github_work_loop_merge_repos"]
     set_name = github["openbao_github_work_loop_read_set_name"]
     (read_set,) = _render(
         github["openbao_github_work_loop_read_permission_sets"],
@@ -21,7 +22,7 @@ def test_policy_mints_its_own_sets_and_reads_the_tokens_of_its_own_slack_app():
     )
     merge_sets = _render(github["openbao_github_work_loop_merge_permission_sets"], {
         "openbao_github_merge_enabled": True,
-        "openbao_github_work_loop_merge_repos": ["Org-One/repo-a", "org-two/repo-b"],
+        "openbao_github_work_loop_merge_repos": repos,
     })
     policy = _render(
         TEMPLATE.read_text(encoding="utf-8"),
@@ -36,15 +37,20 @@ def test_policy_mints_its_own_sets_and_reads_the_tokens_of_its_own_slack_app():
         },
     )
 
-    assert [(item["org_name"], item["repositories"]) for item in merge_sets] == [("Org-One", ["repo-a"]), ("org-two", ["repo-b"])]
+    assert [(item["org_name"], item["repositories"]) for item in merge_sets] == [(owner, [name]) for owner, name in (repo.split("/") for repo in repos)]
     assert all(item["permissions"] == {"contents": "write", "pull_requests": "write"} for item in merge_sets)
     assert read_set["permissions"] == {"metadata": "read"}
     assert (read_set["org_name"], read_set["repositories"]) == ("jpe-ansible", ["ansible-collection-platform"])
     assert "installation_id" not in read_set
     assert re.findall(r'(?m)^path "([^"]+)"', policy) == [
         f"github-openhands/token/{set_name}",
-        "github-merge/token/work-loop-merge-org-one-repo-a",
-        "github-merge/token/work-loop-merge-org-two-repo-b",
+        "github-merge/token/work-loop-merge-jacobpevans-splunk-homelab-alerts",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-apps",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-platform",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-proxmox",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-networking",
+        "github-merge/token/work-loop-merge-jpe-ansible-homelab-contracts",
+        "github-merge/token/work-loop-merge-jpe-siem-observability-prometheus-homelab-rules",
         "oauthapp/creds/slack-work-loop-bot",
         "oauthapp/creds/slack-work-loop-app",
     ]
