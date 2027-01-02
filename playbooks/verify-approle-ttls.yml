@@ -100,7 +100,10 @@
           that supplies them.
         quiet: true
 
+    # A check run logs in too, and the revoke below then runs with it: without a
+    # token there is nothing to verify.
     - name: Log in and inspect the issued tokens
+      check_mode: false
       block:
         # The secret_id goes to stdin (`secret_id=-`), never into an argument:
         # every process on the host can read another's argument list.
@@ -185,7 +188,6 @@
           loop_control:
             label: "{{ item.item.name }}"
           changed_when: true
-          failed_when: false
           no_log: true
 
     # Only the bounds are carried forward. The lookup response carries the
