@@ -444,7 +444,10 @@
       ansible.builtin.include_tasks: tasks/openbao_rotate_one_domain.yml
       vars:
         rotate_domain_name: "{{ openbao_approle_secret_id_rotate_scheduled_approle_name }}"
-      when: rotate_scheduled_mode | bool
+      # Once per rotation: every part is a run of its own.
+      when:
+        - rotate_scheduled_mode | bool
+        - openbao_rotate_part | int == 1
 
     - name: Rotate each domain's AppRole secret_id in turn
       ansible.builtin.include_tasks: tasks/openbao_rotate_one_domain.yml
