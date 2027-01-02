@@ -127,6 +127,12 @@ def test_semaphore_workspace_reads_exactly_its_token_catalog_and_the_object_stor
         "secret/data/apps/semaphore-catalog": ["read"],
         OBJECT_STORAGE_LEAF: ["read"],
     }
+    work_loop_stanzas = {path: _capabilities(body) for path, body in _stanzas(rendered) if "semaphore/work-loop" in path}
+    assert work_loop_stanzas == {
+        "config/data/semaphore/work-loop": ["create", "read", "update"],
+        "config/metadata/semaphore/work-loop": ["read", "update"],
+        "int/data/semaphore/work-loop/ro": ["read"],
+    }
 
 
 def test_the_app_deployment_roots_read_exactly_their_declared_leaves(rendered_defaults):
