@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.265.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.264.2...v0.265.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** add the role of the tf-hermes workspace ([#1460](https://github.com/jpe-ansible/ansible-secrets-management/issues/1460)) ([6a0ba25](https://github.com/jpe-ansible/ansible-secrets-management/commit/6a0ba250cc03fc64feea430b3b362b2ed373c98f))
+* **openbao:** declare the converge records of the work loop ([#1563](https://github.com/jpe-ansible/ansible-secrets-management/issues/1563)) ([6513e7f](https://github.com/jpe-ansible/ansible-secrets-management/commit/6513e7f86fa9c0e6dae8eeb7eaecc91d8468be6f))
+
+
+### Performance
+
+* **openbao:** remove the finished move of the agent logins ([#1568](https://github.com/jpe-ansible/ansible-secrets-management/issues/1568)) ([c7f8e09](https://github.com/jpe-ansible/ansible-secrets-management/commit/c7f8e09bc9ac78814fb3713449f847d345e0979a))
+
 ## [0.264.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.264.1...v0.264.2) (2027-01-02)
 
 
