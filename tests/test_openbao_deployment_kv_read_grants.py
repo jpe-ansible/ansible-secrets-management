@@ -179,7 +179,6 @@ def test_tf_hermes_writes_only_its_own_part_of_the_inventory(rendered_defaults):
         "secret/data/infrastructure/proxmox": ["read"],
         OBJECT_STORAGE_LEAF: ["read"],
         DATA_LEAF: ["read"],
-        METADATA_LEAF: ["read"],
         f"{PROXMOX_DATA_LEAF}/hermes": ["create", "read", "update"],
         f"{PROXMOX_METADATA_LEAF}/hermes": ["read", "update"],
     }

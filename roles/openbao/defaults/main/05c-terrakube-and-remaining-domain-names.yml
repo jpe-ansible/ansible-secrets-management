@@ -205,7 +205,6 @@ openbao_terrakube_workspaces:
     kv_read_config: ["{{ openbao_deployment_kv_path }}"]
     kv_write_config: ["{{ openbao_proxmox_inventory_kv_path }}/hermes"]
     kv_read_config_metadata:
-      - "{{ openbao_deployment_kv_path }}"
       - "{{ openbao_proxmox_inventory_kv_path }}/hermes"
 # The desired-state document (deployment.json) in the `config` mount. A root
 # without config-write that plans from it reads the data leaf; the ansible
