@@ -157,6 +157,10 @@
       - "'ssh-sign-automation-semaphore' not in elevated_role.token_policies"
       - "'ssh-sign-ci-runner' not in elevated_role.token_policies"
       - "'ssh-sign-host-cert' not in elevated_role.token_policies"
+      - >-
+        elevated_role.token_policies | select('match', '^ssh-sign-')
+        | reject('equalto', 'ssh-sign-automation-ai')
+        | list | length == 0
       # ai-readonly signs nothing.
       - readonly_role.token_policies | select('match', '^ssh-sign-') | list | length == 0
       # ansible-converge and the unattended execution plane sign only their
