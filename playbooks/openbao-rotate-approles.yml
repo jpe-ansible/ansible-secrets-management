@@ -92,6 +92,10 @@
     # openbao_secrets_domain_approle_names except the Zammad task webhook reader,
     # which rotates only when this variable names it.
     openbao_rotate_domains: ""
+    # Without openbao_rotate_domains, rotate part N of openbao_rotate_parts equal
+    # parts of the names, so that several short runs together cover every name.
+    openbao_rotate_part: 1
+    openbao_rotate_parts: 1
     # One-time seed of openbao_host_secret_zero_approle_names into the env
     # document, in either auth mode. Mints at each role's current declared TTL
     # and skips a carried identity only while its stored role_id and secret_id
@@ -139,6 +143,16 @@
           mode). Refusing rather than rotating
           anything unintended, or guessing which identity to authenticate
           as when both are present.
+        quiet: true
+
+    - name: Refuse a part that does not exist
+      ansible.builtin.assert:
+        that:
+          - openbao_rotate_part is regex('^[0-9]+$')
+          - openbao_rotate_parts is regex('^[0-9]+$')
+          - openbao_rotate_part | int >= 1
+          - openbao_rotate_part | int <= openbao_rotate_parts | int
+        fail_msg: openbao_rotate_part must be a number from 1 to openbao_rotate_parts.
         quiet: true
 
     - name: Refuse human mode without its role_id
@@ -379,8 +393,9 @@
              (openbao_rotate_domains | trim | length > 0)
              | ternary(
                  openbao_rotate_domains.split(',') | map('trim') | reject('equalto', '') | list,
-                 openbao_secrets_domain_approle_names
-                 | reject('equalto', 'app-agent-' ~ openbao_zammad_task_webhook_app) | list
+                 (openbao_secrets_domain_approle_names
+                  | reject('equalto', 'app-agent-' ~ openbao_zammad_task_webhook_app) | list)
+                 [openbao_rotate_part | int - 1::openbao_rotate_parts | int]
                ) }}
 
     - name: Refuse an unknown domain name

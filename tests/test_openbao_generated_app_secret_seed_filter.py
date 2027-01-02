@@ -1,6 +1,5 @@
 """Keep generated app-secret seed filtering safe and names-only."""
 
-import json
 from pathlib import Path
 import re
 import unittest
@@ -14,6 +13,7 @@ DEFAULTS = ROOT / "roles/openbao/defaults/main/01b-app-secret-generation.yml"
 INIT_TASKS = ROOT / "roles/openbao/tasks/init/03-kv-mounts-and-seed-secrets.yml"
 PREPARE_TASKS = ROOT / "roles/openbao/tasks/prepare_generated_app_secret_seed.yml"
 PROMOTE_TASKS = ROOT / "roles/openbao/tasks/promote_app_secret.yml"
+FIND_TASK = "Find the leaves that hold every declared field in its format"
 ACCUMULATOR = "openbao_seeded_app_secret_values"
 ACCUMULATOR_TASK = "Accumulate final generated app-secret values for later callers"
 
@@ -66,40 +66,26 @@ def _app_map(**fields):
     return {name: value for name, value in fields.items()}
 
 
-def _seed_selection(apps, *, named=None, absent_only=False, present_by_app=None,
-                    rotate_fields=None, required_apps=None):
-    named = [] if named is None else named
-    present_by_app = {} if present_by_app is None else present_by_app
-    rotate_fields = [] if rotate_fields is None else rotate_fields
-    required_apps = ["required"] if required_apps is None else required_apps
+def _seed_selection(apps, *, named=None, stored_by_app=None, rotate_fields=None, required_apps=None):
+    """Return the facts after the selection. An app without stored values stands for a failed read."""
     variables = {
         "openbao_seeded_generated_app_secrets": apps,
-        "openbao_seed_only_apps": named,
-        "openbao_seed_absent_only": absent_only,
-        "openbao_seed_rotate_list": rotate_fields,
-        "openbao_seed_required_apps": required_apps,
-        "openbao_seed_apps_with_absent_fields": [],
+        "openbao_seed_only_apps": named or [],
+        "openbao_seed_rotate_list": rotate_fields or [],
+        "openbao_seed_required_apps": ["required"] if required_apps is None else required_apps,
+        "openbao_seed_complete_apps": [],
+        "openbao_app_secret_valid_patterns": {"fixed": "^[0-9]{4}$"},
+        "openbao_app_secret_router_key_suffix": "_llm_router_key",
+        "openbao_app_secret_router_key_fields": ["a_router"],
     }
-    if absent_only:
-        reads = []
-        for app, fields in apps.items():
-            present = present_by_app.get(app, fields)
-            if present is None:
-                reads.append({
-                    "item": {"key": app, "value": fields},
-                    "rc": 1,
-                    "stderr": "No value found at placeholder path",
-                })
-            else:
-                reads.append({
-                    "item": {"key": app, "value": fields},
-                    "rc": 0,
-                    "stdout": json.dumps({"data": {"subkeys": {key: None for key in present}}}),
-                })
-        variables["openbao_seed_subkeys_reads"] = {"results": reads}
-        _set_fact("Collect generated app leaves with absent fields", variables)
     _set_fact("Find apps with fields requested for rotation", variables)
     _set_fact("Select generated app-secret leaves by name", variables)
+    read_task = _prepare_task(FIND_TASK)
+    for item in _render(read_task["loop"], variables):
+        stored = (stored_by_app or {}).get(item["key"])
+        variables["item"] = item
+        variables["_openbao_seed_found"] = {"data": {"data": stored}} if stored is not None else []
+        _set_fact(FIND_TASK, variables)
     _set_fact("Select generated app-secret leaves to seed", variables)
     return variables
 
@@ -109,17 +95,10 @@ def _loop_names(variables):
 
 
 class GeneratedAppSecretSeedFilterTest(unittest.TestCase):
-    def test_defaults_keep_all_apps_and_do_not_run_the_read_pass(self):
+    def test_an_unreadable_leaf_goes_through_the_seed_contract(self):
         apps = _app_map(a=["a_key"], b=["b_key"], required=["required_key"])
         defaults = yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))
-        self.assertEqual(defaults["openbao_seed_only_apps"], [])
-        self.assertIs(defaults["openbao_seed_absent_only"], False)
-        selected = _seed_selection(
-            apps,
-            named=defaults["openbao_seed_only_apps"],
-            absent_only=defaults["openbao_seed_absent_only"],
-            required_apps=["required"],
-        )
+        selected = _seed_selection(apps, named=defaults["openbao_seed_only_apps"])
         loop = _task_by_name(
             INIT_TASKS,
             "Generate + seed per-app service secrets in OpenBao (generate-if-absent)",
@@ -128,9 +107,6 @@ class GeneratedAppSecretSeedFilterTest(unittest.TestCase):
             "{{ openbao_seeded_generated_app_secrets | dict2items }}", selected
         )
         self.assertEqual(_render(loop, selected), expected)
-
-        read_task = _prepare_task("Read generated app-secret field names from KV v2 subkeys")
-        self.assertFalse(_render(read_task["when"], {"openbao_seed_absent_only": False}))
 
     def test_named_apps_include_only_the_named_and_required_apps(self):
         apps = _app_map(a=["a_key"], b=["b_key"], required=["required_key"])
@@ -192,71 +168,27 @@ class GeneratedAppSecretSeedFilterTest(unittest.TestCase):
             names.index("Enable the declared KV v2 mounts and tune retention"),
         )
 
-    def test_absent_only_selects_partial_and_missing_leaves_plus_required_apps(self):
-        apps = _app_map(a=["a_one", "a_two"], b=["b_one", "b_two"],
-                        c=["c_one"], required=["required_key"])
+    def test_only_incomplete_required_and_rotated_leaves_are_seeded(self):
+        apps = _app_map(a=["a_router", "a_two"], absent=["b_one", "b_two"], empty=["c_one"],
+                        no_prefix=["a_router"], bad_format=["fixed"], rotated=["rotate_key"], required=["required_key"])
         selected = _seed_selection(
             apps,
-            absent_only=True,
-            present_by_app={"a": ["a_one", "a_two"], "b": ["b_one"], "c": None,
-                            "required": ["required_key"]},
-            required_apps=["required"],
+            stored_by_app={"a": {"a_router": "sk-1", "a_two": "x"}, "absent": {"b_one": "x"},
+                           "empty": {"c_one": ""}, "no_prefix": {"a_router": "x"}, "bad_format": {"fixed": "x"},
+                           "rotated": {"rotate_key": "x"}, "required": {"required_key": "x"}},
+            rotate_fields=["rotate_key"],
         )
-        self.assertEqual(selected["openbao_seed_apps_with_absent_fields"], ["b", "c"])
-        self.assertEqual(_loop_names(selected), ["b", "c", "required"])
+        self.assertEqual(
+            _loop_names(selected), ["absent", "empty", "no_prefix", "bad_format", "rotated", "required"])
 
-    def test_named_and_absent_filters_intersect_and_keep_required_apps(self):
+    def test_named_apps_limit_the_read(self):
         apps = _app_map(a=["a_key"], b=["b_key"], c=["c_key"], required=["required_key"])
         selected = _seed_selection(
-            apps,
-            named=["a", "b"],
-            absent_only=True,
-            present_by_app={"a": ["a_key"], "b": [], "c": [], "required": ["required_key"]},
-            required_apps=["required"],
-        )
+            apps, named=["a", "b"], stored_by_app={"a": {"a_key": "x"}, "required": {"required_key": "x"}})
         self.assertEqual(_loop_names(selected), ["b", "required"])
 
-    def test_rotation_keeps_the_app_even_when_every_field_is_present(self):
-        apps = _app_map(a=["a_key"], rotated=["rotate_key"], required=["required_key"])
-        selected = _seed_selection(
-            apps,
-            named=["a"],
-            absent_only=True,
-            present_by_app={"a": ["a_key"], "rotated": ["rotate_key"],
-                            "required": ["required_key"]},
-            rotate_fields=["rotate_key"],
-            required_apps=["required"],
-        )
-        self.assertEqual(_loop_names(selected), ["rotated", "required"])
-
-    def test_subkeys_read_prefilter_reads_only_the_selected_apps(self):
-        apps = _app_map(a=["a_key"], b=["b_key"], c=["c_key"])
-        read_task = _prepare_task("Read generated app-secret field names from KV v2 subkeys")
-        for named, expected in ((["a"], ["a"]), ([], ["a", "b", "c"])):
-            variables = {
-                "openbao_seeded_generated_app_secrets": apps,
-                "openbao_seed_only_apps": named,
-                "openbao_seed_absent_only": True,
-                "openbao_seed_rotate_list": [],
-                "openbao_seed_required_apps": [],
-            }
-            _set_fact("Find apps with fields requested for rotation", variables)
-            _set_fact("Select generated app-secret leaves by name", variables)
-            loop = _render(read_task["loop"], variables)
-            self.assertEqual([item["key"] for item in loop], expected)
-
-    def test_read_pass_is_names_only_and_executes_in_check_mode(self):
-        task = _prepare_task("Read generated app-secret field names from KV v2 subkeys")
-        self.assertTrue(task["no_log"])
-        self.assertIs(task["check_mode"], False)
-        condition = task["when"]
-        condition = " ".join(condition) if isinstance(condition, list) else condition
-        self.assertNotIn("check_mode", condition)
-        command = task["ansible.builtin.command"]["cmd"]
-        self.assertIn("bao read -format=json", command)
-        self.assertRegex(command, r"/subkeys/\{\{ openbao_seed_app_path \}\}")
-        self.assertNotIn("/data/", command)
-
+    def test_the_read_prints_no_value_and_the_summary_prints_names(self):
+        self.assertTrue(_prepare_task(FIND_TASK)["no_log"])
         summary = _task_by_name(INIT_TASKS, "Summarize generated app-secret seed selection")
         self.assertFalse(summary.get("no_log", False))
 
