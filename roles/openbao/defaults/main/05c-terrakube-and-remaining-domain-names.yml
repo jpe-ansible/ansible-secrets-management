@@ -91,7 +91,7 @@ openbao_terrakube_workspaces:
     kv_write_external: ["{{ openbao_hermes_webhook_kv_path }}"]
     kv_write_config: ["{{ openbao_hermes_webhook_kv_path }}"]
   - name: aws-github-events
-    api_read: ["{{ openbao_aws_mount }}/sts/github-events-deployer"]
+    api_update: ["{{ openbao_aws_mount }}/sts/github-events-deployer"]
     kv_write_external: ["{{ openbao_github_events_kv_path }}"]
     kv_write_config: ["{{ openbao_github_events_kv_path }}"]
     kv_read_config_metadata: ["{{ openbao_github_events_kv_path }}"]
