@@ -181,6 +181,15 @@ def test_reconcile_grants_agent_tier_generated_leaves_only_on_their_mount(render
     # none of them is a leaf on the KV mount.
     assert [path for path in stanzas if "agent-tier-" in path] == []
 
+def test_reconcile_generates_the_task_event_password_at_its_leaf(rendered_defaults):
+    values, _approles, _policies = rendered_defaults
+    app = "vikunja-task-events"
+    assert values["openbao_generated_app_secrets"][app] == ["VIKUNJA_TASK_EVENTS_RW_PASSWORD"]
+    stanzas = dict(_stanzas(_render(RECONCILE, values)))
+    assert _capabilities(stanzas["int/data/vikunja/task-events/rw"]) == ["create", "read", "update"]
+    assert f"secret/data/apps/{app}" not in stanzas
+
+
 def test_reconcile_grants_the_exact_youtrack_clerk_writer_leaf(rendered_defaults):
     values, _approles, _policies = rendered_defaults
     assert values["openbao_reconcile_write_leaves"] == [
