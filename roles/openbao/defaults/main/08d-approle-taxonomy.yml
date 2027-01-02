@@ -44,7 +44,6 @@ openbao_approle_class_map: >-
     'dify-agent-secret-id-issuer': 'converge-automation',
     'flow-lock': 'converge-automation',
     'git-gate': 'service-runtime',
-    'git-mirror': 'service-runtime',
     'github-admin': 'operator-admin',
     'github-admin-unattended': 'operator-admin',
     'github-enterprise-admin': 'operator-admin',

@@ -34,7 +34,8 @@ openbao_approle_undeclared_exceptions: >-
 # may leave this list once no store holds it.
 openbao_retired_approles: >-
   {{ ['open-llm-workstation', 'github-agents', 'github-admin-claude',
-      'claude-identity', 'github-work', 'github-write-work', 'github-work-admin']
+      'claude-identity', 'github-work', 'github-write-work', 'github-work-admin',
+      'git-mirror']
      + openbao_roster_key_reader_retired_names }}
 # Retired per-owner Terrakube JWT roles and policies share this prefix. The
 # trailing hyphen keeps the live `terrakube-tofu-github` role and policy out of it.
@@ -44,7 +45,7 @@ openbao_retired_terrakube_prefix: terrakube-tofu-github-
 # may delete such a role, so an administrator does.
 openbao_retired_policies: >-
   {{ ['github-agents', 'github-admin-claude-issuer', 'github-work', 'github-write-work',
-      'github-work-admin',
+      'github-work-admin', 'git-mirror',
       'gate-checks-dryvist', 'gate-checks-jacobpevans', 'gate-checks-jacobpevans-ai',
       'gate-checks-jpe-ansible', 'gate-checks-jpe-nix']
      + openbao_roster_key_reader_retired_names

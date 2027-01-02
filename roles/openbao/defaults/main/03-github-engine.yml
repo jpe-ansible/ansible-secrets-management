@@ -420,62 +420,6 @@ openbao_github_router_snapshot_permission_sets: >-
        'repositories': [openbao_github_oidc_docs_repository.split('/') | last],
        'permissions': openbao_github_docs_publisher_permissions}]
      if openbao_github_router_snapshot_installation_id | string | length > 0 else [] }}
-# The git mirror guest reads every repository of three owners, one installation
-# each, through read-only sets with no repository list (so each covers the whole
-# installation). Tier `agents` keeps them out of the ambient mint and orchestrator
-# policies; only the git-mirror policy names them. A set is declared only while
-# its owner's installation ID is configured.
-openbao_github_git_mirror_permissions:
-  contents: read
-  metadata: read
-openbao_github_git_mirror_set_names:
-  - git-mirror-dryvist
-  - git-mirror-JacobPEvans
-  - git-mirror-JacobPEvans-OG
-  - git-mirror-JacobPEvans-personal
-  - git-mirror-jpe-ansible
-  - git-mirror-JacobPEvans-ai
-  - git-mirror-jpe-private
-  - git-mirror-jpe-siem-observability
-  - git-mirror-jpe-openbao-plugin-secrets
-openbao_github_git_mirror_permission_sets: >-
-  {{ [{'name': 'git-mirror-dryvist',
-       'tier': 'agents',
-       'installation_id': openbao_github_dryvist_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans',
-       'tier': 'agents',
-       'installation_id': openbao_github_jacobpevans_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans-OG',
-       'tier': 'agents',
-       'installation_id': openbao_github_admin_personal_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans-personal',
-       'tier': 'agents',
-       'installation_id': openbao_github_admin_personal_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-ansible',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_ansible_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans-ai',
-       'tier': 'agents',
-       'installation_id': openbao_github_jacobpevans_ai_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-private',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_private_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-siem-observability',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_siem_observability_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-openbao-plugin-secrets',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_openbao_plugin_secrets_installation_id,
-       'permissions': openbao_github_git_mirror_permissions}]
-     | selectattr('installation_id') | list }}
 # The Hatchet eval worker posts commit statuses to one exact repository per installation.
 openbao_github_role_eval_status_set_name: role-eval-status
 openbao_github_role_eval_status_jpe_ansible_set_name: role-eval-status-jpe-ansible
@@ -730,7 +674,6 @@ openbao_github_admin_permission_sets: >-
      + openbao_github_dify_pr_automation_permission_sets
      + openbao_github_ci_resolver_permission_sets
      + openbao_github_router_snapshot_permission_sets
-     + openbao_github_git_mirror_permission_sets
      + openbao_github_role_eval_status_permission_sets
      + openbao_github_workflows_write_permission_sets
      + openbao_github_dispatch_permission_sets

@@ -240,7 +240,6 @@ def test_existing_github_sets_policies_and_oidc_roles_keep_their_own_tiers():
     existing_policy_templates = {
         "{{ openbao_github_docs_publisher_policy_name }}": "github-docs-publisher-policy.hcl.j2",
         "{{ openbao_github_ci_resolver_policy_name }}": "github-ci-resolver-policy.hcl.j2",
-        "{{ openbao_github_git_mirror_policy_name }}": "git-mirror-policy.hcl.j2",
         "{{ openbao_uicheck_policy_name }}": "uicheck-policy.hcl.j2",
     }
     for name, template in existing_policy_templates.items():

@@ -240,7 +240,7 @@
         that:
           - >-
             openbao_retired_approles | sort
-            == ['agentgateway-agent-keys', 'claude-identity', 'github-admin-claude', 'github-agents',
+            == ['agentgateway-agent-keys', 'claude-identity', 'git-mirror', 'github-admin-claude', 'github-agents',
                 'github-work', 'github-work-admin', 'github-write-work', 'llm-router-agent-keys',
                 'open-llm-workstation']
           - openbao_approles | map(attribute='name') | select('in', openbao_retired_approles) | list == []
