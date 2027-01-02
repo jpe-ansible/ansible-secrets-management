@@ -196,6 +196,15 @@ path "int/metadata/splunk/hec-agent-evals/rw" {
   capabilities = ["read"]
 }
 
+# Exact-path read for the password of the task tracker's event feed.
+path "int/data/vikunja/task-events/rw" {
+  capabilities = ["read"]
+}
+
+path "int/metadata/vikunja/task-events/rw" {
+  capabilities = ["read"]
+}
+
 # Exact-path read for the Hermes YouTrack clerk's generated credentials.
 path "int/data/llm-router/youtrack-clerk/rw" {
   capabilities = ["read"]
