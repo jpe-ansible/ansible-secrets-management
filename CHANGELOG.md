@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.265.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.1...v0.265.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** grant Terrakube workspaces exact config paths ([#1576](https://github.com/jpe-ansible/ansible-secrets-management/issues/1576)) ([cbb566e](https://github.com/jpe-ansible/ansible-secrets-management/commit/cbb566e474cd0a97aa5f7a7d7fe5410b4a0a93d5))
+* **openbao:** run the undivided rotation steps in the first part only ([#1575](https://github.com/jpe-ansible/ansible-secrets-management/issues/1575)) ([21dd83c](https://github.com/jpe-ansible/ansible-secrets-management/commit/21dd83c17b28cd0494100826f25df180618f0d5c))
+
 ## [0.265.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.0...v0.265.1) (2027-01-02)
 
 
