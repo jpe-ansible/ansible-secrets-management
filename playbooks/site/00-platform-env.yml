@@ -24,6 +24,7 @@
          | map('join') | map('regex_replace', '^', 'OPENBAO_APPROLE_') | list }}
   tasks:
     - name: Require an OpenBao endpoint and a converge token
+      when: ansible_run_tags | difference(['baseline']) | length > 0
       ansible.builtin.assert:
         that:
           - _bao_addr | length > 0
@@ -34,6 +35,7 @@
         quiet: true
 
     - name: Read the env document
+      when: ansible_run_tags | difference(['baseline']) | length > 0
       ansible.builtin.uri:
         url: "{{ _bao_addr }}/v1/secret/data/platform/ansible/env"
         headers:
@@ -45,6 +47,7 @@
       no_log: true
 
     - name: Keep AppRole pairs, their source-address binds and GitHub App installation settings
+      when: ansible_run_tags | difference(['baseline']) | length > 0
       ansible.builtin.set_fact:
         openbao_platform_env_doc: >-
           {{ _platform_env_read.json.data.data | dict2items
@@ -56,6 +59,7 @@
       no_log: true
 
     - name: Require every pair a role consumes
+      when: ansible_run_tags | difference(['baseline']) | length > 0
       ansible.builtin.assert:
         that:
           - _missing | length == 0
