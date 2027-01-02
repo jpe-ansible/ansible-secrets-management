@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.261.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.260.0...v0.261.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** let the backup metrics token be published and read ([#1545](https://github.com/jpe-ansible/ansible-secrets-management/issues/1545)) ([6abc854](https://github.com/jpe-ansible/ansible-secrets-management/commit/6abc8542f1f4d55e130565a68ab1947dd56cf2c8))
+
 ## [0.260.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.259.0...v0.260.0) (2027-01-02)
 
 
