@@ -20,7 +20,6 @@ PROMOTE_TASKS = ROOT / "roles/openbao/tasks/promote_app_secret.yml"
 GENERATED_SEED_TASKS = ROOT / "roles/openbao/tasks/seed_generated_app_secret.yml"
 ROSTER_SEED_TASKS = ROOT / "roles/openbao/tasks/seed_roster_agent_leaf.yml"
 ROSTER_OWNER_TASKS = ROOT / "roles/openbao/tasks/seed_roster_agent_leaf_owner.yml"
-LEGACY_AGENT_TASKS = ROOT / "roles/openbao/tasks/remove_app_agent_legacy_fields.yml"
 ROTATION_TASKS = ROOT / "roles/openbao/tasks/tag_rotation_exempt.yml"
 
 def _add_kv_command(grants, task, values):

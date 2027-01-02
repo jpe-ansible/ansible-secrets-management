@@ -13,7 +13,6 @@ from openbao_reconcile_bounds_helpers import (
     rendered_defaults,
 )
 from openbao_reconcile_kv_task_helpers import (
-    LEGACY_AGENT_TASKS,
     ROTATION_TASKS,
     TASKS_03,
     TASKS_03B,
@@ -60,17 +59,6 @@ def test_reconcile_kv_task_paths_have_exact_grants(rendered_defaults):
     )
     for item in _loop_values(context, metadata_read["loop"]):
         _add_kv_command(grants, metadata_read, dict(context, item=item))
-
-    readers = _render_value(context, context["openbao_app_agent_tier_readers"])
-    for reader in readers:
-        reader_context = dict(context, openbao_agent_tier_reader=reader)
-        for task in _task_file(LEGACY_AGENT_TASKS):
-            if (
-                "login_path is defined" in str(task.get("when", ""))
-                and "login_path" not in reader
-            ):
-                continue
-            _add_kv_uri(grants, task, reader_context)
 
     rotation_exempt = _render_value(context, context["openbao_rotation_exempt"])
     for entry in rotation_exempt:
