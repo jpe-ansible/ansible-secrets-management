@@ -189,6 +189,8 @@ openbao_reconcile_terrakube_role_names:
   - tf-cloudflare
   - tf-homelab-apps-biz-docker
   - tf-homelab-apps-biz-nexus
+  - tf-homelab-apps-biz-nexus-repositories
+  - tf-proxmox-ai
   - tf-proxmox-firewall
   - tf-proxmox-llm
   - tf-smarthome
