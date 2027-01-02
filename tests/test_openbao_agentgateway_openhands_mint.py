@@ -344,6 +344,9 @@ def test_the_shipped_list_declares_no_pilot_set(gateway_defaults, monkeypatch):
         _assert_task(APP_SET_CHECKS, "Assert the OpenHands pilot repository list"),
         gateway_defaults, gm={"mount": "github-openhands", "permission_sets": sets},
     )
+    mounts = _render_value(gateway_defaults, "{{ openbao_github_app_mounts }}")
+    (mount,) = [item for item in mounts if item["mount"] == "github-openhands"]
+    assert [item["name"] for item in mount["permission_sets"]] == ["work-loop-read"]
 
 
 def test_agentgateway_openhands_mint_address_assertion_rejects_a_wider_range():
