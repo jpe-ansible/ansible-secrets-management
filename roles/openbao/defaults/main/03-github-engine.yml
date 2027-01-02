@@ -262,11 +262,7 @@ openbao_github_openhands_permissions:
   contents: write
   metadata: read
   pull_requests: write
-openbao_github_openhands_pilot_repos:
-  - jpe-ansible/ansible-collection-llm-serving
-  - jpe-ansible/ansible-collection-llm-router
-  - jpe-ansible/ansible-collection-observability
-  - jpe-ansible/ansible-collection-platform
+openbao_github_openhands_pilot_repos: []
 openbao_github_openhands_permission_sets: >-
   {%- set _sets = [] -%}
   {%- if openbao_github_openhands_app_id | length > 0
