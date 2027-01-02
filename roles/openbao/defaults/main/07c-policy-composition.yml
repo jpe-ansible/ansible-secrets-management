@@ -32,6 +32,8 @@ openbao_credential_publish_apps:
   # into that consumer's bucket under this same converge identity. homarr's
   # token lands in apps/homarr, covered by the entry above.
   - pve-exporter
+  # The backup server's read-only metrics token, published by ansible-storage.
+  - pbs-exporter
   # The untrusted-tier Qdrant JWT (QDRANT_UNTRUSTED_JWT), minted by
   # ansible-proxmox-ai's qdrant_docker role and merged into this bucket.
   - open-llm

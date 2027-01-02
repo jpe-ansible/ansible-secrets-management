@@ -347,6 +347,7 @@ openbao_homelab_check_splunk_search_read_policy_name: homelab-check-splunk-searc
 # fails the whole domain fetch, even for a path declared optional.
 openbao_apps_read_published_apps:
   - pve-exporter
+  - pbs-exporter
   # Dedicated console credentials written by the operator-attended BMC role.
   - idrac-kvm-r410
   - idrac-kvm-r710
