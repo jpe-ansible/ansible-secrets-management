@@ -45,6 +45,9 @@ def test_reconcile_metadata_grants_match_real_defaults(rendered_defaults):
     expected_metadata["int/metadata/youtrack/youtrack-clerk/rw"] = {"read"}
     expected_metadata["int/metadata/youtrack/youtrack-eval/rw"] = {"read"}
     expected_metadata["int/metadata/youtrack/admin-api/rw"] = {"read"}
+    expected_metadata[
+        f"{values['openbao_disclosure_denylist_mount']}/metadata/{values['openbao_disclosure_denylist_path']}"
+    ] = {"read"}
 
     reconcile_stanzas = dict(_stanzas(_render(RECONCILE, values)))
     actual_metadata_paths = {
