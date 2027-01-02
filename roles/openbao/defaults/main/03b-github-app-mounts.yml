@@ -464,6 +464,7 @@ openbao_github_app_mounts: >-
             + openbao_github_openhands_workflows_permission_sets}]
         if openbao_github_openhands_app_id | length > 0
            and (openbao_github_openhands_permission_sets
+                + openbao_github_work_loop_read_permission_sets
                 + openbao_github_openhands_write_permission_sets
                 + openbao_github_openhands_workflows_permission_sets) | length > 0 else [])
      + ([{'mount': openbao_github_claude_mount,
