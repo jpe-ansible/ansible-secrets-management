@@ -68,6 +68,7 @@ OBJECT_STORAGE_GRANTS = {
         "terrakube-tf-homelab-apps-biz-docker",
         "terrakube-tf-homelab-apps-biz-nexus",
         "terrakube-tf-smarthome",
+        "terrakube-tf-hermes",
         "terrakube-iac-platform-semaphore",
     )
 }
@@ -173,6 +174,22 @@ def test_tofu_proxmox_has_exact_deployment_and_inventory_config_grants(rendered_
     assert all("*" not in path and "+" not in path for path in config_stanzas)
 
 
+def test_tf_hermes_writes_only_its_own_part_of_the_inventory(rendered_defaults):
+    rendered = _workspace_renders(rendered_defaults)["terrakube-tf-hermes"]
+    grants = {
+        path: _capabilities(body)
+        for path, body in _stanzas(rendered)
+        if not path.startswith("auth/token/")
+    }
+    assert grants == {
+        "secret/data/infrastructure/proxmox": ["read"],
+        OBJECT_STORAGE_LEAF: ["read"],
+        DATA_LEAF: ["read"],
+        f"{PROXMOX_DATA_LEAF}/hermes": ["create", "read", "update"],
+        f"{PROXMOX_METADATA_LEAF}/hermes": ["read", "update"],
+    }
+
+
 def test_a_guest_state_writes_only_the_inventory_parts_of_its_groups(rendered_defaults):
     renders = _workspace_renders(rendered_defaults)
     for name, groups in (GUEST_UNIT_GROUPS | {"ai": [], "firewall": []}).items():
@@ -198,6 +215,7 @@ def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_
         )
     }
     assert naming_it == {
+        "terrakube-tf-hermes",
         "terrakube-tf-homelab-apps-biz-docker",
         "terrakube-tf-proxmox-ai",
         "terrakube-tf-proxmox-firewall",
