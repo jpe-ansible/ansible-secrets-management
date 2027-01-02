@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.264.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.263.0...v0.264.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** add a signing role for the work loop ([#1551](https://github.com/jpe-ansible/ansible-secrets-management/issues/1551)) ([7be7be3](https://github.com/jpe-ansible/ansible-secrets-management/commit/7be7be38db862a923b4824088bee82a08e28fd00))
+
 ## [0.263.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.262.1...v0.263.0) (2027-01-02)
 
 

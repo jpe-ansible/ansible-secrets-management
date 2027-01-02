@@ -175,6 +175,7 @@ def test_ssh_user_roles_view_excludes_host_cert():
         "automation-ansible",
         "automation-model-backup",
         "automation-semaphore",
+        "automation-work-loop",
         "ci-runner",
     }
 
@@ -195,6 +196,7 @@ def test_exec_only_roles_share_one_body_and_diag_is_short_lived_and_ptyless():
         "automation-ansible",
         "automation-model-backup",
         "automation-semaphore",
+        "automation-work-loop",
         "ci-runner",
         "automation-ai-diag",
     ):
@@ -249,6 +251,7 @@ def test_ssh_sign_policies_never_include_a_standalone_host_cert_leaf():
         "ssh-sign-automation-ansible",
         "ssh-sign-automation-model-backup",
         "ssh-sign-automation-semaphore",
+        "ssh-sign-automation-work-loop",
         "ssh-sign-ci-runner",
     }
 
