@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.266.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.266.0...v0.266.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** grant aws-github-events a write on its STS path ([4287019](https://github.com/jpe-ansible/ansible-secrets-management/commit/4287019fcd99d4f415edd3dd7bb5ec227c83e31c))
+* **openbao:** list the aws-github-events STS path under api_update ([#1591](https://github.com/jpe-ansible/ansible-secrets-management/issues/1591)) ([4287019](https://github.com/jpe-ansible/ansible-secrets-management/commit/4287019fcd99d4f415edd3dd7bb5ec227c83e31c))
+* **verify-approle-ttls:** log in during a check run ([#1590](https://github.com/jpe-ansible/ansible-secrets-management/issues/1590)) ([c3d3efb](https://github.com/jpe-ansible/ansible-secrets-management/commit/c3d3efbb68ec89cdf720ab96ba1ae92be0766ba7))
+
 ## [0.266.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.4...v0.266.0) (2027-01-02)
 
 
