@@ -65,6 +65,7 @@
     - openbao_bootstrap_token is defined
     - openbao_azure_engine_enabled | bool
     - (openbao_azure_plugin_check.rc | default(1)) != 0
+    - not ansible_check_mode or openbao_azure_plugin_stat.stat.exists
 
 - name: Enable the Azure secrets engine
   ansible.builtin.command:
