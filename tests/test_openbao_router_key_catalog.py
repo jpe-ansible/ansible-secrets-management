@@ -267,6 +267,7 @@ def test_generated_int_leaves_use_exact_paths_without_moving_other_apps():
         "llm-router-homeassistant": "int",
         "llm-router-youtrack": "int", "llm-router-twenty": "int",
         "llm-router-cribl": "int", "llm-router-splunk": "int",
+        "vikunja-task-events": "int",
         "llm-edge-runtime": "ext-ai",
         "llm-edge-client-1": "ext-ai", "llm-edge-client-2": "ext-ai",
     }
