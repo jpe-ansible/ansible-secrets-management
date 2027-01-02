@@ -17,7 +17,7 @@
 
 - name: Stat the staged AWS plugin binary
   ansible.builtin.stat:
-    path: /opt/openbao/plugins/openbao-plugin-secrets-aws_linux_amd64_v1-v0.3.0
+    path: "/opt/openbao/plugins/{{ openbao_aws_plugin_command }}"
   register: bao_aws_plugin
 
 - name: Assert the AWS plugin binary is staged, root-owned, and not world/group-writable
@@ -47,7 +47,7 @@
 
 - name: Stat the staged GitHub plugin binary
   ansible.builtin.stat:
-    path: /opt/openbao/plugins/vault-plugin-secrets-github-linux-amd64-v2.3.2
+    path: "/opt/openbao/plugins/{{ openbao_github_plugin_command }}"
   register: bao_github_plugin
 
 - name: Assert the GitHub plugin binary is staged and protected
