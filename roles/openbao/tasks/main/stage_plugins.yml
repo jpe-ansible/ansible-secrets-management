@@ -146,7 +146,12 @@
     that:
       - openbao_aws_extracted_plugin.stat.checksum == openbao_aws_plugin_binary_sha256
     fail_msg: "The extracted AWS plugin SHA256 does not match the signed release manifest"
-  when: openbao_aws_engine_enabled | bool
+  when:
+    - openbao_aws_engine_enabled | bool
+    - >-
+      not ansible_check_mode or
+      (openbao_aws_extracted_plugin.stat.checksum | default(''))
+      == openbao_aws_plugin_binary_sha256
 
 - name: Install the immutable AWS plugin command
   ansible.builtin.copy:
@@ -157,7 +162,12 @@
     group: "{{ openbao_group }}"
     mode: "0750"
   register: openbao_aws_plugin_install_task
-  when: openbao_aws_engine_enabled | bool
+  when:
+    - openbao_aws_engine_enabled | bool
+    - >-
+      not ansible_check_mode or
+      (openbao_aws_extracted_plugin.stat.checksum | default(''))
+      == openbao_aws_plugin_binary_sha256
 
 # --- Phase 5d: stage the Azure secrets engine plugin (external, all nodes) --
 - name: Stage the Azure plugin detached signature on controller
@@ -427,7 +437,13 @@
     fail_msg: >-
       OAuthapp plugin binary is missing or has unsafe ownership/mode after
       extracting {{ openbao_oauthapp_plugin_tarball }}.
-  when: openbao_oauthapp_engine_enabled | bool
+  when:
+    - openbao_oauthapp_engine_enabled | bool
+    - >-
+      not ansible_check_mode or
+      (openbao_oauthapp_extracted_plugin.stat.exists
+      and openbao_oauthapp_extracted_plugin.stat.pw_name == 'root'
+      and openbao_oauthapp_extracted_plugin.stat.mode == '0750')
 
 - name: Install the immutable OAuthapp plugin command
   ansible.builtin.copy:
@@ -438,7 +454,9 @@
     group: "{{ openbao_group }}"
     mode: "0750"
   register: openbao_oauthapp_plugin_install_task
-  when: openbao_oauthapp_engine_enabled | bool
+  when:
+    - openbao_oauthapp_engine_enabled | bool
+    - not ansible_check_mode or openbao_oauthapp_extracted_plugin.stat.exists
 
 # --- Phase 5g: stage Splunk (external, all voters) ---------------------------
 # The release publishes an unsigned checksum only. Its pinned hash is an
@@ -488,7 +506,13 @@
     fail_msg: >-
       Splunk plugin binary is missing or has unsafe ownership/mode after
       extracting {{ openbao_splunk_plugin_tarball }}.
-  when: openbao_splunk_engine_enabled | bool
+  when:
+    - openbao_splunk_engine_enabled | bool
+    - >-
+      not ansible_check_mode or
+      (openbao_splunk_extracted_plugin.stat.exists
+      and openbao_splunk_extracted_plugin.stat.pw_name == 'root'
+      and openbao_splunk_extracted_plugin.stat.mode == '0750')
 
 - name: Install the immutable Splunk plugin command
   ansible.builtin.copy:
@@ -499,6 +523,8 @@
     group: "{{ openbao_group }}"
     mode: "0750"
   register: openbao_splunk_plugin_install_task
-  when: openbao_splunk_engine_enabled | bool
+  when:
+    - openbao_splunk_engine_enabled | bool
+    - not ansible_check_mode or openbao_splunk_extracted_plugin.stat.exists
 
 # --- Phase 6: configuration --------------------------------------------------

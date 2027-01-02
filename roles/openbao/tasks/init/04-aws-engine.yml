@@ -19,6 +19,7 @@
   when:
     - openbao_bootstrap_token is defined
     - openbao_aws_engine_enabled | bool
+    - not ansible_check_mode or openbao_aws_plugin_stat.stat.exists
 
 - name: Check whether the AWS plugin is already registered
   ansible.builtin.command:
@@ -64,6 +65,7 @@
     - openbao_bootstrap_token is defined
     - openbao_aws_engine_enabled | bool
     - (openbao_aws_plugin_check.rc | default(1)) != 0
+    - not ansible_check_mode or openbao_aws_plugin_stat.stat.exists
 
 - name: Enable the AWS secrets engine
   ansible.builtin.command:

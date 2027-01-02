@@ -28,6 +28,7 @@
   when:
     - openbao_bootstrap_token is defined
     - openbao_github_engine_enabled | bool
+    - not ansible_check_mode or openbao_github_plugin_stat.stat.exists
 
 - name: Check whether the GitHub plugin version is registered
   ansible.builtin.command:
@@ -73,6 +74,7 @@
     - openbao_bootstrap_token is defined
     - openbao_github_engine_enabled | bool
     - (openbao_github_plugin_check.rc | default(1)) != 0
+    - not ansible_check_mode or openbao_github_plugin_stat.stat.exists
 
 - name: Enable the GitHub secrets engine
   ansible.builtin.command:
