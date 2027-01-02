@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.259.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.258.0...v0.259.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** generate the password of the task tracker's event feed ([#1538](https://github.com/jpe-ansible/ansible-secrets-management/issues/1538)) ([79b33c1](https://github.com/jpe-ansible/ansible-secrets-management/commit/79b33c13f3739284cb1aaaa8e18ce008d9390355))
+
 ## [0.258.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.257.1...v0.258.0) (2027-01-01)
 
 
