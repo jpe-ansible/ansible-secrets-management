@@ -13,3 +13,17 @@ path "{{ openbao_oauthapp_mount }}/creds/slack-work-loop-{{ _kind }}" {
   capabilities = ["read"]
 }
 {% endfor %}
+
+# The addresses at which the loop starts a converge, and the key that signs its requests.
+path "{{ openbao_config_mount }}/data/semaphore/work-loop" {
+  capabilities = ["read"]
+}
+
+path "int/data/semaphore/work-loop/ro" {
+  capabilities = ["read"]
+}
+
+# The read-only metrics token, with which the loop proves that a change is live.
+path "{{ openbao_kv_mount }}/data/apps/metrics-reader" {
+  capabilities = ["read"]
+}
