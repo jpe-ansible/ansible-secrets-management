@@ -22,3 +22,8 @@ path "{{ openbao_config_mount }}/data/semaphore/work-loop" {
 path "int/data/semaphore/work-loop/ro" {
   capabilities = ["read"]
 }
+
+# The read-only metrics token, with which the loop proves that a change is live.
+path "{{ openbao_kv_mount }}/data/apps/metrics-reader" {
+  capabilities = ["read"]
+}
