@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.265.4](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.3...v0.265.4) (2027-01-02)
+
+
+### Performance
+
+* **site:** read no secrets in a baseline-only run ([#1584](https://github.com/jpe-ansible/ansible-secrets-management/issues/1584)) ([762911a](https://github.com/jpe-ansible/ansible-secrets-management/commit/762911a62438888c461a370644a12a96db006307))
+
 ## [0.265.3](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.2...v0.265.3) (2027-01-02)
 
 
