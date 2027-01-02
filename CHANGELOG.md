@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.264.2](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.264.1...v0.264.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** rotate the AppRole credentials in parts ([#1562](https://github.com/jpe-ansible/ansible-secrets-management/issues/1562)) ([3fefbf0](https://github.com/jpe-ansible/ansible-secrets-management/commit/3fefbf08e09f4fc55030037e752411c80a2240f7))
+
+
+### Performance
+
+* **openbao:** seed only the secrets that lack a field ([#1567](https://github.com/jpe-ansible/ansible-secrets-management/issues/1567)) ([7c997ab](https://github.com/jpe-ansible/ansible-secrets-management/commit/7c997abed4cae8c75d0d961e7716f64efe3a9ea6))
+
 ## [0.264.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.264.0...v0.264.1) (2027-01-02)
 
 
