@@ -280,7 +280,7 @@ def test_read_all_policies_exclude_credential_mint_and_sensitive_system_paths():
             assert not any(pattern.search(path) for pattern in EXCLUDED_PATHS), path
 
 
-def test_only_trusted_ai_roles_attach_global_read_and_elevation_split_is_unchanged():
+def test_standing_ai_roles_attach_only_named_policies_and_elevation_split_is_unchanged():
     values = _defaults()
     roles = yaml.safe_load(ROLE_DEFAULTS.read_text(encoding="utf-8"))[
         "openbao_base_approles_core"
@@ -294,12 +294,11 @@ def test_only_trusted_ai_roles_attach_global_read_and_elevation_split_is_unchang
     assert "openbao_ai_global_read_policy_name" in values[
         "openbao_ai_trusted_read_all_policies"
     ]
-    assert trusted_readonly["token_policies"] == (
-        "{{ openbao_ai_trusted_read_all_policies }}"
+    assert trusted_readonly["token_policies"] == ["default"]
+    assert " ".join(trusted_elevated["token_policies"].split()) == (
+        "{{ [openbao_unifi_read_policy_name]"
+        " + (['ssh-sign-automation-ai'] if openbao_ssh_engine_enabled else []) }}"
     )
-    assert "openbao_ai_trusted_read_all_policies" in trusted_elevated[
-        "token_policies"
-    ]
     assert untrusted_ai["policy"] == "{{ openbao_ai_public_policy_name }}"
     assert "openbao_ai_global_read_policy_name" not in str(untrusted_ai)
 
