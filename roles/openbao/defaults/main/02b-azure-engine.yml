@@ -19,9 +19,9 @@ openbao_azure_client_secret: "{{ lookup('env', 'OPENBAO_AZURE_CLIENT_SECRET') | 
 openbao_azure_subscription_id: "{{ lookup('env', 'OPENBAO_AZURE_SUBSCRIPTION_ID') | default('', true) }}"
 
 # renovate: datasource=github-releases depName=openbao/openbao-plugins
-openbao_azure_plugin_version: "0.23.0"
+openbao_azure_plugin_version: "0.23.1"
 # Refresh this digest with the version above when Renovate proposes an update.
-openbao_azure_plugin_tarball_sha256: 016eb4ee00843d0fb95837572930c34f9f2827f4bce313d632a75013c1b78b56
+openbao_azure_plugin_tarball_sha256: d95d43232ef2a8e4894111cc249e69bec6854727a61a89d885d470bc8ffa89e4
 openbao_azure_plugin_catalog_version: "v{{ openbao_azure_plugin_version }}"
 openbao_azure_plugin_release_base_url: "https://github.com/openbao/openbao-plugins/releases/download"
 openbao_azure_plugin_release_tag: "secrets-azure-v{{ openbao_azure_plugin_version }}"

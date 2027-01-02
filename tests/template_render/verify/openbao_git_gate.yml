@@ -1,0 +1,42 @@
+---
+- name: Render and verify the git-gate policy
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    ansible_become: false
+    _policy_file: "{{ render_tmp }}/git-gate-policy.hcl"
+    ansible_managed: "test fixture"
+
+  tasks:
+    - name: Load the openbao role defaults
+      ansible.builtin.include_vars:
+        dir: ../../../roles/openbao/defaults/main
+
+    # The rows dryvist.homelab.agent_callers publishes; the agent-tier readers derive from them.
+    - name: Load the shared app login rows
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../fixtures/agent_app_logins.yml"
+
+    # set_fact, not task vars: include_vars outranks task vars.
+    - name: Pin the App that the gate's sets belong to
+      ansible.builtin.set_fact:
+        openbao_github_openhands_app_id: "2001"
+        openbao_github_openhands_shared_permission_sets: [{name: openhands-pilot, tier: openhands}]
+
+    - name: Render the git-gate policy
+      ansible.builtin.template:
+        src: ../../../roles/openbao/templates/git-gate-policy.hcl.j2
+        dest: "{{ _policy_file }}"
+        mode: "0644"
+
+    - name: Assert the git-gate policy grants the private rules and one set for each repository
+      ansible.builtin.assert:
+        that:
+          - >-
+            (lookup('ansible.builtin.file', _policy_file) | regex_findall('(?m)^path "([^"]+)"'))
+            == ['int/data/git-gate/main/ro']
+               + (openbao_github_openhands_pilot_repos | map('lower') | map('replace', '/', '-')
+                  | map('regex_replace', '^', openbao_github_openhands_mount ~ '/token/openhands-pilot-') | list)
+        fail_msg: The git-gate policy must reach its rules and the sets of one repository each, nothing else.

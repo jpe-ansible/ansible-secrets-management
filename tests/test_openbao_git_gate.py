@@ -1,14 +1,14 @@
-"""The git-mirror identity mints only its three read-only installation sets."""
+"""The git-gate policy reaches its rules and one set for each repository."""
 
 import subprocess
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAYBOOK = ROOT / "tests/template_render/verify/openbao_git_mirror.yml"
+PLAYBOOK = ROOT / "tests/template_render/verify/openbao_git_gate.yml"
 
 
-def test_git_mirror_identity(tmp_path):
+def test_git_gate_policy(tmp_path):
     result = subprocess.run(
         [
             "ansible-playbook",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.262.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.261.1...v0.262.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** retire the Git mirror's identity ([#1524](https://github.com/jpe-ansible/ansible-secrets-management/issues/1524)) ([573c71e](https://github.com/jpe-ansible/ansible-secrets-management/commit/573c71e823f67aecc4d0664a0ecc6c785db2c386))
+
 ## [0.261.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.261.0...v0.261.1) (2027-01-02)
 
 
