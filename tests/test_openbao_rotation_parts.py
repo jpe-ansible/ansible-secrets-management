@@ -40,18 +40,19 @@ def resolve(tmp_path, part, parts):
     return result, json.loads(chosen.read_text()) if chosen.exists() else []
 
 
-def test_the_parts_cover_every_name_once(tmp_path):
+@pytest.mark.parametrize("parts", [3, 6])
+def test_the_parts_cover_every_name_once(tmp_path, parts):
     chosen = []
-    for part in (1, 2, 3):
-        result, names = resolve(tmp_path, part, 3)
+    for part in range(1, parts + 1):
+        result, names = resolve(tmp_path, part, parts)
         assert result.returncode == 0, result.stdout + result.stderr
         chosen += names
     assert sorted(chosen) == ["a", "b", "c", "d", "e"]
 
 
-@pytest.mark.parametrize("part", [0, 4])
-def test_a_part_outside_the_range_stops_the_run(tmp_path, part):
-    result, names = resolve(tmp_path, part, 3)
+@pytest.mark.parametrize(("part", "parts"), [(0, 3), (4, 3), (1.5, 3), (1, 2.5)])
+def test_a_part_that_does_not_exist_stops_the_run(tmp_path, part, parts):
+    result, names = resolve(tmp_path, part, parts)
     assert result.returncode != 0
     assert "must be a number from 1 to openbao_rotate_parts" in result.stdout
     assert names == []
