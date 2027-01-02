@@ -22,7 +22,7 @@ PATH_BLOCK = re.compile(
 )
 # `{{ agent }}` is the loop over openbao_guest_agent_names.
 AI_SEED_APPS = ("langfuse", "langflow", "phoenix", "dify", "{{ agent }}")
-PUBLISH_APPS = ("grafana", "status-stack", "openhands-vikunja")
+PUBLISH_APPS = ("grafana", "status-stack", "openhands-vikunja", "pbs-exporter")
 PRIVILEGED_POLICY_TEMPLATES = {
     "operator-human-policy.hcl.j2",
     "ai-admin-policy.hcl.j2",
