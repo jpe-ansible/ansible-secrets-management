@@ -1,5 +1,99 @@
 # Changelog
 
+## [0.264.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.263.0...v0.264.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** add a signing role for the work loop ([#1551](https://github.com/jpe-ansible/ansible-secrets-management/issues/1551)) ([7be7be3](https://github.com/jpe-ansible/ansible-secrets-management/commit/7be7be38db862a923b4824088bee82a08e28fd00))
+
+## [0.263.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.262.1...v0.263.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** declare the login of the Nexus repositories workspace ([#1555](https://github.com/jpe-ansible/ansible-secrets-management/issues/1555)) ([e21f53b](https://github.com/jpe-ansible/ansible-secrets-management/commit/e21f53bd8cfe0ba0e9cd9dbf898601910103cf51))
+
+
+### Bug Fixes
+
+* **openbao:** declare no OpenHands pilot set ([#1550](https://github.com/jpe-ansible/ansible-secrets-management/issues/1550)) ([41b3d71](https://github.com/jpe-ansible/ansible-secrets-management/commit/41b3d71f0ed2f3b6f59023efa5fd2fbf12326bbc))
+
+## [0.262.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.262.0...v0.262.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** standing agent roles attach only named policies ([#1480](https://github.com/jpe-ansible/ansible-secrets-management/issues/1480)) ([21647e1](https://github.com/jpe-ansible/ansible-secrets-management/commit/21647e1cba689f52e1d9d2506ed53a35dd21c4ef))
+
+## [0.262.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.261.1...v0.262.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** retire the Git mirror's identity ([#1524](https://github.com/jpe-ansible/ansible-secrets-management/issues/1524)) ([573c71e](https://github.com/jpe-ansible/ansible-secrets-management/commit/573c71e823f67aecc4d0664a0ecc6c785db2c386))
+
+## [0.261.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.261.0...v0.261.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** remove the entry of an app that is not deployed ([#1543](https://github.com/jpe-ansible/ansible-secrets-management/issues/1543)) ([3043579](https://github.com/jpe-ansible/ansible-secrets-management/commit/3043579fe9d67173e34df77be419b85b56aa21c2))
+
+## [0.261.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.260.0...v0.261.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** let the backup metrics token be published and read ([#1545](https://github.com/jpe-ansible/ansible-secrets-management/issues/1545)) ([6abc854](https://github.com/jpe-ansible/ansible-secrets-management/commit/6abc8542f1f4d55e130565a68ab1947dd56cf2c8))
+
+## [0.260.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.259.0...v0.260.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** add two workspaces to the reconcile list ([#1540](https://github.com/jpe-ansible/ansible-secrets-management/issues/1540)) ([6cf5092](https://github.com/jpe-ansible/ansible-secrets-management/commit/6cf5092c188b79f04e7592913b03f052d490186e))
+* **openbao:** let the reconcile login write two Proxmox workspace roles ([6cf5092](https://github.com/jpe-ansible/ansible-secrets-management/commit/6cf5092c188b79f04e7592913b03f052d490186e))
+* **openbao:** let the work loop publish and merge in seven named repositories ([#1533](https://github.com/jpe-ansible/ansible-secrets-management/issues/1533)) ([6c0c32d](https://github.com/jpe-ansible/ansible-secrets-management/commit/6c0c32d79f5db94dafe13ea04e338ce91be25815))
+
+## [0.259.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.258.0...v0.259.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** generate the password of the task tracker's event feed ([#1538](https://github.com/jpe-ansible/ansible-secrets-management/issues/1538)) ([79b33c1](https://github.com/jpe-ansible/ansible-secrets-management/commit/79b33c13f3739284cb1aaaa8e18ce008d9390355))
+
+## [0.258.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.257.1...v0.258.0) (2027-01-01)
+
+
+### Features
+
+* **openbao:** let the Proxmox guest states write their inventory parts ([#1532](https://github.com/jpe-ansible/ansible-secrets-management/issues/1532)) ([d1c0683](https://github.com/jpe-ansible/ansible-secrets-management/commit/d1c06834eb1e49d34b76a678f5fc08de7823a1af))
+
+## [0.257.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.257.0...v0.257.1) (2027-01-01)
+
+
+### Performance
+
+* **openbao:** handle the full object lists once per run ([#1531](https://github.com/jpe-ansible/ansible-secrets-management/issues/1531)) ([e982ad0](https://github.com/jpe-ansible/ansible-secrets-management/commit/e982ad0f18838345c3f0fcf0ef8f0c3395f68a41))
+
+## [0.257.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.256.0...v0.257.0) (2026-12-31)
+
+
+### Features
+
+* **baseline:** give the store guests time, metrics and log forwarding ([#1497](https://github.com/jpe-ansible/ansible-secrets-management/issues/1497)) ([98feb48](https://github.com/jpe-ansible/ansible-secrets-management/commit/98feb484e1ae1b85db1db7abb1cbbebc92ad1b0a))
+* **openbao:** add a signing role for the model copy ([#1471](https://github.com/jpe-ansible/ansible-secrets-management/issues/1471)) ([be4a43c](https://github.com/jpe-ansible/ansible-secrets-management/commit/be4a43c3b7e93f3a38276855133bf85a643dc1ff))
+* **openbao:** generate the passwords of two Splunk logins ([#1515](https://github.com/jpe-ansible/ansible-secrets-management/issues/1515)) ([24dfcda](https://github.com/jpe-ansible/ansible-secrets-management/commit/24dfcda8f443a2974017a19d320a08e064091e49))
+* **openbao:** issue batch tokens for the github-read login ([#1475](https://github.com/jpe-ansible/ansible-secrets-management/issues/1475)) ([1684f60](https://github.com/jpe-ansible/ansible-secrets-management/commit/1684f60cc8621540f779b306198b6f3a7b6146cc))
+* **openbao:** let the media workspace read the entry of each app ([#1521](https://github.com/jpe-ansible/ansible-secrets-management/issues/1521)) ([2f61cf6](https://github.com/jpe-ansible/ansible-secrets-management/commit/2f61cf672fb5189ff13a2ab8437070ceb6d21acf))
+* **openbao:** let the Semaphore workspace read its catalog document ([#1470](https://github.com/jpe-ansible/ansible-secrets-management/issues/1470)) ([3a676ad](https://github.com/jpe-ansible/ansible-secrets-management/commit/3a676ad039b6cc7fea0ea47d270411f0349a2f6b))
+
+
+### Bug Fixes
+
+* **renovate:** track every OpenBao plugin version ([#1526](https://github.com/jpe-ansible/ansible-secrets-management/issues/1526)) ([5d77a18](https://github.com/jpe-ansible/ansible-secrets-management/commit/5d77a18971b215cdf5a73f5f15841fa5be23c653))
+
 ## [0.256.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.255.0...v0.256.0) (2026-12-31)
 
 

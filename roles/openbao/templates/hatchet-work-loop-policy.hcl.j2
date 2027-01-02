@@ -1,6 +1,7 @@
 {{ ansible_managed | comment }}
-# hatchet-work-loop mints the read-only GitHub set of the Hatchet work loop and reads the tokens of its own Slack app.
-{% for permission_set in openbao_github_permission_sets | selectattr('name', 'equalto', openbao_github_work_loop_read_set_name) %}
+# hatchet-work-loop mints the GitHub sets of the Hatchet work loop and reads the tokens of its own Slack app.
+{% for permission_set in (openbao_github_permission_sets | selectattr('name', 'equalto', openbao_github_work_loop_read_set_name) | list)
+   + (openbao_github_permission_sets | selectattr('tier', 'equalto', 'work-loop-merge') | list) %}
 path "{{ permission_set.mount }}/token/{{ permission_set.name }}" {
   capabilities = ["create", "read", "update"]
 }

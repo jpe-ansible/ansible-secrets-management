@@ -426,7 +426,9 @@
       rescue:
         - name: Assert the tokenless roster leaf seed was refused
           ansible.builtin.assert:
-            that: ansible_failed_task.name == 'Refuse roster writes without a converge token'
+            that:
+              - ansible_failed_task.name == 'Refuse roster writes without a converge token'
+              - "'Roster writes need the converge token' in ansible_failed_result.msg"
             quiet: true
 
     - name: Render each roster policy
@@ -566,11 +568,13 @@
             [openbao_kv_mount ~ '/data/apps/cribl-bifrost-gw',
              openbao_kv_mount ~ '/metadata/apps/cribl-bifrost-gw',
              openbao_kv_mount ~ '/data/apps/splunk-heimdall-gw',
-             openbao_kv_mount ~ '/metadata/apps/splunk-heimdall-gw'] | sort
+             openbao_kv_mount ~ '/metadata/apps/splunk-heimdall-gw',
+             'int/data/agentgateway/agent-evals/rw',
+             'int/metadata/agentgateway/agent-evals/rw'] | sort
           - _router_paths | select('search', '-gw') | list == []
           - _gateway_paths | select('search', '-gw') | list | length == 4
           - _router_capabilities == ['"read"', '"read", "list"'] * 2
-          - _gateway_capabilities == ['"read"', '"read", "list"'] * 2
+          - _gateway_capabilities == ['"read"', '"read", "list"'] * 3
           - _router_hcl is not search('/ai/')
           - _gateway_hcl is not search('/ai/')
         fail_msg: The roster key reader policies contain paths outside their assigned key family.
@@ -755,9 +759,11 @@
       ansible.builtin.include_tasks:
         file: ../../../roles/openbao/tasks/init/08a-roster-live-collisions.yml
 
+    # A lost include leaves the previous failure in place, so clear it here.
     - name: Switch the fixture to a real run without a converge token
       ansible.builtin.set_fact:
         openbao_roster_live_check_mode: false
+        ansible_failed_result: {msg: ""}
 
     - name: Assert the live collision check is enabled on a real run
       ansible.builtin.assert:
@@ -766,9 +772,11 @@
 
     - name: Exercise the real-run path without a converge token
       block:
+        # As a role, so its own include is found.
         - name: Run the live collision check without a converge token
-          ansible.builtin.include_tasks:
-            file: ../../../roles/openbao/tasks/init/08a-roster-live-collisions.yml
+          ansible.builtin.include_role:
+            name: openbao
+            tasks_from: init/08a-roster-live-collisions.yml
 
         - name: Fail if the tokenless real run was not refused
           ansible.builtin.fail:
@@ -776,7 +784,9 @@
       rescue:
         - name: Assert the tokenless real run was refused by the token assert
           ansible.builtin.assert:
-            that: ansible_failed_task.name == 'Refuse roster writes without a converge token'
+            that:
+              - ansible_failed_task.name == 'Refuse roster writes without a converge token'
+              - "'Roster writes need the converge token' in ansible_failed_result.msg"
             quiet: true
 
     - name: Set a fixture converge token for a non-empty roster

@@ -1,4 +1,4 @@
-"""The Hatchet work loop mints one read-only GitHub set and reads its Slack app, from its worker hosts only."""
+"""The Hatchet work loop mints its own GitHub sets and reads its Slack app, from its worker hosts only."""
 
 import re
 
@@ -11,32 +11,46 @@ TEMPLATE = ROOT / "roles/openbao/templates/hatchet-work-loop-policy.hcl.j2"
 BIND_TASK = "Assert the hatchet-work-loop bind, when supplied, lists single addresses as /32"
 
 
-def test_policy_mints_one_read_set_and_reads_the_tokens_of_its_own_slack_app():
+def test_policy_mints_its_own_sets_and_reads_the_tokens_of_its_own_slack_app():
     github = _defaults("03-github-engine.yml")
     slack = _defaults("04-oauth-engine.yml")
+    repos = github["openbao_github_work_loop_merge_repos"]
     set_name = github["openbao_github_work_loop_read_set_name"]
     (read_set,) = _render(
         github["openbao_github_work_loop_read_permission_sets"],
         {"openbao_github_work_loop_read_set_name": set_name, "openbao_github_openhands_app_id": "fixture"},
     )
+    merge_sets = _render(github["openbao_github_work_loop_merge_permission_sets"], {
+        "openbao_github_merge_enabled": True,
+        "openbao_github_work_loop_merge_repos": repos,
+    })
     policy = _render(
         TEMPLATE.read_text(encoding="utf-8"),
         {
             "ansible_managed": "test fixture",
             "openbao_github_work_loop_read_set_name": set_name,
             "openbao_github_permission_sets": [
-                {"name": name, "mount": "github-openhands"} for name in (set_name, "other-set")
-            ],
+                {"name": name, "tier": "agents", "mount": "github-openhands"} for name in (set_name, "other-set")
+            ] + [{**item, "mount": "github-merge"} for item in merge_sets],
             "openbao_oauthapp_mount": slack["openbao_oauthapp_mount"],
             "openbao_oauthapp_slack_apps": slack["openbao_oauthapp_slack_apps"],
         },
     )
 
+    assert [(item["org_name"], item["repositories"]) for item in merge_sets] == [(owner, [name]) for owner, name in (repo.split("/") for repo in repos)]
+    assert all(item["permissions"] == {"contents": "write", "pull_requests": "write"} for item in merge_sets)
     assert read_set["permissions"] == {"metadata": "read"}
     assert (read_set["org_name"], read_set["repositories"]) == ("jpe-ansible", ["ansible-collection-platform"])
     assert "installation_id" not in read_set
     assert re.findall(r'(?m)^path "([^"]+)"', policy) == [
         f"github-openhands/token/{set_name}",
+        "github-merge/token/work-loop-merge-jacobpevans-splunk-homelab-alerts",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-apps",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-platform",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-collection-proxmox",
+        "github-merge/token/work-loop-merge-jpe-ansible-ansible-networking",
+        "github-merge/token/work-loop-merge-jpe-ansible-homelab-contracts",
+        "github-merge/token/work-loop-merge-jpe-siem-observability-prometheus-homelab-rules",
         "oauthapp/creds/slack-work-loop-bot",
         "oauthapp/creds/slack-work-loop-app",
     ]
@@ -50,6 +64,9 @@ def test_identity_is_a_rotated_host_login_with_a_short_token():
 
     assert role["secret_id_bound_cidrs"] == "{{ openbao_hatchet_work_loop_secret_id_cidr }}"
     assert role["token_ttl"] == "15m"
+    assert _render(role["token_policies"], {
+        "openbao_hatchet_work_loop_policy_name": NAME, "openbao_ssh_engine_enabled": True,
+    }) == [NAME, "ssh-sign-automation-work-loop"]
     assert ttls["openbao_approle_secret_id_ttl_overrides_base"][NAME] == (
         "{{ openbao_host_held_secret_id_ttl }}"
     )

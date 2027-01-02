@@ -6,11 +6,8 @@ openbao_base_approles_elevated:
   # SINGLE token, so it needs one identity holding both — and no workload
   # identity had both, which made the deploy an operator-only action.
   #
-  # ai-elevated already carries exactly these grants, and is deliberately the
-  # wrong answer: it is a broad standing READ tier that also attaches
-  # ssh-sign-automation-ai, so pointing a deploy at it would widen a tier whose
-  # scope is justified by a different purpose. A purpose-named role carrying the
-  # two capability leaves it actually needs is narrower and says what it is.
+  # A purpose-named role carries the two capability leaves the deploy needs and
+  # says what it is; no agent identity is widened for it.
   #
   # READ-ONLY by construction — no write-*, no github-mint, no ssh-sign, so it
   # cannot reach the control plane. Standing secret_id (manage_secret_id

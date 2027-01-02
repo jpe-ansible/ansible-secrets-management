@@ -1,5 +1,5 @@
 ---
-- name: Assert open-llm holds only its bucket, external key, role IDs, broker, and mint grants
+- name: Assert open-llm holds only its bucket, provider reads, role IDs, broker, and mint grants
   vars:
     _raw_token_stanza: >-
       {{ _open_llm_text | regex_search('(?ms)path "' ~ openbao_github_agents_mount
@@ -21,9 +21,9 @@
     that:
       - >-
         _open_llm_paths == [openbao_kv_mount ~ '/data/apps/open-llm',
-                            openbao_kv_mount ~ '/metadata/apps/open-llm',
-                            'secrets-external/data/ai/saas/zai',
-                            openbao_github_agents_mount ~ '/token',
+                            openbao_kv_mount ~ '/metadata/apps/open-llm']
+                           + _zai_paths
+                           + [openbao_github_agents_mount ~ '/token',
                             openbao_github_agents_mount ~ '/token/public-write',
                             'auth/approle/role/' ~ openbao_sandbox_agent_read_approle_name ~ '/role-id',
                             'auth/approle/role/' ~ openbao_sandbox_agent_read_approle_name ~ '/secret-id',
@@ -78,7 +78,7 @@
         | select('search', 'list|delete|sudo') | list == []
     fail_msg: >-
       open-llm grants {{ _open_llm_paths }}. It must read only its internal
-      bucket, exact Z.ai leaf, and sandbox role IDs, mint raw tokens
+      bucket, exact Z.ai paths, and sandbox role IDs, mint raw tokens
       and use the named public-write set, and issue wrapped one-use SecretIDs
       for the sandbox roles.
 
@@ -107,20 +107,22 @@
     - sandbox-cursor-write
   register: _sandbox_tool_policies
 
-- name: Assert each per-tool policy has exactly its credential and token grants
+- name: Assert each per-tool policy has exactly its provider reads and token grant
   vars:
     _policy: "{{ item.content | b64decode }}"
-    _credential: >-
-      {{ 'secrets-external/data/ai/saas/zai' if 'zcode' in item.item
-         else ('secrets-external/data/ai/saas/cursor' if 'cursor' in item.item
-               else openbao_kv_mount ~ '/data/apps/sandbox-agent-router') }}
+    _credentials: >-
+      {{ _zai_paths if 'zcode' in item.item
+         else (['secrets-external/data/ai/saas/cursor', 'ext-ai/data/cursor/main/rw']
+               if 'cursor' in item.item else [openbao_kv_mount ~ '/data/apps/sandbox-agent-router']) }}
     _token: >-
       {{ openbao_github_agents_mount ~ '/token/public-'
          ~ ('read' if item.item.endswith('-read') else 'write') }}
   ansible.builtin.assert:
     that:
-      - _policy | regex_findall('(?m)^path "([^"]+)"') == [_credential, _token]
-      - _policy | regex_findall('capabilities = (.*)') == ['["read"]', '["create", "update"]']
+      - _policy | regex_findall('(?m)^path "([^"]+)"') == _credentials + [_token]
+      - >-
+        _policy | regex_findall('capabilities = (.*)')
+        == ['["read"]'] * (_credentials | length) + ['["create", "update"]']
   loop: "{{ _sandbox_tool_policies.results }}"
   loop_control:
     label: "{{ item.item }}"

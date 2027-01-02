@@ -4,6 +4,7 @@
 # pinning convention (Renovate keeps the .deb/checksums pin fresh; see
 # renovate.json and AGENTS.md "Working rules"). Do NOT scatter the
 # version across multiple files — change it here only.
+# renovate: datasource=github-releases depName=openbao/openbao
 openbao_version: "2.7.4"
 
 # --- Download (checksum-verified .deb from GitHub releases) ------------------

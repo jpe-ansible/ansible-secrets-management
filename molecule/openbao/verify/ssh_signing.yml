@@ -18,7 +18,9 @@
         ssh_roles_by_name == {'automation-ai': 'ai-agent',
                               'automation-ai-diag': 'ai-diag',
                               'automation-ansible': 'ansible',
+                              'automation-model-backup': 'model-backup',
                               'automation-semaphore': 'semaphore',
+                              'automation-work-loop': 'agent-loop',
                               'ci-runner': 'ci'}
       - (openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ai') | first).ttl == 7200
       - (openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ansible') | first).ttl == 7200
@@ -52,6 +54,8 @@
         | list == ['permit-pty']
       - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ansible') | first).extensions == {}"
       - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ai-diag') | first).extensions == {}"
+      - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-model-backup') | first).extensions == {}"
+      - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-work-loop') | first).extensions == {}"
       - "(openbao_ssh_roles | selectattr('name', 'equalto', 'ci-runner') | first).extensions == {}"
     fail_msg: "SSH role extensions drifted (agent-forwarding or pty leaked into a non-interactive role)"
 
@@ -153,6 +157,10 @@
       - "'ssh-sign-automation-semaphore' not in elevated_role.token_policies"
       - "'ssh-sign-ci-runner' not in elevated_role.token_policies"
       - "'ssh-sign-host-cert' not in elevated_role.token_policies"
+      - >-
+        elevated_role.token_policies | select('match', '^ssh-sign-')
+        | reject('equalto', 'ssh-sign-automation-ai')
+        | list | length == 0
       # ai-readonly signs nothing.
       - readonly_role.token_policies | select('match', '^ssh-sign-') | list | length == 0
       # ansible-converge and the unattended execution plane sign only their

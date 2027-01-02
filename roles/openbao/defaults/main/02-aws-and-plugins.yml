@@ -76,7 +76,8 @@ openbao_plugin_dir: /opt/openbao/plugins
 # Version bumps follow the .deb pinning convention: change the version here.
 # Commands are version-qualified on disk and in the catalog so a new release
 # never overwrites the executable used by the currently-running plugin.
-openbao_aws_plugin_version: "0.3.0"
+# renovate: datasource=github-releases depName=openbao/openbao-plugins
+openbao_aws_plugin_version: "0.3.3"
 openbao_aws_plugin_catalog_version: "v{{ openbao_aws_plugin_version }}"
 openbao_aws_plugin_release_base_url: "https://github.com/openbao/openbao-plugins/releases/download"
 openbao_aws_plugin_release_tag: "secrets-aws-v{{ openbao_aws_plugin_version }}"

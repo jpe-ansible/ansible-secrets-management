@@ -24,8 +24,8 @@ from test_openbao_hatchet_killtest_policy_reach import (
 DATA = "secret/data/apps/authelia-signing"
 # Break-glass and human-unlocked identities, the human operator, and the apps/*
 # writers (the Authelia signing writer, apps seed and rotation). No standing AI reader:
-# ai-readonly and ai-elevated carry ai-global-read, whose deny on this leaf
-# overrides read-apps. The standing CI deploy identity is denied explicitly.
+# ai-readonly and ai-elevated carry no policy that reads this mount.
+# The standing CI deploy identity is denied explicitly.
 READERS = {
     "admin",
     "ai-admin",

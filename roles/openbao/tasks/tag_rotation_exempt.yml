@@ -29,6 +29,7 @@
     BAO_ADDR: "{{ openbao_write_addr }}"
     BAO_TOKEN: "{{ openbao_bootstrap_token }}"
   register: openbao_rotation_exempt_current
+  check_mode: false
   # A DENIED read is not an ABSENT path — see the openbao_absent_stderr_marker
   # doc (01-kv-hierarchy-and-rbac.yml). Tolerate genuine absence ONLY: a path
   # that does not exist yet has nothing to tag, but a denial says nothing
@@ -55,6 +56,7 @@
     BAO_ADDR: "{{ openbao_write_addr }}"
     BAO_TOKEN: "{{ openbao_bootstrap_token }}"
   register: openbao_rotation_exempt_capabilities
+  check_mode: false
   changed_when: false
   no_log: true
 

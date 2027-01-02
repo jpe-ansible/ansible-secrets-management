@@ -97,7 +97,8 @@ openbao_terrakube_workspaces:
     api_update: [aws/sts/tofu-runs-on]
   - name: tofu-proxmox
     kv_read: [infrastructure/proxmox, platform/object-storage]
-    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    # It publishes the whole inventory from the parts of the guest states.
+    kv_read_config: "{{ [openbao_deployment_kv_path] + (openbao_proxmox_inventory_parts.values() | flatten) }}"
     kv_write_config: ["{{ openbao_proxmox_inventory_kv_path }}"]
     kv_read_config_metadata:
       - "{{ openbao_deployment_kv_path }}"
@@ -112,18 +113,35 @@ openbao_terrakube_workspaces:
   - name: tf-cloudflare
     additional_policies: [terrakube-tf-cloudflare-ingress]
   # One state unit per guest tier: the guests of that tier only, no shared
-  # resources and no public ingress, so it reads the hypervisor and
-  # object-store credentials and nothing else. The AI tier also reads the
-  # desired-state document.
+  # resources and no public ingress. It reads the hypervisor and object-store
+  # credentials and the desired state, and writes the inventory parts of its groups.
   - name: tf-proxmox-logging
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-logging'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-logging'] }}"
   - name: tf-proxmox-media
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-media'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-media'] }}"
   - name: tf-proxmox-ai
     kv_read: [infrastructure/proxmox, platform/object-storage]
     kv_read_config: ["{{ openbao_deployment_kv_path }}"]
   - name: tf-proxmox-infrastructure
     kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-infrastructure'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-infrastructure'] }}"
+  - name: tf-proxmox-llm
+    kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
+    kv_write_config: "{{ openbao_proxmox_inventory_parts['tf-proxmox-llm'] }}"
+    kv_read_config_metadata: "{{ openbao_proxmox_inventory_parts['tf-proxmox-llm'] }}"
+  # The shared firewall, no guests.
+  - name: tf-proxmox-firewall
+    kv_read: [infrastructure/proxmox, platform/object-storage]
+    kv_read_config: ["{{ openbao_deployment_kv_path }}"]
   # The app deployment root reads the same provider credentials as the other
   # deployment workspaces and receives app secret grants through its
   # arrangement-derived identity policy.
@@ -135,10 +153,13 @@ openbao_terrakube_workspaces:
   # Package cache guest: the hypervisor and object-store credentials only.
   - name: tf-homelab-apps-biz-nexus
     kv_read: [infrastructure/proxmox, platform/object-storage]
+  # Proxy repositories of the package cache, set up through its own API.
+  - name: tf-homelab-apps-biz-nexus-repositories
+    kv_read: [apps/nexus]
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox, aws/sts/cold-archive-deployer]
   - name: tofu-proxmox-servarr-config
-    kv_read: [apps/media, sonarr/main/rw, radarr/main/rw]
+    kv_read: [apps/media, apps/media/sonarr, apps/media/radarr, sonarr/main/rw, radarr/main/rw]
   # Smart-home firewall and guests: the UniFi provider credential and the
   # object-store credential that reads its private desired-state document.
   - name: tf-smarthome
@@ -163,7 +184,9 @@ openbao_terrakube_workspaces:
     #     to CREATE cannot live in a subtree the model deliberately keeps
     #     read-only — siting it there turns a routine mint into a request to
     #     widen the access model.
-    kv_read: [apps/semaphore, platform/object-storage]
+    #
+    # apps/semaphore-catalog holds template and repository entries, no credential.
+    kv_read: [apps/semaphore, apps/semaphore-catalog, platform/object-storage]
   - name: slack-apps
     # Manages Slack app manifests as code. Reads the Slack app-configuration
     # token (the scheduled slack-admin rotator owns rotation) and the per-app
@@ -190,6 +213,27 @@ openbao_terrakube_workspaces:
 openbao_deployment_kv_path: iac/deployment
 # The inventory document published by the tofu-proxmox workspace.
 openbao_proxmox_inventory_kv_path: iac/proxmox
+# The inventory part of each guest group, by the state unit that owns the group.
+openbao_proxmox_inventory_parts:
+  tf-proxmox-logging:
+    - "{{ openbao_proxmox_inventory_kv_path }}/observability"
+  tf-proxmox-media:
+    - "{{ openbao_proxmox_inventory_kv_path }}/automation"
+    - "{{ openbao_proxmox_inventory_kv_path }}/media"
+    - "{{ openbao_proxmox_inventory_kv_path }}/productivity"
+    - "{{ openbao_proxmox_inventory_kv_path }}/smarthome"
+    - "{{ openbao_proxmox_inventory_kv_path }}/workstation"
+  tf-proxmox-infrastructure:
+    - "{{ openbao_proxmox_inventory_kv_path }}/cicd"
+    - "{{ openbao_proxmox_inventory_kv_path }}/database"
+    - "{{ openbao_proxmox_inventory_kv_path }}/networking"
+    - "{{ openbao_proxmox_inventory_kv_path }}/proxmox"
+    - "{{ openbao_proxmox_inventory_kv_path }}/security"
+    - "{{ openbao_proxmox_inventory_kv_path }}/storage"
+  tf-proxmox-llm:
+    - "{{ openbao_proxmox_inventory_kv_path }}/agents"
+    - "{{ openbao_proxmox_inventory_kv_path }}/hermes"
+    - "{{ openbao_proxmox_inventory_kv_path }}/llm"
 openbao_ansible_converge_policy_name: ansible-converge
 openbao_ansible_converge_approle_name: ansible-converge
 # Seed plays use the same policy through a short-lived batch-token identity.
@@ -315,6 +359,7 @@ openbao_homelab_check_splunk_search_read_policy_name: homelab-check-splunk-searc
 # fails the whole domain fetch, even for a path declared optional.
 openbao_apps_read_published_apps:
   - pve-exporter
+  - pbs-exporter
   # Dedicated console credentials written by the operator-attended BMC role.
   - idrac-kvm-r410
   - idrac-kvm-r710
@@ -403,7 +448,6 @@ openbao_secrets_domain_approle_names: >-
       openbao_ai_donna_approle_name,
       openbao_open_llm_approle_name,
       openbao_github_ci_resolver_approle_name,
-      openbao_github_git_mirror_approle_name,
       openbao_git_gate_approle_name,
       openbao_openhands_approle_name,
       openbao_authelia_signing_writer_approle_name,

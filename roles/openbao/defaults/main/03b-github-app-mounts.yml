@@ -13,7 +13,7 @@
 #   github-work    read and App-grant write over one installation, no sets
 #   github-pepper  one repository-scoped read set
 #   github-openhands one pilot set per approved repository, the work loop's read set and the OpenHands write sets
-#   github-merge   raw tokens for the two PR Reconcile policies, no sets
+#   github-merge   raw tokens for the two PR Reconcile policies and one work loop set per repository
 #   github-enterprise-read  human-gated raw-token read tier
 #   github-enterprise       human-gated raw-token admin tier
 #   github-enterprise-owner human-gated stored owner token, readable by the admin tiers only
@@ -298,9 +298,9 @@ openbao_github_gate_review_enabled: >-
          | reject('match', '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$')
          | list | length == 0 }}
 # The App that merges and updates pull requests. A branch rule can name an App but
-# not a workflow, so this ID must belong to no other mount. It holds no sets: the
-# PR Reconcile policies pin owner and permissions on its raw token endpoint. The
-# private key is needed only for the first configuration.
+# not a workflow, so this ID must belong to no other mount. The PR Reconcile
+# policies pin owner and permissions on its raw token endpoint; the work loop has
+# one set per repository. The private key is needed only for the first configuration.
 openbao_github_merge_mount: github-merge
 openbao_github_merge_app_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_MERGE_APP_ID'] | default('', true) | string | trim }}
@@ -464,6 +464,7 @@ openbao_github_app_mounts: >-
             + openbao_github_openhands_workflows_permission_sets}]
         if openbao_github_openhands_app_id | length > 0
            and (openbao_github_openhands_permission_sets
+                + openbao_github_work_loop_read_permission_sets
                 + openbao_github_openhands_write_permission_sets
                 + openbao_github_openhands_workflows_permission_sets) | length > 0 else [])
      + ([{'mount': openbao_github_claude_mount,
@@ -480,7 +481,7 @@ openbao_github_app_mounts: >-
      + ([{'mount': openbao_github_merge_mount,
           'app_id': openbao_github_merge_app_id,
           'private_key': openbao_github_merge_app_private_key,
-          'permission_sets': []}]
+          'permission_sets': openbao_github_work_loop_merge_permission_sets}]
         if openbao_github_merge_enabled | bool else [])
      + ([{'mount': openbao_github_pepper_mount,
           'app_id': openbao_github_pepper_app_id,

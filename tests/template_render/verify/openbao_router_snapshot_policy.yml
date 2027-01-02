@@ -36,9 +36,11 @@
         dir: ../../../roles/openbao/defaults/main
 
     # set_fact, not task vars: include_vars outranks task vars.
-    - name: Pin the docs source repository and the agents installation
+    - name: Pin the docs source repository, its owner installation and the agents installation
       ansible.builtin.set_fact:
         openbao_github_oidc_docs_repository: fixture-owner/fixture-source
+        openbao_github_org_secrets_installations: >-
+          {{ openbao_github_org_secrets_installations + [{'name': 'fixture-owner', 'installation_id': '101'}] }}
         openbao_github_docs_publisher_repos: [fixture-repo]
         openbao_github_agents_installation_id: "4242"
 

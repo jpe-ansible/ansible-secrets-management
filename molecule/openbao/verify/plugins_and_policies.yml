@@ -17,7 +17,7 @@
 
 - name: Stat the staged AWS plugin binary
   ansible.builtin.stat:
-    path: /opt/openbao/plugins/openbao-plugin-secrets-aws_linux_amd64_v1-v0.3.0
+    path: "/opt/openbao/plugins/{{ openbao_aws_plugin_command }}"
   register: bao_aws_plugin
 
 - name: Assert the AWS plugin binary is staged, root-owned, and not world/group-writable
@@ -47,7 +47,7 @@
 
 - name: Stat the staged GitHub plugin binary
   ansible.builtin.stat:
-    path: /opt/openbao/plugins/vault-plugin-secrets-github-linux-amd64-v2.3.2
+    path: "/opt/openbao/plugins/{{ openbao_github_plugin_command }}"
   register: bao_github_plugin
 
 - name: Assert the GitHub plugin binary is staged and protected
@@ -62,7 +62,7 @@
 
 - name: Stat the staged OAuthapp plugin binary
   ansible.builtin.stat:
-    path: /opt/openbao/plugins/openbao-plugin-secrets-oauthapp-v3.3.0-linux-amd64-v3.3.0
+    path: "/opt/openbao/plugins/{{ openbao_oauthapp_plugin_command }}"
   register: bao_oauthapp_plugin
 
 - name: Assert the OAuthapp plugin binary is staged and protected
@@ -121,7 +121,6 @@
   ansible.builtin.assert:
     that:
       - "'github-admin/token/dryvist-full-automation' not in (bao_ai_orchestrator_policy.content | b64decode)"
-      - "'github-admin/token/personal-full-automation' not in (bao_ai_orchestrator_policy.content | b64decode)"
       - "'github/token/*' not in (bao_ai_orchestrator_policy.content | b64decode)"
     fail_msg: "ai-orchestrator policy reaches an admin-tier GitHub set or a token wildcard"
 

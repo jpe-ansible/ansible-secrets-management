@@ -264,16 +264,13 @@
     - openbao_bootstrap_token is defined
     - openbao_github_engine_enabled | bool
 
-- name: Require both GitHub App installation IDs
+- name: Require the admin App's installation ID
   ansible.builtin.assert:
     that:
       - openbao_github_dryvist_installation_id | int > 0
-      - openbao_github_personal_installation_id | int > 0
     fail_msg: >-
-      Add OPENBAO_GITHUB_ADMIN_DRYVIST_INSTALLATION_ID and
-      OPENBAO_GITHUB_ADMIN_PERSONAL_INSTALLATION_ID to the env document
-      (secret/platform/ansible/env) after installing the admin App on both
-      accounts.
+      Add OPENBAO_GITHUB_ADMIN_DRYVIST_INSTALLATION_ID to the env document
+      (secret/platform/ansible/env) after installing the admin App.
   when:
     - openbao_bootstrap_token is defined
     - openbao_github_engine_enabled | bool

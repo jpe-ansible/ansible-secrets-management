@@ -168,6 +168,7 @@ openbao_base_approles_core:
   # the three in 07d. "0s" not 0: 10c compares via to_seconds.
   - name: "{{ openbao_github_read_approle_name }}"
     policy: "{{ openbao_github_read_policy_name }}"
+    token_type: batch  # one login per mint: batch tokens are not written to storage
     secret_id_ttl: "0s"
     secret_id_num_uses: 0
   - name: "{{ openbao_github_write_approle_name }}"
@@ -206,9 +207,11 @@ openbao_base_approles_core:
   - name: "{{ openbao_hatchet_eval_status_approle_name }}"
     policy: "{{ openbao_hatchet_eval_status_policy_name }}"
     token_ttl: 15m
-  # The Hatchet work loop mints its read-only GitHub token from its own host.
+  # The Hatchet work loop mints its GitHub tokens and signs its SSH certificates from its own host.
   - name: "{{ openbao_hatchet_work_loop_approle_name }}"
-    policy: "{{ openbao_hatchet_work_loop_policy_name }}"
+    token_policies: >-
+      {{ [openbao_hatchet_work_loop_policy_name]
+         + (['ssh-sign-automation-work-loop'] if openbao_ssh_engine_enabled else []) }}
     secret_id_bound_cidrs: "{{ openbao_hatchet_work_loop_secret_id_cidr }}"
     token_ttl: 15m
   - name: "{{ openbao_reconcile_approle_name }}"
@@ -257,13 +260,6 @@ openbao_base_approles_core:
     secret_id_bound_cidrs: "{{ openbao_open_llm_secret_id_cidr }}"
     token_ttl: 15m
     token_max_ttl: 60m
-  # git-mirror: the Git mirror guest's token identity. It stays on the default
-  # machine class (08b) and is rotated with the openbao_secrets domain identities
-  # (05c), so its env-document pair is republished on each rotation.
-  - name: "{{ openbao_github_git_mirror_approle_name }}"
-    policy: "{{ openbao_github_git_mirror_policy_name }}"
-    token_ttl: 15m
-    token_max_ttl: 60m
   - name: "{{ openbao_git_gate_approle_name }}"
     policy: "{{ openbao_git_gate_policy_name }}"
     token_ttl: 15m
@@ -275,27 +271,24 @@ openbao_base_approles_core:
     secret_id_bound_cidrs: "{{ openbao_openhands_secret_id_cidr }}"
     token_ttl: 1h
     token_max_ttl: 1h
-  # ai-readonly / ai-elevated ACTOR roles: standing (ambient) READ tiers. Both
-  # attach the shared global KV and non-secret metadata policy plus read-all;
-  # ai-elevated also keeps its read-only extras (secret/platform/*).
-  # Redeemed interactively by `aikey`; nothing re-mints it.
+  # ai-readonly / ai-elevated ACTOR roles: standing (ambient) tiers.
+  # ai-readonly holds only the built-in default policy and reads no stored value.
+  # The one stored value ai-elevated reads is the unifi-read leaf.
   - name: "{{ openbao_ai_readonly_approle_name }}"
-    token_policies: "{{ openbao_ai_trusted_read_all_policies }}"
+    token_policies: [default]
     secret_id_ttl: "0s"
     secret_id_num_uses: 0
-  # ai-elevated additionally attaches ssh-sign-automation-ai: the STANDING
+  # ai-elevated attaches ssh-sign-automation-ai: the STANDING
   # ability to mint 1h ai-agent SSH certs. Deliberate, documented tradeoff
   # (agents must pull SSH access friction-free) — bounded by non-root
   # principals, default-deny host opt-in, cert TTL, and audit-logged signs.
-  # unifi-read joins the same standing read tier through its own exact-leaf
-  # policy, NOT through openbao_ai_domains: a `unifi` domain entry would render
+  # unifi-read joins it through its own exact-leaf policy,
+  # NOT through openbao_ai_domains: a `unifi` domain entry would render
   # read-unifi over the whole secret/unifi/* subtree and put the write, admin
   # and terrakube credential leaves on every elevated actor too.
   - name: "{{ openbao_ai_elevated_approle_name }}"
     token_policies: >-
-      {{ openbao_ai_trusted_read_all_policies
-         + (openbao_ai_readonly_extra_subtrees | map('regex_replace', '^(.+)$', 'read-\1') | list)
-         + [openbao_unifi_read_policy_name]
+      {{ [openbao_unifi_read_policy_name]
          + (['ssh-sign-automation-ai'] if openbao_ssh_engine_enabled else []) }}
   # Enterprise GitHub tiers use raw token endpoints pinned by their policies.
   # Both roles are inert: a human unlocks one single-use secret_id per elevation.

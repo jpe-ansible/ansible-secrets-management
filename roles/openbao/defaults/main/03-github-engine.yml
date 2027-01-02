@@ -8,7 +8,8 @@ openbao_github_engine_enabled: true
 # `github` mount (03b-github-app-mounts.yml), backed by a different App.
 openbao_github_mount: github-admin
 openbao_github_plugin_name: vault-plugin-secrets-github
-openbao_github_plugin_version: "2.3.2"
+# renovate: datasource=github-releases depName=martinbaillie/vault-plugin-secrets-github
+openbao_github_plugin_version: "2.4.0"
 openbao_github_plugin_catalog_version: "v{{ openbao_github_plugin_version }}"
 openbao_github_plugin_release_base_url: >-
   https://github.com/martinbaillie/vault-plugin-secrets-github/releases/download
@@ -36,17 +37,10 @@ openbao_github_app_private_key: >-
 openbao_github_app_key_rotate_mounts: []
 openbao_github_dryvist_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_DRYVIST_INSTALLATION_ID'] | default('', true) }}
-openbao_github_personal_installation_id: >-
-  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_PERSONAL_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jacobpevans_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JACOBPEVANS_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jacobpevans_ai_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JACOBPEVANS_AI_INSTALLATION_ID'] | default('', true) }}
-# The admin App's personal-account installation, under its own name.
-# openbao_github_personal_installation_id is also set in 03b-github-app-mounts.yml
-# for the user-owned App, and that later definition wins at load time.
-openbao_github_admin_personal_installation_id: >-
-  {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_PERSONAL_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_ansible_installation_id: >-
   {{ openbao_platform_env['OPENBAO_GITHUB_ADMIN_JPE_ANSIBLE_INSTALLATION_ID'] | default('', true) }}
 openbao_github_jpe_cribl_installation_id: >-
@@ -261,11 +255,7 @@ openbao_github_openhands_permissions:
   contents: write
   metadata: read
   pull_requests: write
-openbao_github_openhands_pilot_repos:
-  - jpe-ansible/ansible-collection-llm-serving
-  - jpe-ansible/ansible-collection-llm-router
-  - jpe-ansible/ansible-collection-observability
-  - jpe-ansible/ansible-collection-platform
+openbao_github_openhands_pilot_repos: []
 openbao_github_openhands_permission_sets: >-
   {%- set _sets = [] -%}
   {%- if openbao_github_openhands_app_id | length > 0
@@ -419,62 +409,6 @@ openbao_github_router_snapshot_permission_sets: >-
        'repositories': [openbao_github_oidc_docs_repository.split('/') | last],
        'permissions': openbao_github_docs_publisher_permissions}]
      if openbao_github_router_snapshot_installation_id | string | length > 0 else [] }}
-# The git mirror guest reads every repository of three owners, one installation
-# each, through read-only sets with no repository list (so each covers the whole
-# installation). Tier `agents` keeps them out of the ambient mint and orchestrator
-# policies; only the git-mirror policy names them. A set is declared only while
-# its owner's installation ID is configured.
-openbao_github_git_mirror_permissions:
-  contents: read
-  metadata: read
-openbao_github_git_mirror_set_names:
-  - git-mirror-dryvist
-  - git-mirror-JacobPEvans
-  - git-mirror-JacobPEvans-OG
-  - git-mirror-JacobPEvans-personal
-  - git-mirror-jpe-ansible
-  - git-mirror-JacobPEvans-ai
-  - git-mirror-jpe-private
-  - git-mirror-jpe-siem-observability
-  - git-mirror-jpe-openbao-plugin-secrets
-openbao_github_git_mirror_permission_sets: >-
-  {{ [{'name': 'git-mirror-dryvist',
-       'tier': 'agents',
-       'installation_id': openbao_github_dryvist_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans',
-       'tier': 'agents',
-       'installation_id': openbao_github_jacobpevans_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans-OG',
-       'tier': 'agents',
-       'installation_id': openbao_github_admin_personal_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans-personal',
-       'tier': 'agents',
-       'installation_id': openbao_github_admin_personal_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-ansible',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_ansible_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-JacobPEvans-ai',
-       'tier': 'agents',
-       'installation_id': openbao_github_jacobpevans_ai_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-private',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_private_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-siem-observability',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_siem_observability_installation_id,
-       'permissions': openbao_github_git_mirror_permissions},
-      {'name': 'git-mirror-jpe-openbao-plugin-secrets',
-       'tier': 'agents',
-       'installation_id': openbao_github_jpe_openbao_plugin_secrets_installation_id,
-       'permissions': openbao_github_git_mirror_permissions}]
-     | selectattr('installation_id') | list }}
 # The Hatchet eval worker posts commit statuses to one exact repository per installation.
 openbao_github_role_eval_status_set_name: role-eval-status
 openbao_github_role_eval_status_jpe_ansible_set_name: role-eval-status-jpe-ansible
@@ -504,6 +438,24 @@ openbao_github_work_loop_read_permission_sets: >-
   {{ [{'name': openbao_github_work_loop_read_set_name, 'tier': 'agents', 'org_name': 'jpe-ansible',
        'repositories': ['ansible-collection-platform'], 'permissions': {'metadata': 'read'}}]
      if openbao_github_openhands_app_id | length > 0 else [] }}
+# The work loop publishes and merges the changes of its coder through the merge App. Each repository has its own set.
+openbao_github_work_loop_merge_repos:
+  - JacobPEvans/splunk-homelab-alerts
+  - jpe-ansible/ansible-collection-apps
+  - jpe-ansible/ansible-collection-platform
+  - jpe-ansible/ansible-collection-proxmox
+  - jpe-ansible/ansible-networking
+  - jpe-ansible/homelab-contracts
+  - jpe-siem-observability/prometheus-homelab-rules
+openbao_github_work_loop_merge_permission_sets: >-
+  {%- set _sets = [] -%}
+  {%- for _repo in openbao_github_work_loop_merge_repos if openbao_github_merge_enabled | bool -%}
+  {%- set _ = _sets.append({'name': 'work-loop-merge-' ~ (_repo | lower | replace('/', '-')),
+      'tier': 'work-loop-merge', 'org_name': _repo.split('/') | first,
+      'repositories': [_repo.split('/') | last],
+      'permissions': {'contents': 'write', 'pull_requests': 'write'}}) -%}
+  {%- endfor -%}
+  {{ _sets }}
 # PR-automation workflow files: contents, pull requests and workflows write,
 # nothing else, one set per Enterprise installation in
 # openbao_github_org_secrets_installations (named <org>-workflows-write). Tier
@@ -576,9 +528,6 @@ openbao_github_base_permission_sets:
   - name: dryvist-full-automation
     tier: admin
     installation_id: "{{ openbao_github_dryvist_installation_id }}"
-  - name: personal-full-automation
-    tier: admin
-    installation_id: "{{ openbao_github_personal_installation_id }}"
   # repo-create: administration:write ONLY — narrow enough to call
   # `POST /orgs/<organization>/repos` and nothing else (no contents, no pull_requests,
   # so this token cannot push). No `repositories` key: administration at the
@@ -711,7 +660,6 @@ openbao_github_admin_permission_sets: >-
      + openbao_github_dify_pr_automation_permission_sets
      + openbao_github_ci_resolver_permission_sets
      + openbao_github_router_snapshot_permission_sets
-     + openbao_github_git_mirror_permission_sets
      + openbao_github_role_eval_status_permission_sets
      + openbao_github_workflows_write_permission_sets
      + openbao_github_dispatch_permission_sets
@@ -727,6 +675,8 @@ openbao_github_permission_sets: >-
         | map('combine', {'mount': openbao_github_personal_mount}) | list)
      + ((openbao_github_openhands_permission_sets + openbao_github_work_loop_read_permission_sets)
         | map('combine', {'mount': openbao_github_openhands_mount}) | list)
+     + (openbao_github_work_loop_merge_permission_sets
+        | map('combine', {'mount': openbao_github_merge_mount}) | list)
      + openbao_github_write_permission_sets_with_mounts
      + (openbao_github_pepper_permission_sets
         | map('combine', {'mount': openbao_github_pepper_mount}) | list) }}

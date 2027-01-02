@@ -23,6 +23,12 @@ DATA_LEAF = "config/data/iac/deployment"
 METADATA_LEAF = "config/metadata/iac/deployment"
 PROXMOX_DATA_LEAF = "config/data/iac/proxmox"
 PROXMOX_METADATA_LEAF = "config/metadata/iac/proxmox"
+GUEST_UNIT_GROUPS = {
+    "logging": ["observability"],
+    "media": ["automation", "media", "productivity", "smarthome", "workstation"],
+    "infrastructure": ["cicd", "database", "networking", "proxmox", "security", "storage"],
+    "llm": ["agents", "hermes", "llm"],
+}
 
 
 def _config_stanzas(rendered_policy: str) -> dict[str, list[str]]:
@@ -57,6 +63,8 @@ OBJECT_STORAGE_GRANTS = {
         "terrakube-tf-proxmox-media",
         "terrakube-tf-proxmox-ai",
         "terrakube-tf-proxmox-infrastructure",
+        "terrakube-tf-proxmox-llm",
+        "terrakube-tf-proxmox-firewall",
         "terrakube-tf-homelab-apps-biz-docker",
         "terrakube-tf-homelab-apps-biz-nexus",
         "terrakube-tf-smarthome",
@@ -108,7 +116,7 @@ def test_policy_path_matching_covers_globs():
     assert not _covers("secret/data/platform/object-storage/*", OBJECT_STORAGE_LEAF)
 
 
-def test_semaphore_workspace_reads_exactly_its_token_and_the_object_store(rendered_defaults):
+def test_semaphore_workspace_reads_exactly_its_token_catalog_and_the_object_store(rendered_defaults):
     rendered = _workspace_renders(rendered_defaults)["terrakube-iac-platform-semaphore"]
     secret_stanzas = {
         path: _capabilities(body)
@@ -117,6 +125,7 @@ def test_semaphore_workspace_reads_exactly_its_token_and_the_object_store(render
     }
     assert secret_stanzas == {
         "secret/data/apps/semaphore": ["read"],
+        "secret/data/apps/semaphore-catalog": ["read"],
         OBJECT_STORAGE_LEAF: ["read"],
     }
 
@@ -130,6 +139,7 @@ def test_the_app_deployment_roots_read_exactly_their_declared_leaves(rendered_de
     for name, expected in {
         "biz-docker": provider_reads | {DATA_LEAF: ["read"]},
         "biz-nexus": provider_reads,
+        "biz-nexus-repositories": {"secret/data/apps/nexus": ["read"]},
     }.items():
         grants = {
             path: _capabilities(body)
@@ -150,11 +160,11 @@ def test_tofu_proxmox_has_exact_deployment_and_inventory_config_grants(rendered_
         METADATA_LEAF: ["read"],
         PROXMOX_DATA_LEAF: ["create", "read", "update"],
         PROXMOX_METADATA_LEAF: ["read", "update"],
-    }
+    } | {f"{PROXMOX_DATA_LEAF}/{group}": ["read"] for group in sum(GUEST_UNIT_GROUPS.values(), [])}
     # The update carries no setting: every parameter is refused on that leaf only.
     refusing = [path for path, body in _stanzas(rendered) if 'denied_parameters = { "*" = [] }' in body]
     assert refusing == [PROXMOX_METADATA_LEAF]
-    assert len(config_stanzas) == 4
+    assert len(config_stanzas) == 4 + 15
     assert all("*" not in path and "+" not in path for path in config_stanzas)
 
 
@@ -175,6 +185,19 @@ def test_tf_hermes_writes_only_its_own_part_of_the_inventory(rendered_defaults):
     }
 
 
+def test_a_guest_state_writes_only_the_inventory_parts_of_its_groups(rendered_defaults):
+    renders = _workspace_renders(rendered_defaults)
+    for name, groups in (GUEST_UNIT_GROUPS | {"ai": [], "firewall": []}).items():
+        expected = {DATA_LEAF: ["read"]}
+        for group in groups:
+            expected[f"{PROXMOX_DATA_LEAF}/{group}"] = ["create", "read", "update"]
+            expected[f"{PROXMOX_METADATA_LEAF}/{group}"] = ["read", "update"]
+        rendered = renders[f"terrakube-tf-proxmox-{name}"]
+        assert _config_stanzas(rendered) == expected, name
+        refusing = {path for path, body in _stanzas(rendered) if 'denied_parameters = { "*" = [] }' in body}
+        assert refusing == {f"{PROXMOX_METADATA_LEAF}/{group}" for group in groups}, name
+
+
 def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_defaults):
     values, _, policies = rendered_defaults
     naming_it = {
@@ -190,6 +213,11 @@ def test_only_the_declared_workspace_policies_name_the_deployment_leaf(rendered_
         "terrakube-tf-hermes",
         "terrakube-tf-homelab-apps-biz-docker",
         "terrakube-tf-proxmox-ai",
+        "terrakube-tf-proxmox-firewall",
+        "terrakube-tf-proxmox-infrastructure",
+        "terrakube-tf-proxmox-llm",
+        "terrakube-tf-proxmox-logging",
+        "terrakube-tf-proxmox-media",
         "terrakube-tofu-proxmox",
     }
 
