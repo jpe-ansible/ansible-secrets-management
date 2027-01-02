@@ -153,6 +153,9 @@ openbao_terrakube_workspaces:
   # Package cache guest: the hypervisor and object-store credentials only.
   - name: tf-homelab-apps-biz-nexus
     kv_read: [infrastructure/proxmox, platform/object-storage]
+  # Proxy repositories of the package cache, set up through its own API.
+  - name: tf-homelab-apps-biz-nexus-repositories
+    kv_read: [apps/nexus]
   - name: tofu-proxmox-aws-infra
     api_update: [aws/sts/tf-proxmox, aws/sts/cold-archive-deployer]
   - name: tofu-proxmox-servarr-config
