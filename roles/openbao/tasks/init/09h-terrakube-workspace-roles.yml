@@ -22,12 +22,11 @@
   failed_when: false
   when: openbao_bootstrap_token is defined
 
-# Terrakube authenticates by JWT workload identity, not AppRole, so it cannot
-# be handed a shared config-write AppRole the way a converge could be. The
-# grant therefore composes onto each workspace role's policy list — the same
-# attach-a-capability-policy model ansible-converge uses. Sorted on both sides
-# of the drift check below because OpenBao returns token_policies in its own
-# order, and an order-sensitive compare would rewrite the role every converge.
+# Terrakube authenticates by JWT workload identity, not AppRole, so each
+# workspace role lists its own policy and its additional policies. Sorted on
+# both sides of the drift check below because OpenBao returns token_policies in
+# its own order, and an order-sensitive compare would rewrite the role every
+# converge.
 - name: Reconcile Terrakube workspace JWT roles
   ansible.builtin.command:
     cmd: "bao write auth/{{ openbao_terrakube_jwt_auth_path }}/role/terrakube-{{ item.0.name }} -"

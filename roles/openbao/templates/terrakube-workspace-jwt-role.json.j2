@@ -11,8 +11,5 @@
     'user_claim': 'sub',
     'bound_claims_type': 'glob' if terrakube_workspace.name == 'tofu-github' else 'string',
     'policies': (['terrakube-' ~ terrakube_workspace.name]
-                 + (terrakube_workspace.additional_policies | default([]))
-                 + ([openbao_config_write_policy_name]
-                    if terrakube_workspace.name in openbao_config_write_terrakube_workspaces
-                    else [])) | sort,
+                 + (terrakube_workspace.additional_policies | default([]))) | sort,
     'token_ttl': openbao_terrakube_jwt_token_ttl} | to_json }}
