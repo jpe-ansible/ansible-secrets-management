@@ -81,6 +81,64 @@ class PluginInstallNotifiesReload(unittest.TestCase):
                 f"{RELOAD_TASK_NAMES[plugin]!r} lost its version-bump reload condition",
             )
 
+    def test_plugin_followups_only_require_staged_files_in_real_runs(self):
+        stage = {
+            task["name"]: task for task in yaml.safe_load(STAGE.read_text(encoding="utf-8"))
+        }
+        for name in (
+            "Assert the extracted AWS plugin matches the signed release",
+            "Install the immutable AWS plugin command",
+            "Assert the extracted Azure plugin binary and checksum are available",
+            "Install the immutable Azure plugin command",
+            "Assert the OAuthapp plugin binary is protected",
+            "Install the immutable OAuthapp plugin command",
+            "Assert the Splunk plugin binary is protected",
+            "Install the immutable Splunk plugin command",
+        ):
+            self.assertIn("not ansible_check_mode", str(stage[name].get("when")), name)
+
+        engines = {
+            "aws": (
+                "Assert the AWS plugin binary is staged",
+                "Register the AWS plugin (pinned to the staged binary's sha256)",
+            ),
+            "azure": (
+                "Assert the Azure plugin binary is staged",
+                "Register the Azure plugin pinned to the staged binary sha256",
+            ),
+            "github": (
+                "Assert the GitHub plugin binary is staged",
+                "Register the GitHub secrets plugin version",
+            ),
+            "oauthapp": (
+                "Assert the OAuthapp plugin binary is staged",
+                "Register the OAuthapp plugin version",
+            ),
+            "splunk": (
+                "Assert the Splunk plugin binary is staged",
+                "Register the Splunk plugin version",
+            ),
+        }
+        paths = {**ENGINES, "azure": ROOT / "roles/openbao/tasks/init/04b-azure-engine.yml"}
+        for plugin, names in engines.items():
+            tasks = {
+                task["name"]: task
+                for task in yaml.safe_load(paths[plugin].read_text(encoding="utf-8"))
+            }
+            for name in names:
+                self.assertIn("not ansible_check_mode", str(tasks[name].get("when")), name)
+
+        aws_assert = stage["Assert the extracted AWS plugin matches the signed release"][
+            "ansible.builtin.assert"
+        ]
+        self.assertEqual(
+            aws_assert["that"],
+            [
+                "openbao_aws_extracted_plugin.stat.checksum "
+                "== openbao_aws_plugin_binary_sha256"
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
