@@ -193,7 +193,10 @@ openbao_reconcile_terrakube_role_names:
   - tf-homelab-apps-biz-nexus-repositories
   - tf-proxmox-ai
   - tf-proxmox-firewall
+  - tf-proxmox-infrastructure
   - tf-proxmox-llm
+  - tf-proxmox-logging
+  - tf-proxmox-media
   - tf-smarthome
 openbao_github_agent_flow_base_roles:
   - name: github-agent-ci-fix

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.266.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.4...v0.266.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** declare the logins of the media, infrastructure and logging workspaces ([#1587](https://github.com/jpe-ansible/ansible-secrets-management/issues/1587)) ([ed26558](https://github.com/jpe-ansible/ansible-secrets-management/commit/ed265584bc0e398ce025db1a5bdd62cb428319e9))
+
 ## [0.265.4](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.265.3...v0.265.4) (2027-01-02)
 
 
