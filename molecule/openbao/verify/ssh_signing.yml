@@ -20,6 +20,7 @@
                               'automation-ansible': 'ansible',
                               'automation-model-backup': 'model-backup',
                               'automation-semaphore': 'semaphore',
+                              'automation-work-loop': 'agent-loop',
                               'ci-runner': 'ci'}
       - (openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ai') | first).ttl == 7200
       - (openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ansible') | first).ttl == 7200
@@ -54,6 +55,7 @@
       - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ansible') | first).extensions == {}"
       - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-ai-diag') | first).extensions == {}"
       - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-model-backup') | first).extensions == {}"
+      - "(openbao_ssh_roles | selectattr('name', 'equalto', 'automation-work-loop') | first).extensions == {}"
       - "(openbao_ssh_roles | selectattr('name', 'equalto', 'ci-runner') | first).extensions == {}"
     fail_msg: "SSH role extensions drifted (agent-forwarding or pty leaked into a non-interactive role)"
 

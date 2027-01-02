@@ -207,9 +207,11 @@ openbao_base_approles_core:
   - name: "{{ openbao_hatchet_eval_status_approle_name }}"
     policy: "{{ openbao_hatchet_eval_status_policy_name }}"
     token_ttl: 15m
-  # The Hatchet work loop mints its GitHub tokens from its own host.
+  # The Hatchet work loop mints its GitHub tokens and signs its SSH certificates from its own host.
   - name: "{{ openbao_hatchet_work_loop_approle_name }}"
-    policy: "{{ openbao_hatchet_work_loop_policy_name }}"
+    token_policies: >-
+      {{ [openbao_hatchet_work_loop_policy_name]
+         + (['ssh-sign-automation-work-loop'] if openbao_ssh_engine_enabled else []) }}
     secret_id_bound_cidrs: "{{ openbao_hatchet_work_loop_secret_id_cidr }}"
     token_ttl: 15m
   - name: "{{ openbao_reconcile_approle_name }}"
