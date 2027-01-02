@@ -78,7 +78,9 @@ def test_reconcile_kv_grants_match_named_consumers_and_keep_flow_lock_separate(
         path for path in reconcile_stanzas
         if "/metadata/" in path and path.startswith(("secret/", "secrets-external/", "config/"))
     }
-    assert actual_metadata_paths == expected_metadata
+    assert actual_metadata_paths == expected_metadata | {
+        "secrets-external/metadata/github-org/disclosure-denylist"
+    }
     for path in expected_metadata:
         body = reconcile_stanzas[path]
         assert _capabilities(body) == ["read", "patch"], path

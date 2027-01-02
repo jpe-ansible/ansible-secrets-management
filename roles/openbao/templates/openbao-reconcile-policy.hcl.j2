@@ -368,6 +368,8 @@ path "{{ mount.path | default(mount) }}/config" {
 {% set _ = kv_metadata_grants.update({openbao_kv_mount ~ '/metadata/ai/' ~ agent: ['read']}) %}
 {% endif %}
 {% endfor %}
+{# The converge compares the declared custom_metadata of this entry. #}
+{% set _ = kv_metadata_grants.setdefault(openbao_disclosure_denylist_mount ~ '/metadata/' ~ openbao_disclosure_denylist_path, ['read']) %}
 {% for leaf in openbao_reconcile_write_leaves | default([]) %}
 {% set _mount = leaf.split(':', 1)[0] %}
 {% set _path = leaf.split(':', 1)[1] %}
