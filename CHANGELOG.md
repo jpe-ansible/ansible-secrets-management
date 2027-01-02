@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.260.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.259.0...v0.260.0) (2027-01-02)
+
+
+### Features
+
+* **openbao:** add two workspaces to the reconcile list ([#1540](https://github.com/jpe-ansible/ansible-secrets-management/issues/1540)) ([6cf5092](https://github.com/jpe-ansible/ansible-secrets-management/commit/6cf5092c188b79f04e7592913b03f052d490186e))
+* **openbao:** let the reconcile login write two Proxmox workspace roles ([6cf5092](https://github.com/jpe-ansible/ansible-secrets-management/commit/6cf5092c188b79f04e7592913b03f052d490186e))
+* **openbao:** let the work loop publish and merge in seven named repositories ([#1533](https://github.com/jpe-ansible/ansible-secrets-management/issues/1533)) ([6c0c32d](https://github.com/jpe-ansible/ansible-secrets-management/commit/6c0c32d79f5db94dafe13ea04e338ce91be25815))
+
 ## [0.259.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.258.0...v0.259.0) (2027-01-02)
 
 
