@@ -32,6 +32,7 @@ def test_policy_mints_its_own_sets_and_reads_the_tokens_of_its_own_slack_app():
             "openbao_github_permission_sets": [
                 {"name": name, "tier": "agents", "mount": "github-openhands"} for name in (set_name, "other-set")
             ] + [{**item, "mount": "github-merge"} for item in merge_sets],
+            "openbao_config_mount": "config",
             "openbao_oauthapp_mount": slack["openbao_oauthapp_mount"],
             "openbao_oauthapp_slack_apps": slack["openbao_oauthapp_slack_apps"],
         },
@@ -53,6 +54,8 @@ def test_policy_mints_its_own_sets_and_reads_the_tokens_of_its_own_slack_app():
         "github-merge/token/work-loop-merge-jpe-siem-observability-prometheus-homelab-rules",
         "oauthapp/creds/slack-work-loop-bot",
         "oauthapp/creds/slack-work-loop-app",
+        "config/data/semaphore/work-loop",
+        "int/data/semaphore/work-loop/ro",
     ]
     assert "openbao_github_work_loop_read_permission_sets" not in github["openbao_github_admin_permission_sets"]
 

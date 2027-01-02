@@ -187,6 +187,10 @@ openbao_terrakube_workspaces:
     #
     # apps/semaphore-catalog holds template and repository entries, no credential.
     kv_read: [apps/semaphore, apps/semaphore-catalog, platform/object-storage]
+    # The key and the record of the addresses at which the work loop starts a converge.
+    api_read: [int/data/semaphore/work-loop/ro]
+    kv_write_config: [semaphore/work-loop]
+    kv_read_config_metadata: [semaphore/work-loop]
   - name: slack-apps
     # Manages Slack app manifests as code. Reads the Slack app-configuration
     # token (the scheduled slack-admin rotator owns rotation) and the per-app
