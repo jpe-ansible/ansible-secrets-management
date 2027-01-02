@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.262.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.262.0...v0.262.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** standing agent roles attach only named policies ([#1480](https://github.com/jpe-ansible/ansible-secrets-management/issues/1480)) ([21647e1](https://github.com/jpe-ansible/ansible-secrets-management/commit/21647e1cba689f52e1d9d2506ed53a35dd21c4ef))
+
 ## [0.262.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.261.1...v0.262.0) (2027-01-02)
 
 
