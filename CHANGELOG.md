@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.264.1](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.264.0...v0.264.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **openbao:** let check runs pass plugins that are not staged yet ([#1564](https://github.com/jpe-ansible/ansible-secrets-management/issues/1564)) ([fc60528](https://github.com/jpe-ansible/ansible-secrets-management/commit/fc60528f46d0a5ed7b32e153a49485e737b19e5d))
+
 ## [0.264.0](https://github.com/jpe-ansible/ansible-secrets-management/compare/v0.263.0...v0.264.0) (2027-01-02)
 
 
